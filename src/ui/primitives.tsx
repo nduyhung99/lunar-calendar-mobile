@@ -6,11 +6,11 @@ import { useAppTheme } from './theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
   const { colors } = useAppTheme();
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, compact && styles.compactContent]}>
         {children}
       </ScrollView>
     </SafeAreaView>
@@ -78,6 +78,7 @@ export function ActionButton({ label, icon, onPress, disabled, primary = false }
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { alignSelf: 'center', width: '100%', maxWidth: 650, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 24, gap: 16 },
+  compactContent: { paddingTop: 10, paddingBottom: 12, gap: 9 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 2 },
   brand: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   headerText: { flex: 1 },

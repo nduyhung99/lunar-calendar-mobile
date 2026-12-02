@@ -12,7 +12,7 @@ import { calendarLabels, EVENT_PREVIEW_LIMIT, eventsForDay, type CalendarEvent, 
 import { useCalendarSelection } from '../calendar/selection';
 import { DatePicker, DatePickerButton } from '../ui/date-picker';
 import { DayEvents } from '../ui/day-events';
-import { DayOverview } from '../ui/day-overview';
+import { DayDetailsButton, DayOverviewEvents, DayQuality } from '../ui/day-overview';
 import { DayView } from '../ui/day-view';
 import { EventChip } from '../ui/event-chip';
 import { ActionButton, BrandHeader, IconButton, Screen, Surface } from '../ui/primitives';
@@ -38,26 +38,23 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
 
   return (
     <LinearGradient colors={colors.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.heroArt}>
-        <View style={[styles.orbit, styles.orbitOuter]} />
-        <View style={[styles.orbit, styles.orbitInner]} />
-        <Ionicons name="moon" size={54} color="#D5E3FF" style={styles.heroMoon} />
-        <Ionicons name="sparkles" size={21} color="#FFFFFF" style={styles.heroStars} />
-      </View>
-      <View style={styles.heroContent}>
-        <View style={styles.heroLabel}>
-          <View style={styles.heroDot} />
+      <View pointerEvents="none" aria-hidden style={styles.heroOrbit} />
+      <View style={styles.heroSummary}>
+        <View style={styles.heroDateColumn}>
           <Text style={styles.heroLabelText}>{isToday ? 'HÔM NAY' : 'NGÀY ĐÃ CHỌN'}</Text>
+          <Text accessibilityRole="header" style={styles.heroDate}>
+            {pad(date.day)} <Text style={styles.heroMonth}>thg {pad(date.month)}</Text>
+          </Text>
+          <Text style={styles.heroSubtitle}>{WEEKDAYS[weekday(date)]} · {date.year}</Text>
+          <DayDetailsButton onPress={onDetails} compact />
         </View>
-        <Text accessibilityRole="header" style={styles.heroDate}>{pad(date.day)} thg {pad(date.month)}</Text>
-        <Text style={styles.heroSubtitle}>{WEEKDAYS[weekday(date)]} · {date.year}</Text>
-        <View style={styles.heroLunar}>
-          <Ionicons name="moon-outline" size={15} color="#FFFFFF" />
+        <View style={styles.heroInfoColumn}>
           <Text style={styles.heroLunarText}>Âm lịch {pad(lunar.day)}/{pad(lunar.month)}{lunar.leap ? ' nhuận' : ''}</Text>
+          <Text style={styles.heroCanChi}>Ngày {canChi.day} · Tháng {canChi.month} · Năm {canChi.year}</Text>
+          <DayQuality almanac={almanac} />
         </View>
-        <Text style={styles.heroCanChi}>Ngày {canChi.day} · Tháng {canChi.month} · Năm {canChi.year}</Text>
-        <DayOverview almanac={almanac} events={events} onDetails={onDetails} onAddEvent={onAddEvent} />
       </View>
+      <DayOverviewEvents events={events} onAddEvent={onAddEvent} compact />
     </LinearGradient>
   );
 }
@@ -141,11 +138,11 @@ export default function CalendarScreen() {
     (_, index) => addDays(first, index - leading));
 
   return (
-    <Screen>
+    <Screen compact={viewMode === 'month'}>
       <BrandHeader title="Lịch Âm" subtitle="Lịch Việt Nam" action={
         <ActionButton icon="locate-outline" label="Hôm nay" onPress={goToToday} disabled={!isSupportedSolar(today)} />
       } />
-      <View role="radiogroup" accessibilityLabel="Kiểu xem lịch" style={[styles.modeBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View role="radiogroup" accessibilityLabel="Kiểu xem lịch" style={[styles.modeBar, viewMode === 'month' && styles.compactModeBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         {viewOptions.map(({ mode, title }) => (
           <Pressable
             key={mode}
@@ -153,7 +150,7 @@ export default function CalendarScreen() {
             accessibilityLabel={title}
             aria-checked={mode === viewMode}
             onPress={() => setViewMode(mode)}
-            style={[styles.modeButton, mode === viewMode && { backgroundColor: colors.soft }]}
+            style={[styles.modeButton, viewMode === 'month' && styles.compactModeButton, mode === viewMode && { backgroundColor: colors.soft }]}
           >
             <Ionicons name={mode === 'month' ? 'grid-outline' : 'today-outline'} size={17}
               color={mode === viewMode ? colors.accent : colors.muted} />
@@ -243,27 +240,24 @@ const styles = StyleSheet.create({
   modeBar: { flexDirection: 'row', borderWidth: 1, borderRadius: 14, padding: 4, gap: 4 },
   modeButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 6, minHeight: 44, borderRadius: 10, gap: 6 },
   modeText: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
-  hero: { borderRadius: 22, minHeight: 190, paddingVertical: 19, paddingHorizontal: 20, overflow: 'hidden', justifyContent: 'center' },
-  heroContent: { alignItems: 'flex-start', gap: 5 },
-  heroLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF24', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 20 },
-  heroLabelText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
-  heroDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#CFE4FF' },
-  heroDate: { color: '#FFFFFF', fontSize: 42, fontWeight: '800', letterSpacing: -1.8, lineHeight: 51, marginTop: 4 },
-  heroSubtitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '500' },
-  heroLunar: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 2, backgroundColor: '#14234F47', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
-  heroLunarText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', flexShrink: 1 },
-  heroCanChi: { color: '#FFFFFF', fontSize: 12, fontWeight: '600', marginBottom: 3 },
-  heroArt: { position: 'absolute', right: -42, top: -28, width: 208, height: 208 },
-  orbit: { position: 'absolute', borderRadius: 999, borderWidth: 1, borderColor: '#FFFFFF38' },
-  orbitOuter: { width: 208, height: 208 },
-  orbitInner: { top: 28, left: 28, width: 152, height: 152, backgroundColor: '#FFFFFF0D' },
-  heroMoon: { position: 'absolute', top: 74, left: 62, transform: [{ rotate: '-16deg' }] },
-  heroStars: { position: 'absolute', top: 68, left: 109 },
-  calendar: { paddingTop: 13, paddingHorizontal: 9, paddingBottom: 10 },
-  monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 5, paddingBottom: 12, gap: 8 },
-  weekdays: { flexDirection: 'row', paddingVertical: 7, borderBottomWidth: 1 },
+  compactModeBar: { padding: 2 },
+  compactModeButton: { minHeight: 40 },
+  hero: { borderRadius: 18, paddingVertical: 9, paddingHorizontal: 11, gap: 6, overflow: 'hidden' },
+  heroSummary: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 4 },
+  heroDateColumn: { flexBasis: '38%', flexGrow: 1, minWidth: 96, alignItems: 'flex-start', justifyContent: 'center' },
+  heroInfoColumn: { flexBasis: '52%', flexGrow: 1, minWidth: 121, gap: 3, justifyContent: 'center' },
+  heroLabelText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800', letterSpacing: 0.9 },
+  heroDate: { color: '#FFFFFF', fontSize: 30, fontWeight: '800', letterSpacing: -1, lineHeight: 35 },
+  heroMonth: { fontSize: 17, letterSpacing: 0 },
+  heroSubtitle: { color: '#FFFFFF', fontSize: 12, fontWeight: '500' },
+  heroLunarText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  heroCanChi: { color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
+  heroOrbit: { position: 'absolute', top: -114, right: -44, width: 230, height: 230, borderRadius: 115, borderWidth: 1, borderColor: '#FFFFFF2A', backgroundColor: '#FFFFFF0D' },
+  calendar: { paddingTop: 8, paddingHorizontal: 8, paddingBottom: 7 },
+  monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 5, paddingBottom: 5, gap: 6 },
+  weekdays: { flexDirection: 'row', paddingVertical: 5, borderBottomWidth: 1 },
   weekday: { width: '14.2857%', textAlign: 'center', fontSize: 11, fontWeight: '800' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 5 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 2 },
   daySlot: { width: '14.2857%', minHeight: 46, padding: 1 },
   day: { flex: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 5, paddingBottom: 3, minHeight: 44 },
   daySolar: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
@@ -271,7 +265,7 @@ const styles = StyleSheet.create({
   dayEvents: { marginTop: 2, alignSelf: 'stretch', paddingHorizontal: 1, gap: 2 },
   moreEvents: { fontSize: 9, fontWeight: '700', textAlign: 'center' },
   pressed: { opacity: 0.65 },
-  legend: { gap: 7, borderTopWidth: 1, paddingTop: 9, paddingHorizontal: 5 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5, borderTopWidth: 1, paddingTop: 5, paddingHorizontal: 5 },
   legendEvents: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   legendText: { fontSize: 11, fontWeight: '500', flexShrink: 1 },
 });

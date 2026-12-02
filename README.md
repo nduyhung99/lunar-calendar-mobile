@@ -6,7 +6,7 @@
 - **Lịch ngày** mở bằng nút **Theo ngày**. Chạm vào tháng và năm ở cả hai chế độ để chọn ngày. Khung ngày đã chọn có điểm sao, sự kiện và các nút **Chi tiết ngày** và **Thêm sự kiện**.
 - **Sự kiện trong ngày** hiển thị tối đa hai nhãn trong ô lịch. Khung ngày hiển thị tối đa ba sự kiện. Chọn **Chi tiết ngày** để xem toàn bộ hoặc **Thêm sự kiện** để ghi sự kiện cá nhân. Nhãn xanh ngọc là dương lịch, nhãn vàng cam là âm lịch. Ghi chú được lưu trên thiết bị cho ngày đã chọn.
 - **Đổi ngày** hỗ trợ cả hai chiều, kiểm tra ngày hợp lệ và tháng nhuận, rồi mở kết quả trong lịch tháng.
-- **Giao diện** mặc định dùng xanh dương. Có thể chọn sáng, tối hoặc theo hệ thống và đổi màu nhấn sang xanh ngọc, tím hoặc hồng. Ứng dụng lưu lựa chọn trên thiết bị.
+- **Giao diện** mặc định dùng xanh dương. Có thể chọn sáng, tối hoặc theo hệ thống và chọn màu nhấn có sẵn hoặc nhập mã HEX ở **Màu tự chọn**. Ứng dụng lưu lựa chọn trên thiết bị.
 - Sau khi cài đặt, chức năng lịch và đổi ngày chạy offline.
 
 ## Chạy trên máy local
