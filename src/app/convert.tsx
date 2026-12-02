@@ -95,6 +95,7 @@ export default function ConvertScreen() {
               <Pressable
                 key={value}
                 accessibilityRole="radio"
+                accessibilityLabel={label}
                 aria-checked={active}
                 onPress={() => changeDirection(value)}
                 style={[styles.segmentButton, active && { backgroundColor: colors.soft }]}

@@ -24,6 +24,7 @@ export default function SettingsScreen() {
               <Pressable
                 key={key}
                 accessibilityRole="radio"
+                accessibilityLabel={title}
                 aria-checked={active}
                 onPress={() => update({ appearance: key })}
                 style={[styles.row, { borderColor: active ? colors.accent : colors.border, backgroundColor: active ? colors.soft : colors.field }]}
@@ -46,6 +47,7 @@ export default function SettingsScreen() {
               <Pressable
                 key={key}
                 accessibilityRole="radio"
+                accessibilityLabel={option.label}
                 aria-checked={active}
                 onPress={() => update({ accent: key })}
                 style={[styles.swatchButton, { borderColor: active ? colors.accent : colors.border, backgroundColor: active ? colors.soft : colors.field }]}
