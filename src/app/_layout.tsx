@@ -1,0 +1,63 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useFonts } from 'expo-font';
+import { Tabs } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { CalendarSelectionProvider } from '../calendar/selection';
+import type { IconName } from '../ui/primitives';
+import { AppThemeProvider, useAppTheme } from '../ui/theme';
+
+function tabIcon(active: IconName, inactive: IconName) {
+  return function TabIcon({ focused }: { focused: boolean }) {
+    const { colors } = useAppTheme();
+    return (
+      <View style={[styles.tabIcon, focused && { backgroundColor: colors.soft }]}>
+        <Ionicons name={focused ? active : inactive} color={focused ? colors.accent : colors.muted} size={20} />
+      </View>
+    );
+  };
+}
+
+const calendarIcon = tabIcon('calendar', 'calendar-outline');
+const convertIcon = tabIcon('swap-horizontal', 'swap-horizontal-outline');
+const settingsIcon = tabIcon('settings', 'settings-outline');
+
+function Navigation() {
+  const { colors, loaded } = useAppTheme();
+  const [fontsLoaded, fontError] = useFonts(Ionicons.font);
+
+  if (!loaded || (!fontsLoaded && !fontError)) {
+    return <View style={[styles.loading, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.accent} /></View>;
+  }
+
+  return (
+    <CalendarSelectionProvider>
+      <StatusBar style={colors.dark ? 'light' : 'dark'} />
+      <Tabs screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarLabelPosition: 'below-icon',
+        tabBarLabelStyle: styles.tabLabel,
+        tabBarItemStyle: styles.tabItem,
+        tabBarHideOnKeyboard: true,
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, paddingTop: 4 },
+      }}>
+        <Tabs.Screen name="index" options={{ title: 'Lịch tháng', tabBarIcon: calendarIcon }} />
+        <Tabs.Screen name="convert" options={{ title: 'Đổi ngày', tabBarIcon: convertIcon }} />
+        <Tabs.Screen name="settings" options={{ title: 'Giao diện', tabBarIcon: settingsIcon }} />
+      </Tabs>
+    </CalendarSelectionProvider>
+  );
+}
+
+export default function RootLayout() {
+  return <AppThemeProvider><Navigation /></AppThemeProvider>;
+}
+
+const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  tabIcon: { width: 48, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  tabLabel: { fontSize: 11, fontWeight: '700' },
+  tabItem: { maxWidth: 215, alignSelf: 'center' },
+});

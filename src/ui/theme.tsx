@@ -1,0 +1,107 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useColorScheme } from 'react-native';
+
+export const accents = {
+  blue: { label: 'Xanh dương', main: '#235AEF', dark: '#8AA8FF', first: '#1742CD', last: '#235DE8', soft: '#EAF0FF', darkSoft: '#202F55' },
+  teal: { label: 'Xanh ngọc', main: '#087965', dark: '#52DCBF', first: '#085A52', last: '#08786D', soft: '#DFF6F0', darkSoft: '#163D39' },
+  violet: { label: 'Tím', main: '#6B43D8', dark: '#B69CFF', first: '#4E2AB8', last: '#764BD8', soft: '#F0EAFE', darkSoft: '#362A56' },
+  rose: { label: 'Hồng', main: '#BD3669', dark: '#FFA5C5', first: '#931C51', last: '#BD3269', soft: '#FCE9F0', darkSoft: '#4C273D' },
+} as const;
+
+export type Accent = keyof typeof accents;
+export type Appearance = 'system' | 'light' | 'dark';
+
+function colorsFor(dark: boolean, accent: Accent) {
+  const chosen = accents[accent];
+  return {
+    dark,
+    background: dark ? '#111726' : '#F3F6FC',
+    surface: dark ? '#1B2436' : '#FFFFFF',
+    field: dark ? '#222C40' : '#F4F7FD',
+    text: dark ? '#F1F5FF' : '#16223C',
+    muted: dark ? '#ADBADA' : '#536582',
+    faint: dark ? '#8291B0' : '#627490',
+    border: dark ? '#35415A' : '#E1E8F3',
+    accent: dark ? chosen.dark : chosen.main,
+    solid: chosen.main,
+    soft: dark ? chosen.darkSoft : chosen.soft,
+    gradient: [chosen.first, chosen.last] as const,
+    weekend: dark ? '#FFA5AF' : '#B73E54',
+    error: dark ? '#FFADB8' : '#B12843',
+  };
+}
+
+export type Colors = ReturnType<typeof colorsFor>;
+
+type Preferences = { appearance: Appearance; accent: Accent };
+type Theme = Preferences & {
+  colors: Colors;
+  loaded: boolean;
+  storageError: boolean;
+  update: (preferences: Partial<Preferences>) => void;
+};
+
+const defaults: Preferences = { appearance: 'system', accent: 'blue' };
+const storageKey = 'lunar-calendar.preferences.v1';
+const ThemeContext = createContext<Theme | null>(null);
+
+export function AppThemeProvider({ children }: { children: ReactNode }) {
+  const systemScheme = useColorScheme();
+  const [preferences, setPreferences] = useState(defaults);
+  const [loaded, setLoaded] = useState(false);
+  const [storageError, setStorageError] = useState(false);
+  const current = useRef(defaults);
+  const writes = useRef(Promise.resolve());
+
+  useEffect(() => {
+    let active = true;
+    async function restore() {
+      try {
+        const saved = await AsyncStorage.getItem(storageKey);
+        if (!saved || !active) return;
+        const value = JSON.parse(saved) as Partial<Preferences> | null;
+        if (!value) return;
+        const { appearance, accent } = value;
+        current.current = {
+          appearance: appearance === 'light' || appearance === 'dark' ? appearance : 'system',
+          accent: accent && Object.hasOwn(accents, accent) ? accent : 'blue',
+        };
+        setPreferences(current.current);
+      } catch {
+        if (active) setStorageError(true);
+      } finally {
+        if (active) setLoaded(true);
+      }
+    }
+    void restore();
+    return () => { active = false; };
+  }, []);
+
+  function update(next: Partial<Preferences>) {
+    const value = { ...current.current, ...next };
+    current.current = value;
+    setPreferences(value);
+    writes.current = writes.current.then(async () => {
+      try {
+        await AsyncStorage.setItem(storageKey, JSON.stringify(value));
+        setStorageError(false);
+      } catch {
+        setStorageError(true);
+      }
+    });
+  }
+
+  const dark = preferences.appearance === 'system' ? systemScheme === 'dark' : preferences.appearance === 'dark';
+  return (
+    <ThemeContext.Provider value={{ ...preferences, colors: colorsFor(dark, preferences.accent), loaded, storageError, update }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+
+export function useAppTheme() {
+  const theme = useContext(ThemeContext);
+  if (!theme) throw new Error('AppThemeProvider is required');
+  return theme;
+}
