@@ -2,7 +2,7 @@
 
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 import { test } from 'node:test';
-import { getDayAlmanac, vietnamClock } from '../src/calendar/day-almanac.ts';
+import { getDayAlmanac, getSolarTermDetails, vietnamClock } from '../src/calendar/day-almanac.ts';
 import { solarToLunar, type SolarDate } from '../src/calendar/lunar.ts';
 
 function almanacFor(date: SolarDate) {
@@ -53,4 +53,17 @@ test('the Vietnamese clock changes branches at 23:00 and 01:00 local time', () =
   deepStrictEqual(vietnamClock(new Date('2025-01-01T16:00:00Z')), { time: '23:00', branch: 'Tý' });
   deepStrictEqual(vietnamClock(new Date('2025-01-01T17:00:00Z')), { time: '00:00', branch: 'Tý' });
   deepStrictEqual(vietnamClock(new Date('2025-01-01T18:00:00Z')), { time: '01:00', branch: 'Sửu' });
+});
+
+test('the solar-term interval spans calendar years and advances on the next civil boundary', () => {
+  const winter = getSolarTermDetails({ day: 1, month: 1, year: 2025 });
+  equal(winter.longitude, 270);
+  equal(winter.season, 'Đông');
+  deepStrictEqual(winter.startsOn, { day: 21, month: 12, year: 2024 });
+  deepStrictEqual(winter.nextStartsOn, { day: 5, month: 1, year: 2025 });
+
+  const minorCold = getSolarTermDetails(winter.nextStartsOn);
+  equal(minorCold.longitude, 285);
+  deepStrictEqual(minorCold.startsOn, winter.nextStartsOn);
+  deepStrictEqual(minorCold.nextStartsOn, { day: 20, month: 1, year: 2025 });
 });

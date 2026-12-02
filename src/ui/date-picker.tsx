@@ -1,5 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MIN_YEAR, MAX_YEAR, isSupportedSolar, type SolarDate } from '../calendar/lunar';
 import { CalendarDialog } from './calendar-dialog';
 import { ActionButton } from './primitives';
@@ -10,6 +11,23 @@ const fields = [
   { key: 'month', label: 'Tháng', length: 2 },
   { key: 'year', label: 'Năm', length: 4 },
 ] as const;
+
+export function DatePickerButton({ date, onPress }: { date: SolarDate; onPress: () => void }) {
+  const { colors } = useAppTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Chọn ngày, tháng ${date.month} năm ${date.year}`}
+      onPress={onPress}
+      style={[styles.button, { backgroundColor: colors.field, borderColor: colors.border }]}
+    >
+      <Ionicons name="calendar-outline" size={16} color={colors.accent} />
+      <Text accessibilityRole="header" style={[styles.buttonTitle, { color: colors.text }]}>Tháng {date.month}</Text>
+      <Text style={[styles.buttonYear, { color: colors.muted }]}>· {date.year}</Text>
+      <Ionicons name="chevron-down" size={15} color={colors.accent} />
+    </Pressable>
+  );
+}
 
 export function DatePicker({ date, onSelect, onClose }: {
   date: SolarDate;
@@ -60,6 +78,9 @@ export function DatePicker({ date, onSelect, onClose }: {
 }
 
 const styles = StyleSheet.create({
+  button: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 13, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 5, padding: 6 },
+  buttonTitle: { fontSize: 14, fontWeight: '800' },
+  buttonYear: { fontSize: 13, fontWeight: '700' },
   fields: { flexDirection: 'row', gap: 8 },
   field: { flex: 1, gap: 5 },
   year: { flex: 1.4, gap: 5 },

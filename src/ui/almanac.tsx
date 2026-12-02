@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { DayAlmanac } from '../calendar/day-almanac';
-import type { LunarDate } from '../calendar/lunar';
+import { getSolarTermDetails, type DayAlmanac } from '../calendar/day-almanac';
+import { formatDate, type LunarDate, type SolarDate } from '../calendar/lunar';
 import { useAppTheme } from './theme';
 
 export function DayRating({ rating }: { rating: DayAlmanac['rating'] }) {
@@ -32,9 +32,10 @@ export function AlmanacSection({ title, children }: { title: string; children: R
   );
 }
 
-export function AlmanacFacts({ almanac, lunar }: { almanac: DayAlmanac; lunar: LunarDate }) {
+export function AlmanacFacts({ date, almanac, lunar }: { date: SolarDate; almanac: DayAlmanac; lunar: LunarDate }) {
   const { colors } = useAppTheme();
   const { canChi, solarTerm, auspiciousHours, truc, taboos, monthlyVirtue } = almanac;
+  const termDetails = getSolarTermDetails(date);
   const units = [
     { label: 'Ngày', number: lunar.day, name: canChi.day },
     { label: 'Tháng', number: lunar.leap ? `${lunar.month} nhuận` : lunar.month, name: canChi.month },
@@ -65,11 +66,25 @@ export function AlmanacFacts({ almanac, lunar }: { almanac: DayAlmanac; lunar: L
       </AlmanacSection>
       <AlmanacSection title="Tiết khí">
         <Text style={[styles.value, { color: colors.accent }]}>{solarTerm.begins ? 'Bắt đầu ' : ''}{solarTerm.name}</Text>
-        <Text style={[styles.body, { color: colors.muted }]}>Tiếp theo là {solarTerm.next}.</Text>
+        <Text style={[styles.body, { color: colors.muted }]}>
+          Mùa {termDetails.season.toLowerCase()} · Bắt đầu ở kinh độ Mặt Trời {termDetails.longitude}°
+        </Text>
+        <Text style={[styles.body, { color: colors.text }]}>{termDetails.meaning}</Text>
+        <Text style={[styles.body, { color: colors.text }]}>Bắt đầu {formatDate(termDetails.startsOn)}.</Text>
+        <Text style={[styles.body, { color: colors.muted }]}>
+          Tiết tiếp theo {solarTerm.next} · {formatDate(termDetails.nextStartsOn)}. Ngày giao tiết tính gần đúng theo UTC+7.
+        </Text>
       </AlmanacSection>
       <AlmanacSection title={`Theo Thập nhị trực · Trực ${truc.name}`}>
-        <Text style={[styles.body, { color: colors.text }]}><Text style={styles.bold}>Nên làm </Text>{truc.favor}.</Text>
-        <Text style={[styles.body, { color: colors.text }]}><Text style={styles.bold}>Nên kiêng </Text>{truc.avoid}.</Text>
+        <Text style={[styles.body, { color: colors.muted }]}>{truc.meaning}</Text>
+        <View style={[styles.advice, { borderColor: colors.events.solar.border }]}>
+          <Text style={[styles.bold, { color: colors.events.solar.text }]}>Nên làm</Text>
+          <Text style={[styles.body, { color: colors.text }]}>{truc.favor}.</Text>
+        </View>
+        <View style={[styles.advice, { borderColor: colors.events.lunar.border }]}>
+          <Text style={[styles.bold, { color: colors.events.lunar.text }]}>Nên kiêng</Text>
+          <Text style={[styles.body, { color: colors.text }]}>{truc.avoid}.</Text>
+        </View>
       </AlmanacSection>
       {taboos.length > 0 && (
         <AlmanacSection title="Ngày kỵ dân gian">
@@ -108,6 +123,7 @@ const styles = StyleSheet.create({
   heading: { fontSize: 15, fontWeight: '800' },
   body: { fontSize: 13, lineHeight: 19 },
   bold: { fontWeight: '700' },
+  advice: { borderLeftWidth: 3, borderRadius: 3, paddingLeft: 8, gap: 2 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   fact: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 3, paddingVertical: 5, borderRadius: 8 },
   hour: { flexBasis: '30%' },

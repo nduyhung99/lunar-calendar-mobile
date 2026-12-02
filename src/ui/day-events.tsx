@@ -9,7 +9,8 @@ import { EventChip } from './event-chip';
 import { ActionButton, IconButton } from './primitives';
 import { useAppTheme } from './theme';
 
-export function DayEvents({ date, lunar, almanac, events, status, saving, onAdd, onRemove, onClose }: {
+export function DayEvents({ mode, date, lunar, almanac, events, status, saving, onAdd, onRemove, onClose }: {
+  mode: 'details' | 'add';
   date: SolarDate;
   lunar: LunarDate;
   almanac: DayAlmanac;
@@ -21,7 +22,8 @@ export function DayEvents({ date, lunar, almanac, events, status, saving, onAdd,
   onClose: () => void;
 }) {
   const { colors } = useAppTheme();
-  const [adding, setAdding] = useState(false);
+  const quickAdd = mode === 'add';
+  const [adding, setAdding] = useState(quickAdd);
   const [title, setTitle] = useState('');
   const [calendar, setCalendar] = useState<CalendarType>('solar');
   const [removing, setRemoving] = useState<string | null>(null);
@@ -33,11 +35,22 @@ export function DayEvents({ date, lunar, almanac, events, status, saving, onAdd,
     setError('');
     if (await onAdd(trimmed, calendar)) {
       Keyboard.dismiss();
-      setTitle('');
-      setCalendar('solar');
-      setAdding(false);
+      if (quickAdd) onClose();
+      else {
+        setTitle('');
+        setCalendar('solar');
+        setAdding(false);
+      }
     } else {
       setError('Không thể lưu sự kiện. Vui lòng thử lại.');
+    }
+  }
+
+  function cancelAdd() {
+    if (quickAdd) onClose();
+    else {
+      setAdding(false);
+      setError('');
     }
   }
 
@@ -49,36 +62,40 @@ export function DayEvents({ date, lunar, almanac, events, status, saving, onAdd,
 
   return (
     <CalendarDialog
-      title={`Chi tiết ngày ${formatDate(date)}`}
-      label="Chi tiết ngày"
-      subtitle={`${formatDate(lunar)} âm lịch${lunar.leap ? ' · Tháng nhuận' : ''}`}
-      closeLabel="Đóng chi tiết ngày"
+      title={quickAdd ? 'Thêm sự kiện' : `Chi tiết ngày ${formatDate(date)}`}
+      label={quickAdd ? 'Thêm sự kiện' : 'Chi tiết ngày'}
+      subtitle={quickAdd ? `${formatDate(date)} dương lịch` : `${formatDate(lunar)} âm lịch${lunar.leap ? ' · Tháng nhuận' : ''}`}
+      closeLabel={quickAdd ? 'Đóng thêm sự kiện' : 'Đóng chi tiết ngày'}
       busy={saving}
       onClose={onClose}
     >
-      <AlmanacRatingDetails almanac={almanac} />
-      <Text accessibilityRole="header" style={[styles.eventTitle, { color: colors.text }]}>Sự kiện</Text>
-      {events.length === 0 && status !== 'loading' && (
-        <Text style={[styles.subtitle, { color: colors.muted }]}>Ngày này chưa có sự kiện.</Text>
-      )}
-      {events.map((event) => (
-        <View key={event.id} style={[styles.eventRow, { borderColor: colors.border, backgroundColor: colors.field }]}>
-          <View style={styles.eventText}>
-            <Text style={[styles.eventTitle, { color: colors.text }]}>{event.title}</Text>
-            <EventChip title={calendarLabels[event.calendar]} calendar={event.calendar} />
-          </View>
-          {event.personal && removing !== event.id && (
-            <IconButton icon="trash-outline" label={`Xóa ${event.title}`} disabled={saving}
-              onPress={() => { setRemoving(event.id); setError(''); }} />
+      {!quickAdd && (
+        <>
+          <AlmanacRatingDetails almanac={almanac} />
+          <Text accessibilityRole="header" style={[styles.eventTitle, { color: colors.text }]}>Sự kiện</Text>
+          {events.length === 0 && status !== 'loading' && (
+            <Text style={[styles.subtitle, { color: colors.muted }]}>Ngày này chưa có sự kiện.</Text>
           )}
-          {removing === event.id && (
-            <View style={styles.confirm}>
-              <ActionButton label="Hủy" disabled={saving} onPress={() => { setRemoving(null); setError(''); }} />
-              <ActionButton label="Xóa sự kiện" primary disabled={saving} onPress={() => { void remove(event.id); }} />
+          {events.map((event) => (
+            <View key={event.id} style={[styles.eventRow, { borderColor: colors.border, backgroundColor: colors.field }]}>
+              <View style={styles.eventText}>
+                <Text style={[styles.eventTitle, { color: colors.text }]}>{event.title}</Text>
+                <EventChip title={calendarLabels[event.calendar]} calendar={event.calendar} />
+              </View>
+              {event.personal && removing !== event.id && (
+                <IconButton icon="trash-outline" label={`Xóa ${event.title}`} disabled={saving}
+                  onPress={() => { setRemoving(event.id); setError(''); }} />
+              )}
+              {removing === event.id && (
+                <View style={styles.confirm}>
+                  <ActionButton label="Hủy" disabled={saving} onPress={() => { setRemoving(null); setError(''); }} />
+                  <ActionButton label="Xóa sự kiện" primary disabled={saving} onPress={() => { void remove(event.id); }} />
+                </View>
+              )}
             </View>
-          )}
-        </View>
-      ))}
+          ))}
+        </>
+      )}
       {status === 'loading' && <Text style={{ color: colors.muted }}>Đang tải sự kiện…</Text>}
       {status === 'unavailable' && (
         <Text accessibilityRole="alert" style={{ color: colors.error }}>Không thể đọc sự kiện đã lưu trên thiết bị.</Text>
@@ -86,9 +103,9 @@ export function DayEvents({ date, lunar, almanac, events, status, saving, onAdd,
       {status === 'ready' && !adding && (
         <ActionButton label="Thêm sự kiện" icon="add" onPress={() => { setAdding(true); setError(''); }} />
       )}
-      {adding && (
-        <View style={[styles.form, { borderTopColor: colors.border }]}>
-          <Text accessibilityRole="header" style={[styles.eventTitle, { color: colors.text }]}>Thêm sự kiện</Text>
+      {adding && status === 'ready' && (
+        <View style={[styles.form, !quickAdd && { borderTopColor: colors.border, borderTopWidth: 1, paddingTop: 10 }]}>
+          {!quickAdd && <Text accessibilityRole="header" style={[styles.eventTitle, { color: colors.text }]}>Thêm sự kiện</Text>}
           <TextInput
             accessibilityLabel="Tên sự kiện"
             placeholder="Tên sự kiện"
@@ -123,13 +140,13 @@ export function DayEvents({ date, lunar, almanac, events, status, saving, onAdd,
             ))}
           </View>
           <View style={styles.confirm}>
-            <ActionButton label="Hủy" disabled={saving} onPress={() => { setAdding(false); setError(''); }} />
+            <ActionButton label="Hủy" disabled={saving} onPress={cancelAdd} />
             <ActionButton label="Lưu sự kiện" primary disabled={saving || !title.trim()} onPress={() => { void submit(); }} />
           </View>
         </View>
       )}
       {error !== '' && <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text>}
-      <AlmanacFacts almanac={almanac} lunar={lunar} />
+      {!quickAdd && <AlmanacFacts date={date} almanac={almanac} lunar={lunar} />}
     </CalendarDialog>
   );
 }
@@ -139,7 +156,7 @@ const styles = StyleSheet.create({
   eventRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, padding: 9 },
   eventText: { flex: 1, gap: 5 },
   eventTitle: { fontSize: 15, fontWeight: '700' },
-  form: { paddingTop: 10, borderTopWidth: 1, gap: 8 },
+  form: { gap: 8 },
   input: { minHeight: 44, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderRadius: 10, fontSize: 16 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: { flexGrow: 1, paddingHorizontal: 8, paddingVertical: 8, minHeight: 44, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

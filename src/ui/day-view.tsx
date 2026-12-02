@@ -3,10 +3,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { vietnamClock, type DayAlmanac } from '../calendar/day-almanac';
-import { EVENT_PREVIEW_LIMIT, type CalendarEvent } from '../calendar/events';
+import type { CalendarEvent } from '../calendar/events';
 import { WEEKDAYS, julianDay, weekday, type LunarDate, type SolarDate } from '../calendar/lunar';
-import { DayRating } from './almanac';
-import { EventChip } from './event-chip';
+import { DatePickerButton } from './date-picker';
+import { DayOverview } from './day-overview';
 import { IconButton, Surface } from './primitives';
 import { useAppTheme } from './theme';
 
@@ -46,7 +46,7 @@ function VietnamClock({ hours }: { hours: DayAlmanac['auspiciousHours'] }) {
   );
 }
 
-export function DayView({ date, lunar, almanac, events, previous, next, onPickDate, onDetails }: {
+export function DayView({ date, lunar, almanac, events, previous, next, onPickDate, onDetails, onAddEvent }: {
   date: SolarDate;
   lunar: LunarDate;
   almanac: DayAlmanac;
@@ -55,25 +55,17 @@ export function DayView({ date, lunar, almanac, events, previous, next, onPickDa
   next?: () => void;
   onPickDate: () => void;
   onDetails: () => void;
+  onAddEvent: () => void;
 }) {
   const { colors } = useAppTheme();
-  const { canChi, solarTerm, guardian, mansion, rating } = almanac;
+  const { canChi, solarTerm } = almanac;
   const saying = sayings[julianDay(date) % sayings.length];
 
   return (
     <>
       <View style={styles.navigation}>
         <IconButton icon="chevron-back" label="Ngày trước" disabled={!previous} onPress={() => previous?.()} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Chọn ngày, tháng ${date.month} năm ${date.year}`}
-          onPress={onPickDate}
-          style={[styles.datePicker, { backgroundColor: colors.surface, borderColor: colors.border }]}
-        >
-          <Ionicons name="calendar-outline" size={17} color={colors.accent} />
-          <Text style={[styles.pickerText, { color: colors.text }]}>Tháng {date.month} · {date.year}</Text>
-          <Ionicons name="chevron-down" size={15} color={colors.accent} />
-        </Pressable>
+        <DatePickerButton date={date} onPress={onPickDate} />
         <IconButton icon="chevron-forward" label="Ngày sau" disabled={!next} onPress={() => next?.()} />
       </View>
 
@@ -83,23 +75,13 @@ export function DayView({ date, lunar, almanac, events, previous, next, onPickDa
           <View style={[styles.orbit, styles.innerOrbit]} />
           <Ionicons name="moon-outline" size={40} color="#FFFFFF70" style={styles.moon} />
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${WEEKDAYS[weekday(date)]}, ngày ${date.day}, ${rating.label}, ${rating.stars} trên 3 sao. Mở chi tiết ngày`} onPress={onDetails} style={styles.heroContent}>
-          <Text maxFontSizeMultiplier={1.5} style={styles.dayNumber}>{date.day}</Text>
-          <Text style={styles.weekday}>{WEEKDAYS[weekday(date)]}</Text>
-          {events.length > 0 && <View style={styles.eventPreviews}>
-            {events.slice(0, EVENT_PREVIEW_LIMIT).map((event) =>
-              <EventChip key={event.id} title={event.title} calendar={event.calendar} />)}
-            {events.length > EVENT_PREVIEW_LIMIT && <Text style={styles.heroText}>+{events.length - EVENT_PREVIEW_LIMIT}</Text>}
-          </View>}
-          <DayRating rating={rating} />
-          <View style={styles.heroFooter}>
-            <Text style={styles.heroText}>{guardian.auspicious ? 'Hoàng đạo' : 'Hắc đạo'} · Sao {mansion.name}</Text>
-            <View style={styles.detailsLink}>
-              <Text style={styles.heroText}>Chi tiết ngày</Text>
-              <Ionicons name="chevron-forward" size={15} color="#FFFFFF" />
-            </View>
-          </View>
-        </Pressable>
+        <View style={styles.heroContent}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Mở chi tiết ngày ${date.day}`} onPress={onDetails}>
+            <Text maxFontSizeMultiplier={1.5} style={styles.dayNumber}>{date.day}</Text>
+            <Text style={styles.weekday}>{WEEKDAYS[weekday(date)]}</Text>
+          </Pressable>
+          <DayOverview almanac={almanac} events={events} onDetails={onDetails} onAddEvent={onAddEvent} />
+        </View>
       </LinearGradient>
 
       <Surface style={styles.sayingCard}>
@@ -131,16 +113,10 @@ export function DayView({ date, lunar, almanac, events, previous, next, onPickDa
 
 const styles = StyleSheet.create({
   navigation: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  datePicker: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, padding: 6 },
-  pickerText: { fontSize: 15, fontWeight: '800', flexShrink: 1, textAlign: 'center' },
   hero: { borderRadius: 22, overflow: 'hidden' },
   heroContent: { gap: 6, alignItems: 'flex-start', paddingHorizontal: 22, paddingTop: 10, paddingBottom: 17 },
   dayNumber: { color: '#FFFFFF', fontSize: 96, fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: -6, lineHeight: 106 },
   weekday: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
-  heroText: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
-  heroFooter: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  detailsLink: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  eventPreviews: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 },
   orbits: { position: 'absolute', width: 235, height: 235, top: -44, right: -60 },
   orbit: { position: 'absolute', borderColor: '#FFFFFF4D', borderWidth: 1, borderRadius: 999 },
   outerOrbit: { width: 235, height: 235 },
