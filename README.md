@@ -3,6 +3,7 @@
 Ứng dụng lịch Việt Nam cho Android và iOS, viết bằng Expo SDK 58, React Native và TypeScript.
 
 - **Lịch tháng** hiển thị ngày dương và ngày âm, cho phép chuyển tháng, chọn ngày và quay về hôm nay.
+- **Sự kiện trong ngày** hiển thị tối đa hai nhãn trong ô lịch. Chạm vào ô để xem đủ các sự kiện hoặc ghi sự kiện cá nhân. Nhãn xanh ngọc là dương lịch, nhãn vàng cam là âm lịch. Ghi chú được lưu trên thiết bị cho ngày đã chọn.
 - **Đổi ngày** hỗ trợ cả hai chiều, kiểm tra ngày hợp lệ và tháng nhuận, rồi mở kết quả trong lịch tháng.
 - **Giao diện** mặc định dùng xanh dương. Có thể chọn sáng, tối hoặc theo hệ thống và đổi màu nhấn sang xanh ngọc, tím hoặc hồng. Ứng dụng lưu lựa chọn trên thiết bị.
 - Sau khi cài đặt, chức năng lịch và đổi ngày chạy offline.

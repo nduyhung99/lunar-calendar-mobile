@@ -1,10 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   MAX_YEAR, MIN_YEAR, WEEKDAYS, addDays, daysInMonth, formatDate, isSupportedSolar,
   lunarYearName, sameDate, solarToLunar, todayInVietnam, weekday, type SolarDate,
 } from '../calendar/lunar';
+import { useDayNotes } from '../calendar/day-notes';
+import { calendarLabels, EVENT_PREVIEW_LIMIT, eventsForDay, type DayNote } from '../calendar/events';
+import { DayEvents } from '../ui/day-events';
+import { EventChip } from '../ui/event-chip';
 import { useCalendarSelection } from '../calendar/selection';
 import { ActionButton, BrandHeader, IconButton, Screen, Surface } from '../ui/primitives';
 import { useAppTheme } from '../ui/theme';
@@ -44,20 +49,22 @@ function DateHero({ date, isToday }: { date: SolarDate; isToday: boolean }) {
   );
 }
 
-function CalendarDay({ date, outside, selected, today, onSelect }: {
-  date: SolarDate; outside: boolean; selected: boolean; today: boolean; onSelect: () => void;
+function CalendarDay({ date, notes, outside, selected, today, onSelect }: {
+  date: SolarDate; notes: readonly DayNote[]; outside: boolean; selected: boolean; today: boolean; onSelect: () => void;
 }) {
   const { colors } = useAppTheme();
   const lunar = solarToLunar(date);
   if (!lunar) return <View style={styles.daySlot} />;
 
+  const events = eventsForDay(date, lunar, notes);
+  const remaining = events.length - EVENT_PREVIEW_LIMIT;
   const solarColor = selected ? '#FFFFFF' : today ? colors.accent : outside ? colors.faint : colors.text;
   const lunarColor = selected ? '#FFFFFF' : outside ? colors.faint : lunar.day === 1 ? colors.accent : colors.muted;
   return (
     <View style={styles.daySlot}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${formatDate(date)} dương lịch, ${formatDate(lunar)}${lunar.leap ? ' nhuận' : ''} âm lịch${today ? ', hôm nay' : ''}`}
+        accessibilityLabel={`${formatDate(date)} dương lịch, ${formatDate(lunar)}${lunar.leap ? ' nhuận' : ''} âm lịch${today ? ', hôm nay' : ''}${events.length > 0 ? `, ${events.length} sự kiện` : ''}`}
         accessibilityState={{ selected }}
         onPress={onSelect}
         style={({ pressed }) => [
@@ -71,6 +78,14 @@ function CalendarDay({ date, outside, selected, today, onSelect }: {
         <Text maxFontSizeMultiplier={1.4} style={[styles.dayLunar, { color: lunarColor }]}>
           {lunar.day === 1 ? `1/${lunar.month}${lunar.leap ? '*' : ''}` : lunar.day}
         </Text>
+        {events.length > 0 && (
+          <View style={styles.dayEvents}>
+            {events.slice(0, EVENT_PREVIEW_LIMIT).map((event) => (
+              <EventChip key={event.id} title={event.shortTitle ?? event.title} calendar={event.calendar} compact />
+            ))}
+            {remaining > 0 && <Text style={[styles.moreEvents, { color: selected ? '#FFFFFF' : colors.muted }]}>+{remaining}</Text>}
+          </View>
+        )}
       </Pressable>
     </View>
   );
@@ -79,6 +94,10 @@ function CalendarDay({ date, outside, selected, today, onSelect }: {
 export default function CalendarScreen() {
   const { colors } = useAppTheme();
   const { selected, today, select } = useCalendarSelection();
+  const [showEvents, setShowEvents] = useState(false);
+  const dayNotes = useDayNotes();
+  const selectedLunar = solarToLunar(selected);
+  const selectedKey = formatDate(selected);
   const { year, month } = selected;
   const first = { day: 1, month, year };
   const leading = (weekday(first) + 6) % 7;
@@ -125,18 +144,35 @@ export default function CalendarScreen() {
             <CalendarDay
               key={formatDate(date)}
               date={date}
+              notes={dayNotes.notesFor(formatDate(date))}
               outside={date.month !== month}
               selected={sameDate(date, selected)}
               today={sameDate(date, today)}
-              onSelect={() => select(date)}
+              onSelect={() => { select(date); setShowEvents(true); }}
             />
           ))}
         </View>
         <View style={[styles.legend, { borderTopColor: colors.border }]}>
-          <View style={[styles.legendDot, { backgroundColor: colors.accent }]} />
           <Text style={[styles.legendText, { color: colors.muted }]}>Số nhỏ là ngày âm · * Tháng nhuận</Text>
+          <View style={styles.legendEvents}>
+            <EventChip title={calendarLabels.solar} calendar="solar" />
+            <EventChip title={calendarLabels.lunar} calendar="lunar" />
+          </View>
         </View>
       </Surface>
+      {showEvents && selectedLunar && (
+        <DayEvents
+          key={selectedKey}
+          date={selected}
+          lunar={selectedLunar}
+          events={eventsForDay(selected, selectedLunar, dayNotes.notesFor(selectedKey))}
+          status={dayNotes.status}
+          saving={dayNotes.saving}
+          onAdd={(title, calendar) => dayNotes.add(selectedKey, title, calendar)}
+          onRemove={dayNotes.remove}
+          onClose={() => setShowEvents(false)}
+        />
+      )}
     </Screen>
   );
 }
@@ -166,11 +202,13 @@ const styles = StyleSheet.create({
   weekday: { width: '14.2857%', textAlign: 'center', fontSize: 11, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 5 },
   daySlot: { width: '14.2857%', minHeight: 46, padding: 1 },
-  day: { flex: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingVertical: 2, minHeight: 44 },
+  day: { flex: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 5, paddingBottom: 3, minHeight: 44 },
   daySolar: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dayLunar: { fontSize: 10, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  dayEvents: { marginTop: 2, alignSelf: 'stretch', paddingHorizontal: 1, gap: 2 },
+  moreEvents: { fontSize: 9, fontWeight: '700', textAlign: 'center' },
   pressed: { opacity: 0.65 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 7, borderTopWidth: 1, paddingTop: 9, paddingHorizontal: 5 },
-  legendDot: { width: 6, height: 6, borderRadius: 3 },
+  legend: { gap: 7, borderTopWidth: 1, paddingTop: 9, paddingHorizontal: 5 },
+  legendEvents: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   legendText: { fontSize: 11, fontWeight: '500', flexShrink: 1 },
 });

@@ -29,6 +29,14 @@ function colorsFor(dark: boolean, accent: Accent) {
     gradient: [chosen.first, chosen.last] as const,
     weekend: dark ? '#FFA5AF' : '#B73E54',
     error: dark ? '#FFADB8' : '#B12843',
+    events: {
+      solar: dark
+        ? { background: '#163B3F', border: '#39777B', text: '#A7E9E4' }
+        : { background: '#DCF6F3', border: '#82C7C4', text: '#07565A' },
+      lunar: dark
+        ? { background: '#49331D', border: '#90663B', text: '#FFDBA6' }
+        : { background: '#FFF0D9', border: '#E3B16D', text: '#79430B' },
+    },
   };
 }
 
