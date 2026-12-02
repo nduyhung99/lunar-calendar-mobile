@@ -3,6 +3,7 @@
 Ứng dụng lịch Việt Nam cho Android và iOS, viết bằng Expo SDK 58, React Native và TypeScript.
 
 - **Lịch tháng** hiển thị ngày dương và ngày âm, cho phép chuyển tháng, chọn ngày và quay về hôm nay.
+- **Lịch ngày** mở bằng nút **Theo ngày**. Chạm vào tháng và năm để chọn ngày, hoặc dùng mũi tên để chuyển từng ngày. Chạm số ngày lớn để xem chi tiết và sự kiện.
 - **Sự kiện trong ngày** hiển thị tối đa hai nhãn trong ô lịch. Chạm vào ô để xem đủ các sự kiện hoặc ghi sự kiện cá nhân. Nhãn xanh ngọc là dương lịch, nhãn vàng cam là âm lịch. Ghi chú được lưu trên thiết bị cho ngày đã chọn.
 - **Đổi ngày** hỗ trợ cả hai chiều, kiểm tra ngày hợp lệ và tháng nhuận, rồi mở kết quả trong lịch tháng.
 - **Giao diện** mặc định dùng xanh dương. Có thể chọn sáng, tối hoặc theo hệ thống và đổi màu nhấn sang xanh ngọc, tím hoặc hồng. Ứng dụng lưu lựa chọn trên thiết bị.
@@ -38,3 +39,11 @@ npx expo export --platform all
 ## Cách tính lịch
 
 Khoảng dương lịch hỗ trợ là 01/01/1900 đến 31/12/2099. Bộ chuyển đổi dùng quy ước lịch Việt Nam theo UTC+7, với phép tính sóc và kinh độ Mặt Trời theo phương pháp Meeus do Hồ Ngọc Đức trình bày. Quy ước UTC+7 áp dụng cho toàn bộ khoảng năm. Những ngày trong tương lai là kết quả tính toán, và các lịch dân sự lịch sử có thể dùng quy ước khác. Bộ kiểm thử đối chiếu một số mốc đã biết và kiểm tra chuyển đổi khứ hồi cho từng ngày trong khoảng hỗ trợ.
+
+## Lịch ngày và quy tắc dân gian
+
+Tiết khí tính gần đúng theo kinh độ biểu kiến của Mặt Trời, chia vòng hoàng đạo thành 24 cung, mỗi cung 15°. Ứng dụng đánh dấu tiết khí mới trên ngày dương lịch chứa thời điểm giao tiết theo UTC+7. [Hong Kong Observatory](https://www.hko.gov.hk/en/gts/time/24solarterms.htm)
+
+Ngày và giờ hoàng đạo dùng bảng 12 thần theo tháng âm và địa chi. Tháng nhuận dùng số của tháng trước nó. Trực tính theo địa chi ngày và tháng tiết khí. Gợi ý nên làm và nên kiêng là ví dụ theo Trực. Mục ngày kỵ gồm Tam Nương và Nguyệt Kỵ. Mục Ngọc Hạp Thông Thư hiện khi khớp quy tắc Nguyệt Đức Hợp. [Nguồn lịch Việt và bảng 12 thần](https://licham.net/phuong-phap-tinh) · [Thập nhị trực](https://tao.inti.foundation/thap-nhi-truc-la-gi) · [Nguyệt Đức Hợp](https://phongthuytuongminh.com/vi/than-sat-nguyet-duc-hop-yue-de-he-monthly-virtue-combo.html)
+
+Nhị thập bát tú luân phiên theo chu kỳ 28 ngày. Mốc đối chiếu là sao Bích ngày 12/07/2023. Ứng dụng dùng thang tham khảo 0–3 sao, cộng một điểm cho mỗi yếu tố thuận gồm ngày Hoàng đạo, Trực thuộc nhóm cát theo Khảo nguyên và sao thuộc nhóm cát tú. Điểm là cách tổng hợp của ứng dụng để đọc phong tục. [Viện Nghiên cứu Hán Nôm](https://hannom.vass.gov.vn/nghien-cuu-van-ban/so-luoc-ve-nhi-thap-bat-tu-trong-tai-lieu-lich-phap-han-nom-tap-chi-han-nom-so-1-80-2007-tr-32-39-506112) · [Bảng cát hung trong Nghi lễ](https://www.niemphat.vn/downloads/thuyet-phap/nghi-thuc/nghi-le-thieu-chuong-5-ht-hoan-thong.pdf#page=146) · [Lịch 2023](https://caitaohoancau.com/van-hoa/lich-toan-cau/lich-2023/) · [Thập nhị trực trong Hiệp kỷ](https://nhatnguyet.org/kien-thuc/bai-viet/muoi-hai-truc-kien-tru-man-binh-dinh-chap-pha-nguy-thanh-thu-khai-be-0f5b29)

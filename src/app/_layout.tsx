@@ -43,7 +43,7 @@ function Navigation() {
         tabBarHideOnKeyboard: true,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, paddingTop: 4 },
       }}>
-        <Tabs.Screen name="index" options={{ title: 'Lịch tháng', tabBarIcon: calendarIcon }} />
+        <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: calendarIcon }} />
         <Tabs.Screen name="convert" options={{ title: 'Đổi ngày', tabBarIcon: convertIcon }} />
         <Tabs.Screen name="settings" options={{ title: 'Giao diện', tabBarIcon: settingsIcon }} />
       </Tabs>

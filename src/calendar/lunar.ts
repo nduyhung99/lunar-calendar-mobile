@@ -34,17 +34,27 @@ function newMoon(k: number) {
   return Math.floor(mean + correction - deltaT + 0.5 + VIETNAM_OFFSET);
 }
 
-function solarSector(julianDay: number) {
-  const t = (julianDay - 0.5 - VIETNAM_OFFSET - 2451545) / 36525;
+function solarLongitude(t: number) {
   const t2 = t * t;
   const anomaly = (357.52910 + 35999.05030 * t - 0.0001559 * t2 - 0.00000048 * t * t2) * RAD;
   const mean = 280.46645 + 36000.76983 * t + 0.0003032 * t2;
   const center = (1.914600 - 0.004817 * t - 0.000014 * t2) * Math.sin(anomaly)
     + (0.019993 - 0.000101 * t) * Math.sin(2 * anomaly) + 0.000290 * Math.sin(3 * anomaly);
-  return Math.floor((((mean + center) % 360 + 360) % 360) / 30);
+  return (mean + center) % 360;
 }
 
-function julianDay({ year, month, day }: SolarDate) {
+function solarSector(day: number) {
+  const t = (day - 0.5 - VIETNAM_OFFSET - 2451545) / 36525;
+  return Math.floor((solarLongitude(t) + 360) % 360 / 30);
+}
+
+export function solarTermIndex(day: number) {
+  const t = (day - 0.5 - VIETNAM_OFFSET - 2451545) / 36525;
+  const apparent = solarLongitude(t) - 0.00569 - 0.00478 * Math.sin((125.04 - 1934.136 * t) * RAD);
+  return Math.floor((apparent + 360) % 360 / 15);
+}
+
+export function julianDay({ year, month, day }: SolarDate) {
   return Math.floor(Date.UTC(year, month - 1, day) / DAY_MS) + 2440588;
 }
 
@@ -125,8 +135,12 @@ export function weekday({ year, month, day }: SolarDate) {
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
 
+export function vietnamLocalTime(now = new Date()) {
+  return new Date(now.getTime() + VIETNAM_OFFSET * DAY_MS);
+}
+
 export function todayInVietnam(now = new Date()): SolarDate {
-  const local = new Date(now.getTime() + VIETNAM_OFFSET * DAY_MS);
+  const local = vietnamLocalTime(now);
   return { day: local.getUTCDate(), month: local.getUTCMonth() + 1, year: local.getUTCFullYear() };
 }
 
@@ -138,10 +152,11 @@ export function formatDate({ day, month, year }: SolarDate) {
   return [String(day).padStart(2, '0'), String(month).padStart(2, '0'), year].join('/');
 }
 
+export const heavenlyStems = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
+export const earthlyBranches = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
+
 export function lunarYearName(year: number) {
-  const stems = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
-  const branches = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
-  return stems[(year + 6) % 10] + ' ' + branches[(year + 8) % 12];
+  return heavenlyStems[(year + 6) % 10] + ' ' + earthlyBranches[(year + 8) % 12];
 }
 
 export const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
