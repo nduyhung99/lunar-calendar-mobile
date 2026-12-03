@@ -71,6 +71,11 @@ export const MAX_DAY_STARS = 5;
 const hourText = (hour: number) => String(hour).padStart(2, '0') + ':00';
 const wrap = (value: number, modulus: number) => ((value % modulus) + modulus) % modulus;
 
+export const traditionalHours = earthlyBranches.map((name, index) => ({
+  name,
+  range: `${hourText((index * 2 + 23) % 24)}–${hourText((index * 2 + 1) % 24)}`,
+}));
+
 // Use the term at the close of a Vietnamese civil date to assign a
 // transition to the local calendar day on which it occurs.
 function termForCivilDay(julian: number) {
@@ -103,10 +108,7 @@ export function getDayAlmanac(date: SolarDate, lunar: LunarDate) {
   const guardianIndex = wrap(dayBranch - (lunar.month - 1) * 2, 12);
   const auspiciousDay = auspiciousGuardians.includes(guardianIndex);
   const hourStart = (dayBranch * 2 + 8) % 12;
-  const auspiciousHours = earthlyBranches.flatMap((name, index) =>
-    auspiciousGuardians.includes(wrap(index - hourStart, 12))
-      ? [{ name, range: `${hourText((index * 2 + 23) % 24)}–${hourText((index * 2 + 1) % 24)}` }]
-      : []);
+  const auspiciousHours = traditionalHours.filter((_, index) => auspiciousGuardians.includes(wrap(index - hourStart, 12)));
 
   const term = termForCivilDay(julian);
   const monthOfTerm = Math.floor(wrap(term - 21, 24) / 2);
@@ -115,7 +117,7 @@ export function getDayAlmanac(date: SolarDate, lunar: LunarDate) {
   const auspiciousMansion = auspiciousMansions.has(mansionName);
   const trucStars = truc.auspicious === null ? 1 : truc.auspicious ? 1.5 : 0;
   const stars = Number(auspiciousDay) * 2 + trucStars + Number(auspiciousMansion) * 1.5;
-  const label = stars >= 4.5 ? 'Thuận lợi' : stars >= 3 ? 'Khá thuận' : stars > 0 ? 'Kém thuận' : 'Không thuận';
+  const label = stars >= 4.5 ? 'Rất tốt' : stars >= 3 ? 'Khá tốt' : stars > 0 ? 'Kém tốt' : 'Không tốt';
 
   const taboos = [];
   if ([3, 7, 13, 18, 22, 27].includes(lunar.day)) taboos.push('Tam Nương');
@@ -144,6 +146,6 @@ export function vietnamClock(now = new Date()) {
   const local = vietnamLocalTime(now);
   const hour = local.getUTCHours();
   const minute = local.getUTCMinutes();
-  const branch = earthlyBranches[Math.floor((hour + 1) / 2) % 12];
+  const branch = traditionalHours[Math.floor((hour + 1) / 2) % 12].name;
   return { time: [hour, minute].map((value) => String(value).padStart(2, '0')).join(':'), branch };
 }

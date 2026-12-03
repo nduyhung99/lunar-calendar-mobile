@@ -11,7 +11,7 @@ import { useDayNotes } from '../calendar/day-notes';
 import { eventsForDay, type CalendarEvent, type DayNote } from '../calendar/events';
 import { useCalendarSelection } from '../calendar/selection';
 import { DatePicker, DatePickerButton } from '../ui/date-picker';
-import { DayEvents } from '../ui/day-events';
+import { DayEventList, DayEvents } from '../ui/day-events';
 import { DayDetailsButton, DayOverviewEvents, DayQuality } from '../ui/day-overview';
 import { DayView } from '../ui/day-view';
 import { EventChip } from '../ui/event-chip';
@@ -57,9 +57,9 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
           <Text style={[styles.heroCanChi, { color: colors.onCalendarHero }]}>{t('Ngày', 'Day')} {canChi.day} · {t('Tháng', 'Month')} {canChi.month} · {t('Năm', 'Year')} {canChi.year}</Text>
           <DayQuality almanac={almanac} />
         </View>
-        <DayDetailsButton onPress={onDetails} compact shortLabel={width < 500} />
+        <DayDetailsButton onPress={onDetails} shortLabel={width < 500} />
       </View>
-      <DayOverviewEvents events={events} onAddEvent={onAddEvent} compact />
+      <DayOverviewEvents events={events} onAddEvent={onAddEvent} />
     </LinearGradient>
   );
 }
@@ -167,12 +167,20 @@ export default function CalendarScreen() {
           date={selected}
           lunar={selectedLunar}
           almanac={almanac}
-          events={selectedEvents}
+          eventList={(
+            <DayEventList
+              key={selectedKey}
+              events={selectedEvents}
+              status={dayNotes.status}
+              saving={dayNotes.saving}
+              onRemove={dayNotes.remove}
+              action={<ActionButton label={t('Thêm sự kiện', 'Add event')} icon="add" onPress={openAddEvent}
+                disabled={dayNotes.status !== 'ready' || dayNotes.saving} />}
+            />
+          )}
           previous={isSupportedSolar(previousDay) ? () => select(previousDay) : undefined}
           next={isSupportedSolar(nextDay) ? () => select(nextDay) : undefined}
           onPickDate={() => setShowDatePicker(true)}
-          onDetails={openDetails}
-          onAddEvent={openAddEvent}
         />
       ) : (
         <>

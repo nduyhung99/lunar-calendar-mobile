@@ -41,10 +41,7 @@ export function AlmanacSection({ title, children }: { title: string; children: R
 
 export function AlmanacFacts({ date, almanac, lunar }: { date: SolarDate; almanac: DayAlmanac; lunar: LunarDate }) {
   const { colors, t } = useAppTheme();
-  const { canChi, solarTerm, auspiciousHours, truc, taboos, monthlyVirtue } = almanac;
-  const termDetails = getSolarTermDetails(date);
-  const translatedTerm = solarTermEnglish[solarTerm.name];
-  const translatedTruc = observanceEnglish[truc.name];
+  const { canChi, auspiciousHours } = almanac;
   const units = [
     { label: t('Ngày', 'Day'), number: lunar.day, name: canChi.day },
     { label: t('Tháng', 'Month'), number: lunar.leap ? t(`${lunar.month} nhuận`, `${lunar.month} (leap)`) : lunar.month, name: canChi.month },
@@ -73,6 +70,19 @@ export function AlmanacFacts({ date, almanac, lunar }: { date: SolarDate; almana
           ))}
         </View>
       </AlmanacSection>
+      <AlmanacGuidance date={date} almanac={almanac} />
+    </>
+  );
+}
+
+export function AlmanacGuidance({ date, almanac }: { date: SolarDate; almanac: DayAlmanac }) {
+  const { colors, t } = useAppTheme();
+  const { solarTerm, truc, taboos, monthlyVirtue } = almanac;
+  const termDetails = getSolarTermDetails(date);
+  const translatedTerm = solarTermEnglish[solarTerm.name];
+  const translatedTruc = observanceEnglish[truc.name];
+  return (
+    <>
       <AlmanacSection title={t('Tiết khí', 'Solar term')}>
         <Text style={[styles.value, { color: colors.accent }]}>{solarTerm.begins ? t('Bắt đầu ', 'Start of ') : ''}{t(solarTerm.name, translatedTerm.name)}</Text>
         <Text style={[styles.body, { color: colors.muted }]}>
@@ -110,13 +120,13 @@ export function AlmanacFacts({ date, almanac, lunar }: { date: SolarDate; almana
   );
 }
 
-export function AlmanacRatingDetails({ almanac }: { almanac: DayAlmanac }) {
+export function AlmanacRatingDetails({ almanac, showRating = true }: { almanac: DayAlmanac; showRating?: boolean }) {
   const { colors, t } = useAppTheme();
   const { guardian, truc, mansion, rating } = almanac;
   const trucStatus = truc.auspicious === null ? t('Tùy cách xét', 'Varies by tradition') : truc.auspicious ? t('Cát', 'Favorable') : t('Hung', 'Unfavorable');
   return (
     <AlmanacSection title={t('Đánh giá theo lịch dân gian', 'Traditional day rating')}>
-      <DayRating rating={rating} />
+      {showRating && <DayRating rating={rating} />}
       <Text style={[styles.body, { color: colors.text }]}>{guardian.auspicious ? t('Hoàng đạo', 'Auspicious day') : t('Hắc đạo', 'Inauspicious day')} · {guardian.name}</Text>
       <Text style={[styles.body, { color: colors.text }]}>{t('Trực', 'Day officer')} {truc.name} · {trucStatus}</Text>
       <Text style={[styles.body, { color: colors.text }]}>{t('Nhị thập bát tú · Sao', 'Lunar mansion')} {mansion.name} · {mansion.auspicious ? t('Cát tú', 'Favorable') : t('Hung tú', 'Unfavorable')}</Text>

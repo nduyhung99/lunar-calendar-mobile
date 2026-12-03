@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { DayAlmanac } from '../calendar/day-almanac';
 import { EVENT_TITLE_LIMIT, type CalendarEvent, type CalendarType } from '../calendar/events';
@@ -17,7 +17,7 @@ export function DayEvents({ mode, date, lunar, almanac, events, status, saving, 
   lunar: LunarDate;
   almanac: DayAlmanac;
   events: readonly CalendarEvent[];
-  status: 'loading' | 'ready' | 'unavailable';
+  status: EventStatus;
   saving: boolean;
   onAdd: (title: string, calendar: CalendarType) => Promise<boolean>;
   onRemove: (id: string) => Promise<boolean>;
@@ -28,7 +28,6 @@ export function DayEvents({ mode, date, lunar, almanac, events, status, saving, 
   const [adding, setAdding] = useState(quickAdd);
   const [title, setTitle] = useState('');
   const [calendar, setCalendar] = useState<CalendarType>('solar');
-  const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   async function submit() {
@@ -56,12 +55,6 @@ export function DayEvents({ mode, date, lunar, almanac, events, status, saving, 
     }
   }
 
-  async function remove(id: string) {
-    setError('');
-    if (await onRemove(id)) setRemoving(null);
-    else setError(t('Không thể xóa sự kiện. Vui lòng thử lại.', 'Could not delete the event. Try again.'));
-  }
-
   return (
     <CalendarDialog
       title={quickAdd ? t('Thêm sự kiện', 'Add event') : t(`Chi tiết ngày ${formatDate(date)}`, `Day details · ${formatDate(date)}`)}
@@ -75,34 +68,10 @@ export function DayEvents({ mode, date, lunar, almanac, events, status, saving, 
       {!quickAdd && (
         <>
           <AlmanacRatingDetails almanac={almanac} />
-          <Text accessibilityRole="header" style={[styles.eventTitle, { color: colors.text }]}>{t('Sự kiện', 'Events')}</Text>
-          {events.length === 0 && status !== 'loading' && (
-            <Text style={[styles.subtitle, { color: colors.muted }]}>{t('Ngày này chưa có sự kiện.', 'No events on this date.')}</Text>
-          )}
-          {events.map((event) => (
-            <View key={event.id} style={[styles.eventRow, { borderColor: colors.border, backgroundColor: colors.field }]}>
-              <View style={styles.eventText}>
-                <Text style={[styles.eventTitle, { color: colors.text }]}>{event.title}</Text>
-                <EventChip title={calendarLabel(event.calendar, t)} calendar={event.calendar} />
-              </View>
-              {event.personal && removing !== event.id && (
-                <IconButton icon="trash-outline" label={t(`Xóa ${event.title}`, `Delete ${event.title}`)} disabled={saving}
-                  onPress={() => { setRemoving(event.id); setError(''); }} />
-              )}
-              {removing === event.id && (
-                <View style={styles.confirm}>
-                  <ActionButton label={t('Hủy', 'Cancel')} disabled={saving} onPress={() => { setRemoving(null); setError(''); }} />
-                  <ActionButton label={t('Xóa sự kiện', 'Delete event')} primary disabled={saving} onPress={() => { void remove(event.id); }} />
-                </View>
-              )}
-            </View>
-          ))}
+          <DayEventList events={events} status={status} saving={saving} onRemove={onRemove} />
         </>
       )}
-      {status === 'loading' && <Text style={{ color: colors.muted }}>{t('Đang tải sự kiện…', 'Loading events…')}</Text>}
-      {status === 'unavailable' && (
-        <Text accessibilityRole="alert" style={{ color: colors.error }}>{t('Không thể đọc sự kiện đã lưu trên thiết bị.', 'Could not read events stored on this device.')}</Text>
-      )}
+      {quickAdd && <DayEventStatus status={status} />}
       {status === 'ready' && !adding && (
         <ActionButton label={t('Thêm sự kiện', 'Add event')} icon="add" onPress={() => { setAdding(true); setError(''); }} />
       )}
@@ -154,7 +123,72 @@ export function DayEvents({ mode, date, lunar, almanac, events, status, saving, 
   );
 }
 
+type EventStatus = 'loading' | 'ready' | 'unavailable';
+
+function DayEventStatus({ status }: { status: EventStatus }) {
+  const { colors, t } = useAppTheme();
+  return (
+    <>
+      {status === 'loading' && <Text style={{ color: colors.muted }}>{t('Đang tải sự kiện…', 'Loading events…')}</Text>}
+      {status === 'unavailable' && (
+        <Text accessibilityRole="alert" style={{ color: colors.error }}>{t('Không thể đọc sự kiện đã lưu trên thiết bị.', 'Could not read events stored on this device.')}</Text>
+      )}
+    </>
+  );
+}
+
+export function DayEventList({ events, status, saving, onRemove, action }: {
+  events: readonly CalendarEvent[];
+  status: EventStatus;
+  saving: boolean;
+  onRemove: (id: string) => Promise<boolean>;
+  action?: ReactNode;
+}) {
+  const { colors, t } = useAppTheme();
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [error, setError] = useState('');
+
+  async function remove(id: string) {
+    setError('');
+    if (await onRemove(id)) setRemoving(null);
+    else setError(t('Không thể xóa sự kiện. Vui lòng thử lại.', 'Could not delete the event. Try again.'));
+  }
+
+  return (
+    <>
+      <View style={styles.eventHeader}>
+        <Text accessibilityRole="header" style={[styles.eventTitle, { color: colors.text }]}>{t('Sự kiện', 'Events')}</Text>
+        {action}
+      </View>
+      {events.length === 0 && status !== 'loading' && (
+        <Text style={[styles.subtitle, { color: colors.muted }]}>{t('Ngày này chưa có sự kiện.', 'No events on this date.')}</Text>
+      )}
+      {events.map((event) => (
+        <View key={event.id} style={[styles.eventRow, { borderColor: colors.border, backgroundColor: colors.field }]}>
+          <View style={styles.eventText}>
+            <Text style={[styles.eventTitle, { color: colors.text }]}>{event.title}</Text>
+            <EventChip title={calendarLabel(event.calendar, t)} calendar={event.calendar} />
+          </View>
+          {event.personal && removing !== event.id && (
+            <IconButton icon="trash-outline" label={t(`Xóa ${event.title}`, `Delete ${event.title}`)} disabled={saving}
+              onPress={() => { setRemoving(event.id); setError(''); }} />
+          )}
+          {removing === event.id && (
+            <View style={styles.confirm}>
+              <ActionButton label={t('Hủy', 'Cancel')} disabled={saving} onPress={() => { setRemoving(null); setError(''); }} />
+              <ActionButton label={t('Xóa sự kiện', 'Delete event')} primary disabled={saving} onPress={() => { void remove(event.id); }} />
+            </View>
+          )}
+        </View>
+      ))}
+      <DayEventStatus status={status} />
+      {error !== '' && <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text>}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  eventHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   subtitle: { fontSize: 13 },
   eventRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.control, padding: 9 },
   eventText: { flex: 1, gap: 5 },

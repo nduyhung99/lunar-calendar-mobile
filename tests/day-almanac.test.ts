@@ -2,7 +2,7 @@
 
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 import { test } from 'node:test';
-import { getDayAlmanac, getSolarTermDetails, vietnamClock } from '../src/calendar/day-almanac.ts';
+import { getDayAlmanac, getSolarTermDetails, traditionalHours, vietnamClock } from '../src/calendar/day-almanac.ts';
 import { solarToLunar, type SolarDate } from '../src/calendar/lunar.ts';
 
 function almanacFor(date: SolarDate) {
@@ -35,7 +35,7 @@ test('July 12, 2023 matches Bích, Trực Kiến, Câu Trần and Nguyệt Đứ
   equal(day.truc.name, 'Kiến');
   equal(day.guardian.name, 'Câu Trần');
   equal(day.monthlyVirtue, true);
-  deepStrictEqual(day.rating, { label: 'Kém thuận', stars: 1.5 });
+  deepStrictEqual(day.rating, { label: 'Kém tốt', stars: 1.5 });
   deepStrictEqual(day.auspiciousHours.map(({ name }) => name), ['Dần', 'Mão', 'Tỵ', 'Thân', 'Tuất', 'Hợi']);
 });
 
@@ -55,6 +55,18 @@ test('the Vietnamese clock changes branches at 23:00 and 01:00 local time', () =
   deepStrictEqual(vietnamClock(new Date('2025-01-01T18:00:00Z')), { time: '01:00', branch: 'Sửu' });
 });
 
+test('all twelve hour ranges follow the same branch boundaries as the clock', () => {
+  equal(traditionalHours.length, 12);
+  equal(new Set(traditionalHours.map(({ name }) => name)).size, 12);
+  for (const [index, { name, range }] of traditionalHours.entries()) {
+    const [start, end] = range.split('–');
+    const next: (typeof traditionalHours)[number] = traditionalHours[(index + 1) % traditionalHours.length];
+    equal(end, next.range.split('–')[0]);
+    equal(vietnamClock(new Date(`2025-01-01T${start}:00+07:00`)).branch, name);
+    equal(vietnamClock(new Date(`2025-01-01T${end}:00+07:00`)).branch, next.name);
+  }
+});
+
 test('the solar-term interval spans calendar years and advances on the next civil boundary', () => {
   const winter = getSolarTermDetails({ day: 1, month: 1, year: 2025 });
   equal(winter.longitude, 270);
@@ -70,7 +82,7 @@ test('the solar-term interval spans calendar years and advances on the next civi
 
 test('the five-star scale produces half-star ratings and has a maximum of five', () => {
   const january = { month: 1, year: 2025 };
-  deepStrictEqual(almanacFor({ day: 3, ...january }).rating, { stars: 3.5, label: 'Khá thuận' });
-  deepStrictEqual(almanacFor({ day: 6, ...january }).rating, { stars: 5, label: 'Thuận lợi' });
-  deepStrictEqual(almanacFor({ day: 15, ...january }).rating, { stars: 4.5, label: 'Thuận lợi' });
+  deepStrictEqual(almanacFor({ day: 3, ...january }).rating, { stars: 3.5, label: 'Khá tốt' });
+  deepStrictEqual(almanacFor({ day: 6, ...january }).rating, { stars: 5, label: 'Rất tốt' });
+  deepStrictEqual(almanacFor({ day: 15, ...january }).rating, { stars: 4.5, label: 'Rất tốt' });
 });
