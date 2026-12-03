@@ -7,7 +7,7 @@ import { englishSeasons, observanceEnglish, ratingEnglish, solarTermEnglish } fr
 import { useAppTheme } from './theme';
 import { radius } from './shape';
 
-export function DayRating({ rating }: { rating: DayAlmanac['rating'] }) {
+export function DayRating({ rating, centered = false }: { rating: DayAlmanac['rating']; centered?: boolean }) {
   const { colors, t } = useAppTheme();
   const hue = rating.stars >= 3 ? colors.events.solar : colors.events.lunar;
   const score = t(String(rating.stars).replace('.', ','), String(rating.stars));
@@ -16,7 +16,7 @@ export function DayRating({ rating }: { rating: DayAlmanac['rating'] }) {
     <View
       accessible
       accessibilityLabel={t(`${ratingLabel}, ${score} trên ${MAX_DAY_STARS} sao`, `${ratingLabel}, ${score} out of ${MAX_DAY_STARS} stars`)}
-      style={[styles.rating, { backgroundColor: hue.background, borderColor: hue.border }]}
+      style={[styles.rating, centered && styles.centeredRating, { backgroundColor: hue.background, borderColor: hue.border }]}
     >
       <View style={styles.stars} aria-hidden>
         {Array.from({ length: MAX_DAY_STARS }, (_, index) => {
@@ -24,7 +24,7 @@ export function DayRating({ rating }: { rating: DayAlmanac['rating'] }) {
           return <Ionicons key={index} name={fill >= 1 ? 'star' : fill === 0.5 ? 'star-half' : 'star-outline'} size={12} color={hue.text} />;
         })}
       </View>
-      <Text style={[styles.ratingText, { color: hue.text }]}>{score}/{MAX_DAY_STARS} · {ratingLabel}</Text>
+      <Text style={[styles.ratingText, centered && styles.centeredRatingText, { color: hue.text }]}>{score}/{MAX_DAY_STARS} · {ratingLabel}</Text>
     </View>
   );
 }
@@ -140,6 +140,8 @@ export function AlmanacRatingDetails({ almanac, showRating = true }: { almanac: 
 
 const styles = StyleSheet.create({
   rating: { alignSelf: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 5, borderWidth: 1, borderRadius: radius.control },
+  centeredRating: { alignSelf: 'center', justifyContent: 'center', maxWidth: '100%' },
+  centeredRatingText: { textAlign: 'center', flexShrink: 1 },
   stars: { flexDirection: 'row', gap: 2 },
   ratingText: { fontSize: 12, fontWeight: '800' },
   section: { gap: 6, borderWidth: 1, borderRadius: radius.control, padding: 10 },

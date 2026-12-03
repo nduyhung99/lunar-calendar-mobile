@@ -21,13 +21,13 @@ export function DayDetailsButton({ onPress, shortLabel = false }: { onPress: () 
   );
 }
 
-export function DayQuality({ almanac }: { almanac: DayAlmanac }) {
+export function DayQuality({ almanac, centered = false }: { almanac: DayAlmanac; centered?: boolean }) {
   const { colors, t } = useAppTheme();
   const { guardian, mansion, rating } = almanac;
   return (
     <View style={styles.ratingContext}>
-      <DayRating rating={rating} />
-      <Text style={[styles.text, { color: colors.onCalendarHero }]}>{guardian.auspicious ? t('Hoàng đạo', 'Auspicious day') : t('Hắc đạo', 'Inauspicious day')} · {t('Sao', 'Mansion')} {mansion.name}</Text>
+      <DayRating rating={rating} centered={centered} />
+      <Text style={[styles.text, centered && styles.centeredText, { color: colors.onCalendarHero }]}>{guardian.auspicious ? t('Hoàng đạo', 'Auspicious day') : t('Hắc đạo', 'Inauspicious day')} · {t('Sao', 'Mansion')} {mansion.name}</Text>
     </View>
   );
 }
@@ -69,6 +69,7 @@ export function DayOverviewEvents({ events, onAddEvent }: {
 
 const styles = StyleSheet.create({
   ratingContext: { gap: 4, flexShrink: 1 },
+  centeredText: { textAlign: 'center' },
   events: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 6, paddingVertical: 3, gap: 5 },
   heading: { fontSize: 12, fontWeight: '800' },
   empty: { flex: 1, minWidth: 0 },

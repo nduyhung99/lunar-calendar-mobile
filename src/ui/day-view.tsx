@@ -135,6 +135,9 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
             <Text style={[styles.dateLabel, styles.solarLabel, heroInk]}>{t('Dương lịch', 'Gregorian')}</Text>
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.dayNumber, compact && styles.compactDayNumber, heroInk]}>{date.day}</Text>
             <Text style={[styles.weekday, compact && styles.compactWeekday, heroInk]}>{weekdayLabel(weekday(date), language)}</Text>
+            <View style={styles.solarQuality}>
+              <DayQuality almanac={almanac} centered />
+            </View>
           </View>
           <View style={styles.lunarColumn}>
             <View style={[styles.lunarDate, { backgroundColor: colors.heroPanel, borderColor: colors.heroBorder }]}>
@@ -146,7 +149,6 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
             </View>
           </View>
         </View>
-        <DayQuality almanac={almanac} />
       </LinearGradient>
 
       <Surface style={styles.panel}>{eventList}</Surface>
@@ -169,10 +171,10 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
 const styles = StyleSheet.create({
   navigation: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hero: { borderRadius: radius.panel, overflow: 'hidden', padding: 14, gap: 10 },
-  heroSummary: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  heroSummary: { width: '100%', maxWidth: 520, alignSelf: 'center', flexDirection: 'row', gap: 12, alignItems: 'center' },
   stackedSummary: { flexDirection: 'column', alignItems: 'stretch' },
   solarDate: { flex: 1, minWidth: 0, alignItems: 'center' },
-  lunarColumn: { flex: 1, minWidth: 0, alignItems: 'center' },
+  lunarColumn: { flex: 1.12, minWidth: 0, alignItems: 'center' },
   lunarDate: { width: '100%', maxWidth: 192, paddingVertical: 9, paddingHorizontal: 11, gap: 3, borderRadius: radius.control, borderWidth: 1 },
   dateLabel: { fontSize: 12, fontWeight: '700' },
   solarLabel: { textAlign: 'center' },
@@ -180,6 +182,7 @@ const styles = StyleSheet.create({
   compactDayNumber: { fontSize: 88, lineHeight: 94 },
   weekday: { fontSize: 25, fontWeight: '800', textAlign: 'center' },
   compactWeekday: { fontSize: 21 },
+  solarQuality: { alignSelf: 'stretch', marginTop: 8 },
   lunarNumber: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
   orbits: { position: 'absolute', width: 235, height: 235, top: -72, right: -76 },
   orbit: { position: 'absolute', borderWidth: 1, borderRadius: 999 },
