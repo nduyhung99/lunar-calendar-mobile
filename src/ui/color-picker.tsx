@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useAppTheme } from './theme';
 import { hexToHsv, hsvToHex, type Hsv } from './theme-colors';
+import { radius } from './shape';
 
 const clamp = (number: number) => Math.min(1, Math.max(0, number));
 const hueSpectrum = ['#FF0000', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#FF00FF', '#FF0000'] as const;
@@ -78,7 +79,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
 
 const styles = StyleSheet.create({
   picker: { gap: 8 },
-  track: { borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: '#8192B34D' },
+  track: { borderRadius: radius.control, overflow: 'hidden', borderWidth: 1, borderColor: '#8192B34D' },
   thumb: { position: 'absolute', width: 17, height: 17, marginLeft: -8.5, marginTop: -8.5, borderWidth: 2.5,
     borderColor: '#FFFFFF', borderRadius: 12, shadowColor: '#000000', shadowOpacity: 0.8, shadowRadius: 2, elevation: 3 },
 });

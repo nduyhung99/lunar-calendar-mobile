@@ -11,6 +11,7 @@ import { DayOverview } from './day-overview';
 import { weekdayLabel } from './language';
 import { IconButton, Surface } from './primitives';
 import { useAppTheme } from './theme';
+import { radius } from './shape';
 
 const sayings = [
   'Có công mài sắt, có ngày nên kim.',
@@ -125,7 +126,7 @@ export function DayView({ date, lunar, almanac, events, previous, next, onPickDa
 
 const styles = StyleSheet.create({
   navigation: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  hero: { borderRadius: 22, overflow: 'hidden' },
+  hero: { borderRadius: radius.panel, overflow: 'hidden' },
   heroContent: { gap: 6, alignItems: 'flex-start', paddingHorizontal: 22, paddingTop: 10, paddingBottom: 17 },
   dayNumber: { fontSize: 96, fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: -6, lineHeight: 106 },
   weekday: { fontSize: 22, fontWeight: '800' },

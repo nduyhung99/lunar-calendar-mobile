@@ -18,6 +18,7 @@ import { EventChip } from '../ui/event-chip';
 import { calendarLabel, weekdayLabel } from '../ui/language';
 import { ActionButton, BrandHeader, IconButton, Screen, Surface } from '../ui/primitives';
 import { useAppTheme } from '../ui/theme';
+import { radius } from '../ui/shape';
 
 const viewOptions = [{ mode: 'month', vi: 'Theo tháng', en: 'Month' }, { mode: 'day', vi: 'Theo ngày', en: 'Day' }] as const;
 type ViewMode = (typeof viewOptions)[number]['mode'];
@@ -63,8 +64,8 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
   );
 }
 
-function CalendarDay({ date, notes, outside, selected, today, stackEvents, onSelect }: {
-  date: SolarDate; notes: readonly DayNote[]; outside: boolean; selected: boolean; today: boolean; stackEvents: boolean; onSelect: () => void;
+function CalendarDay({ date, notes, outside, selected, today, onSelect }: {
+  date: SolarDate; notes: readonly DayNote[]; outside: boolean; selected: boolean; today: boolean; onSelect: () => void;
 }) {
   const { colors, t, language } = useAppTheme();
   const lunar = solarToLunar(date);
@@ -94,10 +95,8 @@ function CalendarDay({ date, notes, outside, selected, today, stackEvents, onSel
           {lunar.day === 1 ? `1/${lunar.month}${lunar.leap ? '*' : ''}` : lunar.day}
         </Text>
         {firstEvent && (
-          <View style={[styles.dayEvents, stackEvents && remaining > 0 && styles.stackedEvents]}>
-            <View style={stackEvents && remaining > 0 ? styles.stackedEventName : styles.dayEventName}>
-              <EventChip title={firstEvent.shortTitle ?? firstEvent.title} calendar={firstEvent.calendar} compact />
-            </View>
+          <View style={styles.dayEvents}>
+            <EventChip title={firstEvent.shortTitle ?? firstEvent.title} calendar={firstEvent.calendar} compact />
             {remaining > 0 && <Text style={[styles.moreEvents, { color: selected ? colors.onSolid : colors.muted }]}>+{remaining}</Text>}
           </View>
         )}
@@ -108,7 +107,6 @@ function CalendarDay({ date, notes, outside, selected, today, stackEvents, onSel
 
 export default function CalendarScreen() {
   const { colors, t, language } = useAppTheme();
-  const { width } = useWindowDimensions();
   const { selected, today, select } = useCalendarSelection();
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [eventDialog, setEventDialog] = useState<'details' | 'add' | null>(null);
@@ -202,7 +200,6 @@ export default function CalendarScreen() {
                   outside={date.month !== month}
                   selected={sameDate(date, selected)}
                   today={sameDate(date, today)}
-                  stackEvents={width < 500}
                   onSelect={() => select(date)}
                 />
               ))}
@@ -244,12 +241,12 @@ export default function CalendarScreen() {
 }
 
 const styles = StyleSheet.create({
-  modeBar: { flexDirection: 'row', borderWidth: 1, borderRadius: 14, padding: 4, gap: 4 },
-  modeButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 6, minHeight: 44, borderRadius: 10, gap: 6 },
+  modeBar: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.control, padding: 4, gap: 4 },
+  modeButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 6, minHeight: 44, borderRadius: radius.control, gap: 6 },
   modeText: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
   compactModeBar: { padding: 2 },
   compactModeButton: { minHeight: 40 },
-  hero: { borderRadius: 18, paddingVertical: 9, paddingHorizontal: 11, gap: 6, overflow: 'hidden' },
+  hero: { borderRadius: radius.panel, paddingVertical: 9, paddingHorizontal: 11, gap: 6, overflow: 'hidden' },
   heroSummary: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   heroDateColumn: { flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center' },
   heroInfoColumn: { flex: 1, minWidth: 0, gap: 3, justifyContent: 'center' },
@@ -268,13 +265,10 @@ const styles = StyleSheet.create({
   weekday: { width: '14.2857%', textAlign: 'center', fontSize: 11, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 2 },
   daySlot: { width: '14.2857%', minHeight: 46, padding: 1 },
-  day: { flex: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 5, paddingBottom: 3, minHeight: 44 },
+  day: { flex: 1, borderRadius: radius.control, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 5, paddingBottom: 3, minHeight: 44 },
   daySolar: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dayLunar: { fontSize: 10, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  dayEvents: { marginTop: 2, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 1, gap: 2 },
-  dayEventName: { flex: 1, minWidth: 0 },
-  stackedEvents: { flexDirection: 'column', gap: 0 },
-  stackedEventName: { alignSelf: 'stretch' },
+  dayEvents: { marginTop: 2, alignSelf: 'stretch', paddingHorizontal: 1 },
   moreEvents: { fontSize: 9, fontWeight: '700', textAlign: 'center' },
   pressed: { opacity: 0.65 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5, borderTopWidth: 1, paddingTop: 5, paddingHorizontal: 5 },

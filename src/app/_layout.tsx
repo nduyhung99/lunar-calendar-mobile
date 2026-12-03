@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { CalendarSelectionProvider } from '../calendar/selection';
 import type { IconName } from '../ui/primitives';
 import { AppThemeProvider, useAppTheme } from '../ui/theme';
+import { radius } from '../ui/shape';
 
 function tabIcon(active: IconName, inactive: IconName) {
   return function TabIcon({ focused }: { focused: boolean }) {
@@ -57,7 +58,7 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tabIcon: { width: 48, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  tabIcon: { width: 48, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control },
   tabLabel: { fontSize: 11, fontWeight: '700' },
   tabItem: { maxWidth: 215, alignSelf: 'center' },
 });

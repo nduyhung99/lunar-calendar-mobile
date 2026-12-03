@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppTheme } from './theme';
+import { radius } from './shape';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -80,14 +81,14 @@ const styles = StyleSheet.create({
   content: { alignSelf: 'center', width: '100%', maxWidth: 650, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 24, gap: 16 },
   compactContent: { paddingTop: 10, paddingBottom: 12, gap: 9 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 2 },
-  brand: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  brand: { width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
   headerText: { flex: 1 },
   title: { fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.8 },
   subtitle: { fontSize: 12, fontWeight: '500', marginTop: 1 },
-  surface: { borderRadius: 22, borderWidth: 1 },
-  iconButton: { width: 44, height: 44, borderWidth: 1, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  surface: { borderRadius: radius.panel, borderWidth: 1 },
+  iconButton: { width: 44, height: 44, borderWidth: 1, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.4 },
-  action: { minHeight: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 8, gap: 7 },
+  action: { minHeight: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 8, gap: 7 },
   actionLabel: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
 });

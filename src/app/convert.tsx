@@ -11,6 +11,7 @@ import { DateFields, dateValues } from '../ui/date-picker';
 import { calendarLabel } from '../ui/language';
 import { ActionButton, BrandHeader, Screen, Surface } from '../ui/primitives';
 import { useAppTheme } from '../ui/theme';
+import { radius } from '../ui/shape';
 
 type Direction = 'solar' | 'lunar';
 type Result = { solar: SolarDate; lunar: LunarDate };
@@ -147,14 +148,14 @@ export default function ConvertScreen() {
 
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 14 },
-  segment: { flexDirection: 'row', gap: 4, padding: 4, borderWidth: 1, borderRadius: 14 },
-  segmentButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, padding: 6, minHeight: 44, borderRadius: 10 },
+  segment: { flexDirection: 'row', gap: 4, padding: 4, borderWidth: 1, borderRadius: radius.control },
+  segmentButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, padding: 6, minHeight: 44, borderRadius: radius.control },
   segmentLabel: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
   title: { fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
   fieldLabel: { fontSize: 13, fontWeight: '700' },
   leapRow: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'space-between' },
   error: { fontSize: 13, fontWeight: '600' },
-  result: { padding: 14, borderRadius: 14, gap: 3 },
+  result: { padding: 14, borderRadius: radius.control, gap: 3 },
   resultTitle: { fontSize: 30, fontWeight: '800', letterSpacing: -0.9 },
   resultLabel: { fontSize: 13, fontWeight: '600' },
 });

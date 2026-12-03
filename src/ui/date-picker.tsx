@@ -5,6 +5,7 @@ import { MIN_YEAR, MAX_YEAR, daysInMonth, isSupportedSolar, lunarToSolar, type S
 import { CalendarDialog } from './calendar-dialog';
 import { ActionButton } from './primitives';
 import { useAppTheme } from './theme';
+import { radius } from './shape';
 
 const fields = [
   { key: 'day', vi: 'Ngày', en: 'Day', length: 2 },
@@ -182,19 +183,19 @@ export function DateFields({ values, fallback, lunar = false, leap = false, onCh
 }
 
 const styles = StyleSheet.create({
-  button: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 13, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 5, padding: 6 },
+  button: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: radius.control, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 5, padding: 6 },
   buttonTitle: { fontSize: 14, fontWeight: '800' },
   buttonYear: { fontSize: 13, fontWeight: '700' },
   fields: { flexDirection: 'row', gap: 8 },
   field: { flex: 1, gap: 5 },
   year: { flex: 1.4, gap: 5 },
   label: { fontSize: 13, fontWeight: '600' },
-  inputGroup: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
+  inputGroup: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.control },
   input: { flex: 1, minWidth: 0, minHeight: 44, paddingLeft: 7, paddingVertical: 8, fontSize: 16 },
   expand: { width: 28, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  options: { padding: 6, borderWidth: 1, borderRadius: 10, gap: 4 },
+  options: { padding: 6, borderWidth: 1, borderRadius: radius.control, gap: 4 },
   optionScroller: { maxHeight: 128, flexGrow: 0 },
   optionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingRight: 4 },
-  option: { minWidth: 48, minHeight: 40, borderWidth: 1, borderRadius: 8, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5 },
+  option: { minWidth: 48, minHeight: 40, borderWidth: 1, borderRadius: radius.small, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5 },
   optionLabel: { fontSize: 13, fontWeight: '700' },
 });

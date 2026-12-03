@@ -4,9 +4,9 @@
 
 - **Lịch tháng** hiển thị ngày dương và ngày âm, cho phép chuyển tháng, chọn ngày và quay về hôm nay.
 - **Lịch ngày** mở bằng nút **Theo ngày**. Chạm vào tháng và năm ở cả hai chế độ rồi nhập trực tiếp hoặc chọn ngày, tháng và năm từ danh sách lọc theo chữ số. Khung ngày đã chọn có điểm sao, sự kiện và các nút **Chi tiết ngày** và **Thêm sự kiện**.
-- **Sự kiện trong ngày** hiển thị một nhãn và số lượng còn lại trong mỗi ô lịch. Khung tháng rút gọn tên sự kiện trên một hàng. Chọn **Chi tiết ngày** để xem toàn bộ hoặc **Thêm sự kiện** để ghi sự kiện cá nhân. Nhãn xanh ngọc là dương lịch, nhãn vàng cam là âm lịch. Ghi chú được lưu trên thiết bị cho ngày đã chọn.
+- **Sự kiện trong ngày** hiển thị một nhãn và đặt số lượng còn lại dưới nhãn trong mỗi ô lịch. Khung tháng rút gọn tên sự kiện trên một hàng. Chọn **Chi tiết ngày** để xem toàn bộ hoặc **Thêm sự kiện** để ghi sự kiện cá nhân. Nhãn xanh ngọc là dương lịch, nhãn vàng cam là âm lịch. Ghi chú được lưu trên thiết bị cho ngày đã chọn.
 - **Đổi ngày** dùng cùng bộ nhập và chọn ngày có lọc như màn hình lịch, hỗ trợ cả hai chiều, kiểm tra ngày hợp lệ và tháng nhuận, rồi mở kết quả trong lịch tháng.
-- **Cài đặt** có tiếng Việt và tiếng Anh, chế độ sáng/tối và màu nhấn. Có thể áp dụng màu tự chọn ngay hoặc lưu tối đa bốn màu theo tên. Ngôn ngữ và màu đã chọn được lưu trên thiết bị.
+- **Cài đặt** có tiếng Việt và tiếng Anh, chế độ sáng/tối và màu nhấn. Màu áp dụng trực tiếp từ Color Picker được giữ riêng với danh sách tối đa bốn màu đặt tên. Khi xóa màu đã lưu đang dùng, ứng dụng trở về xanh dương mặc định. Ngôn ngữ và màu đã chọn được lưu trên thiết bị.
 - Sau khi cài đặt, chức năng lịch và đổi ngày chạy offline.
 
 ## Chạy trên máy local

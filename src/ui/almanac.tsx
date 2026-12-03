@@ -5,6 +5,7 @@ import { getSolarTermDetails, MAX_DAY_STARS, type DayAlmanac } from '../calendar
 import { formatDate, type LunarDate, type SolarDate } from '../calendar/lunar';
 import { englishSeasons, observanceEnglish, ratingEnglish, solarTermEnglish } from './almanac-english';
 import { useAppTheme } from './theme';
+import { radius } from './shape';
 
 export function DayRating({ rating }: { rating: DayAlmanac['rating'] }) {
   const { colors, t } = useAppTheme();
@@ -128,16 +129,16 @@ export function AlmanacRatingDetails({ almanac }: { almanac: DayAlmanac }) {
 }
 
 const styles = StyleSheet.create({
-  rating: { alignSelf: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 5, borderWidth: 1, borderRadius: 9 },
+  rating: { alignSelf: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 5, borderWidth: 1, borderRadius: radius.control },
   stars: { flexDirection: 'row', gap: 2 },
   ratingText: { fontSize: 12, fontWeight: '800' },
-  section: { gap: 6, borderWidth: 1, borderRadius: 12, padding: 10 },
+  section: { gap: 6, borderWidth: 1, borderRadius: radius.control, padding: 10 },
   heading: { fontSize: 15, fontWeight: '800' },
   body: { fontSize: 13, lineHeight: 19 },
   bold: { fontWeight: '700' },
   advice: { borderLeftWidth: 3, borderRadius: 3, paddingLeft: 8, gap: 2 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  fact: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 3, paddingVertical: 5, borderRadius: 8 },
+  fact: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 3, paddingVertical: 5, borderRadius: radius.small },
   hour: { flexBasis: '30%' },
   factLabel: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
   value: { fontSize: 16, fontWeight: '800', textAlign: 'center' },

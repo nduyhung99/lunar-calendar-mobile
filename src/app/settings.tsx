@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ColorPicker } from '../ui/color-picker';
 import { ActionButton, BrandHeader, IconButton, Screen, Surface, type IconName } from '../ui/primitives';
-import { accents, useAppTheme, type Accent, type Appearance } from '../ui/theme';
+import { accents, DEFAULT_ACCENT, useAppTheme, type Accent, type Appearance } from '../ui/theme';
 import { addSavedColor, COLOR_NAME_LIMIT, MAX_SAVED_COLORS } from '../ui/saved-colors';
-import { coloredSurfaces, customPalette, normalizeHex } from '../ui/theme-colors';
+import { coloredSurfaces, contrastRatio, customPalette, normalizeHex } from '../ui/theme-colors';
+import { radius } from '../ui/shape';
 
 const appearances: { key: Appearance; vi: string; en: string; icon: IconName }[] = [
   { key: 'system', vi: 'Theo hệ thống', en: 'System', icon: 'phone-portrait-outline' },
@@ -14,7 +15,7 @@ const appearances: { key: Appearance; vi: string; en: string; icon: IconName }[]
 ];
 
 export default function SettingsScreen() {
-  const { appearance, accent, customHex, language, savedColors, colors, t, update, storageError } = useAppTheme();
+  const { appearance, accent, customHex, savedColorName, language, savedColors, colors, t, update, storageError } = useAppTheme();
   const [hex, setHex] = useState(customHex ?? '');
   const [name, setName] = useState('');
   const duplicateName = savedColors.some((color) => color.name.toLowerCase() === name.trim().toLowerCase());
@@ -28,7 +29,7 @@ export default function SettingsScreen() {
     if (!candidate) return;
     Keyboard.dismiss();
     setHex(candidate);
-    update({ accent: 'custom', customHex: candidate });
+    update({ accent: 'custom', customHex: candidate, savedColorName: null });
   }
 
   function saveColor() {
@@ -91,7 +92,7 @@ export default function SettingsScreen() {
                 accessibilityRole="radio"
                 accessibilityLabel={t(option.label, option.english)}
                 aria-checked={active}
-                onPress={() => update({ accent: key })}
+                onPress={() => update({ accent: key, savedColorName: null })}
                 style={[styles.swatchButton, { borderColor: active ? colors.accent : colors.border, backgroundColor: active ? colors.soft : colors.field }]}
               >
                 <View style={[styles.swatch, { backgroundColor: sample ?? option.main }]}>
@@ -144,21 +145,36 @@ export default function SettingsScreen() {
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Màu đã lưu', 'Saved colors')}</Text>
           <Text style={[styles.helper, { color: colors.muted }]}>{savedColors.length}/{MAX_SAVED_COLORS}</Text>
         </View>
-        {savedColors.map((entry) => (
-          <View key={entry.name} style={[styles.savedRow, { borderColor: colors.border }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t(`Dùng màu ${entry.name}`, `Use color ${entry.name}`)}
-              onPress={() => { setHex(entry.hex); update({ accent: 'custom', customHex: entry.hex }); }}
-              style={styles.savedChoice}>
-              <View style={[styles.swatch, { backgroundColor: entry.hex, borderWidth: 1, borderColor: colors.border }]} />
-              <View style={styles.savedText}>
-                <Text style={[styles.swatchLabel, { color: colors.text }]}>{entry.name}</Text>
-                <Text style={[styles.helper, { color: colors.muted }]}>{entry.hex}</Text>
+        <View accessibilityLabel={t('Màu đã lưu', 'Saved colors')} role="radiogroup" style={styles.options}>
+          {savedColors.map((entry) => {
+            const active = accent === 'saved' && savedColorName === entry.name;
+            const checkColor = contrastRatio(entry.hex, '#FFFFFF') >= contrastRatio(entry.hex, '#16223C') ? '#FFFFFF' : '#16223C';
+            return (
+              <View key={entry.name} style={[styles.savedRow, {
+                borderColor: active ? colors.accent : colors.border,
+                backgroundColor: active ? colors.soft : colors.surface,
+              }]}>
+                <Pressable accessibilityRole="radio" accessibilityLabel={t(`Dùng màu ${entry.name}`, `Use color ${entry.name}`)}
+                  aria-checked={active} onPress={() => update({ accent: 'saved', savedColorName: entry.name })}
+                  style={styles.savedChoice}>
+                  <View style={[styles.swatch, { backgroundColor: entry.hex, borderWidth: 1, borderColor: colors.border }]}>
+                    {active && <Ionicons name="checkmark" color={checkColor} size={15} />}
+                  </View>
+                  <View style={styles.savedText}>
+                    <Text style={[styles.swatchLabel, { color: colors.text }]}>{entry.name}</Text>
+                    <Text style={[styles.helper, { color: colors.muted }]}>{entry.hex}</Text>
+                  </View>
+                </Pressable>
+                <IconButton icon="trash-outline" label={t(`Xóa màu ${entry.name}`, `Delete color ${entry.name}`)}
+                  onPress={() => update((previous) => ({
+                    savedColors: previous.savedColors.filter((color) => color.name !== entry.name),
+                    ...(previous.accent === 'saved' && previous.savedColorName === entry.name
+                      ? { accent: DEFAULT_ACCENT, savedColorName: null } : {}),
+                  }))} />
               </View>
-            </Pressable>
-            <IconButton icon="trash-outline" label={t(`Xóa màu ${entry.name}`, `Delete color ${entry.name}`)}
-              onPress={() => update((previous) => ({ savedColors: previous.savedColors.filter((color) => color.name !== entry.name) }))} />
-          </View>
-        ))}
+            );
+          })}
+        </View>
         {atLimit ? (
           <Text style={[styles.helper, { color: colors.muted }]}>
             {t('Đã lưu đủ 4 màu. Xóa một màu để lưu thêm.', 'You have 4 saved colors. Delete one to save another.')}
@@ -185,20 +201,20 @@ const styles = StyleSheet.create({
   card: { padding: 16, gap: 12 },
   title: { fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
   options: { gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 13, minHeight: 48, paddingVertical: 9, paddingHorizontal: 12, gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.control, minHeight: 48, paddingVertical: 9, paddingHorizontal: 12, gap: 10 },
   rowLabel: { fontSize: 14, fontWeight: '700', flex: 1 },
   swatchGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  swatchButton: { width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 13, minHeight: 48, paddingHorizontal: 9, paddingVertical: 8, gap: 7 },
+  swatchButton: { width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.control, minHeight: 48, paddingHorizontal: 9, paddingVertical: 8, gap: 7 },
   swatch: { width: 23, height: 23, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   swatchLabel: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
   customHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   active: { fontSize: 12, fontWeight: '700' },
   customRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  colorSample: { width: 32, height: 32, borderRadius: 9, borderWidth: 1 },
-  hexInput: { flex: 1, minWidth: 92, minHeight: 44, borderRadius: 10, borderWidth: 1, paddingHorizontal: 9, paddingVertical: 6, fontSize: 16 },
+  colorSample: { width: 32, height: 32, borderRadius: radius.control, borderWidth: 1 },
+  hexInput: { flex: 1, minWidth: 92, minHeight: 44, borderRadius: radius.control, borderWidth: 1, paddingHorizontal: 9, paddingVertical: 6, fontSize: 16 },
   helper: { fontSize: 12 },
-  preview: { alignSelf: 'flex-start', borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7 },
-  savedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+  preview: { alignSelf: 'flex-start', borderRadius: radius.control, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7 },
+  savedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 8, paddingVertical: 3 },
   savedChoice: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 8 },
   savedText: { flex: 1 },
   previewText: { fontSize: 12, fontWeight: '700' },

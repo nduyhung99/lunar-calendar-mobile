@@ -5,6 +5,7 @@ import type { CalendarEvent } from '../calendar/events';
 import { DayRating } from './almanac';
 import { EventChip } from './event-chip';
 import { useAppTheme } from './theme';
+import { radius } from './shape';
 
 const maxEvents = 3;
 
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
   overview: { alignSelf: 'stretch', gap: 9 },
   metadata: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 },
   ratingContext: { gap: 4, flexShrink: 1 },
-  events: { borderWidth: 1, borderRadius: 13, paddingHorizontal: 10, paddingVertical: 8, gap: 5 },
+  events: { borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 10, paddingVertical: 8, gap: 5 },
   compactEvents: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 3, gap: 5 },
   heading: { fontSize: 13, fontWeight: '800' },
   compactHeading: { fontSize: 12 },
@@ -97,11 +98,11 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 },
   compactChips: { flex: 1, flexWrap: 'nowrap', gap: 4, minWidth: 0 },
   details: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingVertical: 4 },
-  compactDetails: { minHeight: 44, minWidth: 36, justifyContent: 'center', paddingHorizontal: 5, borderRadius: 9 },
+  compactDetails: { minHeight: 44, minWidth: 36, justifyContent: 'center', paddingHorizontal: 5, borderRadius: radius.control },
   shortDetails: { flexDirection: 'column', gap: 0, minWidth: 43, paddingHorizontal: 3 },
   shortDetailsLabel: { fontSize: 10 },
   detailsLabel: { fontSize: 12, fontWeight: '700', flexShrink: 1 },
-  add: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginTop: 3, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8 },
+  add: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginTop: 3, paddingVertical: 4, paddingHorizontal: 8, borderRadius: radius.small },
   compactAdd: { minHeight: 32, marginTop: 0, paddingVertical: 2, paddingHorizontal: 6 },
   addLabel: { fontSize: 12, fontWeight: '700', flexShrink: 1 },
 });

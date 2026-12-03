@@ -18,11 +18,15 @@ export const accents = {
 
 export type Accent = keyof typeof accents;
 export type Appearance = 'system' | 'light' | 'dark';
+export const DEFAULT_ACCENT: Accent = 'blue';
 
 function colorsFor(dark: boolean, preferences: Preferences) {
-  const { accent, customHex } = preferences;
-  const chosen = accent === 'custom' ? customPalette(customHex ?? accents.blue.main) : accents[accent];
-  const sample = accent === 'custom' ? customHex : 'sample' in chosen ? chosen.sample : null;
+  const { accent, customHex, savedColorName, savedColors } = preferences;
+  const hex = accent === 'saved' ? savedColors.find((entry) => entry.name === savedColorName)?.hex :
+    accent === 'custom' ? customHex : null;
+  const preset = accent === 'saved' || accent === 'custom' ? DEFAULT_ACCENT : accent;
+  const chosen = hex ? customPalette(hex) : accents[preset];
+  const sample = hex ?? ('sample' in chosen ? chosen.sample : null);
   const paint = coloredSurfaces(chosen, sample);
   return {
     dark,
@@ -59,8 +63,9 @@ export type Colors = ReturnType<typeof colorsFor>;
 
 type Preferences = {
   appearance: Appearance;
-  accent: Accent | 'custom';
+  accent: Accent | 'custom' | 'saved';
   customHex: string | null;
+  savedColorName: string | null;
   language: Language;
   savedColors: SavedColor[];
 };
@@ -72,7 +77,7 @@ type Theme = Preferences & {
   t: (vi: string, en: string) => string;
 };
 
-const defaults: Preferences = { appearance: 'system', accent: 'blue', customHex: null, language: 'vi', savedColors: [] };
+const defaults: Preferences = { appearance: 'system', accent: DEFAULT_ACCENT, customHex: null, savedColorName: null, language: 'vi', savedColors: [] };
 const storageKey = 'lunar-calendar.preferences.v1';
 const ThemeContext = createContext<Theme | null>(null);
 
@@ -94,14 +99,20 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
         if (!value) return;
         const { appearance, accent } = value;
         const customHex = typeof value.customHex === 'string' ? normalizeHex(value.customHex) : null;
+        const savedColors = restoreSavedColors(value.savedColors);
+        const legacyMatches = accent === 'custom' && !Object.hasOwn(value, 'savedColorName')
+          ? savedColors.filter((entry) => entry.hex === customHex) : [];
+        const savedColorName = accent === 'saved'
+          ? savedColors.find((entry) => entry.name === value.savedColorName)?.name ?? null
+          : legacyMatches.length === 1 ? legacyMatches[0].name : null;
         current.current = {
           appearance: appearance === 'light' || appearance === 'dark' ? appearance : 'system',
-          accent: accent === 'custom' && customHex
-            ? 'custom'
-            : accent && accent !== 'custom' && Object.hasOwn(accents, accent) ? accent : 'blue',
+          accent: savedColorName ? 'saved' : accent === 'custom' && customHex ? 'custom' :
+            accent && accent !== 'custom' && accent !== 'saved' && Object.hasOwn(accents, accent) ? accent : DEFAULT_ACCENT,
           customHex,
+          savedColorName,
           language: value.language === 'en' ? 'en' : 'vi',
-          savedColors: restoreSavedColors(value.savedColors),
+          savedColors,
         };
         setPreferences(current.current);
       } catch {

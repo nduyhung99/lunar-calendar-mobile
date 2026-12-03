@@ -9,6 +9,7 @@ import { EventChip } from './event-chip';
 import { calendarLabel } from './language';
 import { ActionButton, IconButton } from './primitives';
 import { useAppTheme } from './theme';
+import { radius } from './shape';
 
 export function DayEvents({ mode, date, lunar, almanac, events, status, saving, onAdd, onRemove, onClose }: {
   mode: 'details' | 'add';
@@ -155,13 +156,13 @@ export function DayEvents({ mode, date, lunar, almanac, events, status, saving, 
 
 const styles = StyleSheet.create({
   subtitle: { fontSize: 13 },
-  eventRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, padding: 9 },
+  eventRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.control, padding: 9 },
   eventText: { flex: 1, gap: 5 },
   eventTitle: { fontSize: 15, fontWeight: '700' },
   form: { gap: 8 },
-  input: { minHeight: 44, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderRadius: 10, fontSize: 16 },
+  input: { minHeight: 44, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderRadius: radius.control, fontSize: 16 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: { flexGrow: 1, paddingHorizontal: 8, paddingVertical: 8, minHeight: 44, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  option: { flexGrow: 1, paddingHorizontal: 8, paddingVertical: 8, minHeight: 44, borderWidth: 1, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
   optionText: { fontSize: 13, fontWeight: '700' },
   confirm: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', width: '100%', gap: 6 },
 });

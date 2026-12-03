@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from './primitives';
 import { useAppTheme } from './theme';
+import { radius } from './shape';
 
 export function CalendarDialog({ title, label = title, subtitle, closeLabel, busy, onClose, children }: {
   title: string;
@@ -46,7 +47,7 @@ export function CalendarDialog({ title, label = title, subtitle, closeLabel, bus
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: '#0B142D91', justifyContent: 'flex-end', paddingHorizontal: 12 },
-  panel: { width: '100%', maxWidth: 530, maxHeight: '90%', alignSelf: 'center', borderWidth: 1, borderRadius: 22, overflow: 'hidden' },
+  panel: { width: '100%', maxWidth: 530, maxHeight: '90%', alignSelf: 'center', borderWidth: 1, borderRadius: radius.panel, overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16, paddingBottom: 10 },
   headerText: { flex: 1, gap: 3 },
   title: { fontSize: 20, fontWeight: '800' },
