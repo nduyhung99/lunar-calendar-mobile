@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { traditionalHours, vietnamClock, type DayAlmanac } from '../calendar/day-almanac';
 import { julianDay, sameDate, todayInVietnam, weekday, type LunarDate, type SolarDate } from '../calendar/lunar';
 import { AlmanacGuidance, AlmanacRatingDetails } from './almanac';
@@ -109,6 +109,9 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
   onPickDate: () => void;
 }) {
   const { colors, t, language } = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 400;
+  const stackDates = width < 480 && fontScale >= 1.4;
   const { canChi } = almanac;
   const heroInk = { color: colors.onCalendarHero };
   const sayingIndex = julianDay(date) % sayings.length;
@@ -127,18 +130,20 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
           <View style={[styles.orbit, styles.innerOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />
           <Ionicons name="moon-outline" size={40} color={colors.onCalendarHero} style={styles.moon} />
         </View>
-        <View style={styles.heroSummary}>
+        <View style={[styles.heroSummary, stackDates && styles.stackedSummary]}>
           <View style={styles.solarDate}>
-            <Text style={[styles.dateLabel, heroInk]}>{t('Dương lịch', 'Gregorian')}</Text>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.dayNumber, heroInk]}>{date.day}</Text>
-            <Text style={[styles.weekday, heroInk]}>{weekdayLabel(weekday(date), language)}</Text>
+            <Text style={[styles.dateLabel, styles.solarLabel, heroInk]}>{t('Dương lịch', 'Gregorian')}</Text>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.dayNumber, compact && styles.compactDayNumber, heroInk]}>{date.day}</Text>
+            <Text style={[styles.weekday, compact && styles.compactWeekday, heroInk]}>{weekdayLabel(weekday(date), language)}</Text>
           </View>
-          <View style={[styles.lunarDate, { backgroundColor: colors.heroPanel, borderColor: colors.heroBorder }]}>
-            <Text style={[styles.dateLabel, heroInk]}>{t('Âm lịch', 'Lunar date')}</Text>
-            <Text style={[styles.lunarNumber, heroInk]}>{lunar.day}/{lunar.month}{lunar.leap ? t(' nhuận', ' leap') : ''}</Text>
-            <Text style={[styles.cardBody, heroInk]}>{t('Ngày', 'Day')} {canChi.day}</Text>
-            <Text style={[styles.cardBody, heroInk]}>{t('Tháng', 'Month')} {canChi.month}</Text>
-            <Text style={[styles.cardBody, heroInk]}>{t('Năm', 'Year')} {canChi.year} · {lunar.year}</Text>
+          <View style={styles.lunarColumn}>
+            <View style={[styles.lunarDate, { backgroundColor: colors.heroPanel, borderColor: colors.heroBorder }]}>
+              <Text style={[styles.dateLabel, heroInk]}>{t('Âm lịch', 'Lunar date')}</Text>
+              <Text style={[styles.lunarNumber, heroInk]}>{lunar.day}/{lunar.month}{lunar.leap ? t(' nhuận', ' leap') : ''}</Text>
+              <Text style={[styles.cardBody, heroInk]}>{t('Ngày', 'Day')} {canChi.day}</Text>
+              <Text style={[styles.cardBody, heroInk]}>{t('Tháng', 'Month')} {canChi.month}</Text>
+              <Text style={[styles.cardBody, heroInk]}>{t('Năm', 'Year')} {canChi.year} · {lunar.year}</Text>
+            </View>
           </View>
         </View>
         <DayQuality almanac={almanac} />
@@ -165,11 +170,16 @@ const styles = StyleSheet.create({
   navigation: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hero: { borderRadius: radius.panel, overflow: 'hidden', padding: 14, gap: 10 },
   heroSummary: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  solarDate: { flexShrink: 0, minWidth: '36%', alignItems: 'flex-start' },
-  lunarDate: { flex: 1, minWidth: 0, padding: 9, gap: 3, borderRadius: radius.control, borderWidth: 1 },
+  stackedSummary: { flexDirection: 'column', alignItems: 'stretch' },
+  solarDate: { flex: 1, minWidth: 0, alignItems: 'center' },
+  lunarColumn: { flex: 1, minWidth: 0, alignItems: 'center' },
+  lunarDate: { width: '100%', maxWidth: 192, paddingVertical: 9, paddingHorizontal: 11, gap: 3, borderRadius: radius.control, borderWidth: 1 },
   dateLabel: { fontSize: 12, fontWeight: '700' },
-  dayNumber: { fontSize: 76, fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: -4, lineHeight: 82 },
-  weekday: { fontSize: 17, fontWeight: '800' },
+  solarLabel: { textAlign: 'center' },
+  dayNumber: { fontSize: 104, fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: -4, lineHeight: 112, textAlign: 'center' },
+  compactDayNumber: { fontSize: 88, lineHeight: 94 },
+  weekday: { fontSize: 25, fontWeight: '800', textAlign: 'center' },
+  compactWeekday: { fontSize: 21 },
   lunarNumber: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
   orbits: { position: 'absolute', width: 235, height: 235, top: -72, right: -76 },
   orbit: { position: 'absolute', borderWidth: 1, borderRadius: 999 },
