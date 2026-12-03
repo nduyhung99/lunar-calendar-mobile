@@ -47,3 +47,31 @@ Tiết khí tính gần đúng theo kinh độ biểu kiến của Mặt Trời,
 Ngày và giờ hoàng đạo dùng bảng 12 thần theo tháng âm và địa chi. Tháng nhuận dùng số của tháng trước nó. Trực tính theo địa chi ngày và tháng tiết khí. Gợi ý nên làm và nên kiêng là ví dụ theo Trực. Mục ngày kỵ gồm Tam Nương và Nguyệt Kỵ. Mục Ngọc Hạp Thông Thư hiện khi khớp quy tắc Nguyệt Đức Hợp. [Nguồn lịch Việt và bảng 12 thần](https://licham.net/phuong-phap-tinh) · [Thập nhị trực](https://tao.inti.foundation/thap-nhi-truc-la-gi) · [Nguyệt Đức Hợp](https://phongthuytuongminh.com/vi/than-sat-nguyet-duc-hop-yue-de-he-monthly-virtue-combo.html)
 
 Nhị thập bát tú luân phiên theo chu kỳ 28 ngày. Mốc đối chiếu là sao Bích ngày 12/07/2023. Ứng dụng dùng thang tham khảo 0–5 sao có nửa sao. Ngày Hoàng đạo cộng 2 điểm, Trực thuộc nhóm cát và cát tú mỗi yếu tố cộng 1,5 điểm. Trực Nguy cộng 1 điểm vì các lịch có cách xếp khác nhau. Điểm là cách tổng hợp của ứng dụng để đọc phong tục. [Viện Nghiên cứu Hán Nôm](https://hannom.vass.gov.vn/nghien-cuu-van-ban/so-luoc-ve-nhi-thap-bat-tu-trong-tai-lieu-lich-phap-han-nom-tap-chi-han-nom-so-1-80-2007-tr-32-39-506112) · [Bảng cát hung trong Nghi lễ](https://www.niemphat.vn/downloads/thuyet-phap/nghi-thuc/nghi-le-thieu-chuong-5-ht-hoan-thong.pdf#page=146) · [Lịch 2023](https://caitaohoancau.com/van-hoa/lich-toan-cau/lich-2023/) · [Thập nhị trực trong Hiệp kỷ](https://nhatnguyet.org/kien-thuc/bai-viet/muoi-hai-truc-kien-tru-man-binh-dinh-chap-pha-nguy-thanh-thu-khai-be-0f5b29)
+
+## Tạo và chia sẻ bản cài
+
+Tab **Thông tin** hiển thị phiên bản ứng dụng, số bản dựng nếu chạy từ bản native, và hai nút mở quy trình build trên GitHub. Chọn **Run workflow** trong GitHub Actions. Khi hoàn tất, mục **Summary** có trang bản dựng trên Expo và liên kết tải tệp đã ký.
+
+| Nền tảng | Profile | Cách chia sẻ |
+| --- | --- | --- |
+| Android | `android-install` | Tải APK hoặc gửi liên kết bản dựng EAS. |
+| iOS | `ios-install` | Gửi liên kết cài từ EAS cho thiết bị đã đăng ký UDID. |
+| iOS | `ios-testflight` | Tạo IPA đã ký để tải lên App Store Connect. Chia sẻ lời mời TestFlight sau khi Apple cấp quyền phân phối. |
+
+### Thiết lập build lần đầu
+
+1. Đăng nhập Expo bằng `npx eas-cli@27.11.0 login`, sau đó chạy `npx eas-cli@27.11.0 init` để liên kết dự án. Commit cấu hình `app.json` có `extra.eas.projectId` lên nhánh muốn build.
+2. Chạy bản dựng tương tác một lần cho từng profile bạn muốn dùng để thiết lập thông tin ký. Android dùng kho khóa ký từ EAS. iOS cần tài khoản Apple Developer và hồ sơ ký phù hợp. Đăng ký thiết bị thử iOS bằng `npx eas-cli@27.11.0 device:create` trước khi tạo bản cài nội bộ.
+
+   ```sh
+   npx eas-cli@27.11.0 build --platform android --profile android-install
+   npx eas-cli@27.11.0 build --platform ios --profile ios-install
+   npx eas-cli@27.11.0 build --platform ios --profile ios-testflight
+   ```
+
+3. Tạo [Expo access token](https://expo.dev/settings/access-tokens) và lưu trong **GitHub → Settings → Secrets and variables → Actions** với tên `EXPO_TOKEN`. Cần quyền ghi vào repo để chạy workflow.
+4. Với TestFlight, gửi bản dựng bằng `npx eas-cli@27.11.0 submit --platform ios --id <build-id>` và quản lý lời mời trong App Store Connect. Mã bản dựng nằm ở cuối URL trang EAS.
+
+Nếu muốn hiện **Mở bản cài** và **Sao chép liên kết** ngay trong app, khai báo URL HTTPS trong `EXPO_PUBLIC_ANDROID_INSTALL_URL` và `EXPO_PUBLIC_IOS_INSTALL_URL` trước khi build. Dùng URL tải APK hoặc trang EAS có quyền truy cập phù hợp cho Android và liên kết mời TestFlight hoặc trang EAS cho iOS. Với EAS cloud, cấu hình các biến công khai trong môi trường EAS mà profile sử dụng. Với bản chạy local, có thể sao chép `.env.example` thành `.env.local`. Các biến `EXPO_PUBLIC_*` được đóng gói với ứng dụng và chỉ dành cho liên kết có thể chia sẻ.
+
+[Xây dựng APK](https://docs.expo.dev/build-reference/apk/) · [Phân phối nội bộ qua EAS](https://docs.expo.dev/build/internal-distribution/) · [Mời người dùng thử qua TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/)

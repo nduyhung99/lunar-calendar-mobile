@@ -21,6 +21,7 @@ function tabIcon(active: IconName, inactive: IconName) {
 
 const calendarIcon = tabIcon('calendar', 'calendar-outline');
 const convertIcon = tabIcon('swap-horizontal', 'swap-horizontal-outline');
+const aboutIcon = tabIcon('information-circle', 'information-circle-outline');
 const settingsIcon = tabIcon('settings', 'settings-outline');
 
 function Navigation() {
@@ -47,6 +48,7 @@ function Navigation() {
         <Tabs.Screen name="index" options={{ title: t('Lịch', 'Calendar'), tabBarIcon: calendarIcon }} />
         <Tabs.Screen name="convert" options={{ title: t('Đổi ngày', 'Convert'), tabBarIcon: convertIcon }} />
         <Tabs.Screen name="settings" options={{ title: t('Cài đặt', 'Settings'), tabBarIcon: settingsIcon }} />
+        <Tabs.Screen name="about" options={{ title: t('Thông tin', 'About'), tabBarIcon: aboutIcon }} />
       </Tabs>
     </CalendarSelectionProvider>
   );
@@ -60,5 +62,5 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tabIcon: { width: 48, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control },
   tabLabel: { fontSize: 11, fontWeight: '700' },
-  tabItem: { maxWidth: 215, alignSelf: 'center' },
+  tabItem: { maxWidth: 162.5, alignSelf: 'center' },
 });

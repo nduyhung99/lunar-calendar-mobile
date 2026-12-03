@@ -1,0 +1,73 @@
+name: Create signed installer with Expo
+
+on:
+  workflow_call:
+    inputs:
+      platform:
+        type: string
+        required: true
+      profile:
+        type: string
+        required: true
+    secrets:
+      EXPO_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eas-install-${{ inputs.platform }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Create signed build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PLATFORM: ${{ inputs.platform }}
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN Actions secret before running this workflow."
+            exit 1
+          fi
+          if ! node -e 'process.exit(require("./app.json").expo.extra?.eas?.projectId ? 0 : 1)'; then
+            echo "::error::Link the app to EAS and commit the project ID in app.json."
+            exit 1
+          fi
+          npx --yes eas-cli@27.11.0 build --platform "$PLATFORM" --profile "$PROFILE" --non-interactive --wait --json > "$RUNNER_TEMP/eas-build.json"
+      - name: Show download and installation links
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const [build] = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/eas-build.json', 'utf8'));
+          const parts = [build.app.ownerAccount.name, build.app.slug, build.id].map(encodeURIComponent);
+          const buildPage = 'https://expo.dev/accounts/' + parts[0] + '/projects/' + parts[1] + '/builds/' + parts[2];
+          const lines = ['## Installation build', '', '[Open the EAS build page](' + buildPage + ')', ''];
+          if (build.artifacts?.buildUrl) {
+            const artifact = new URL(build.artifacts.buildUrl);
+            if (artifact.protocol === 'https:') lines.push('[Download the signed file](' + artifact.href + ')', '');
+          }
+          if (process.env.PROFILE === 'ios-install') {
+            lines.push('Share the EAS build page with testers whose devices are in the Apple provisioning profile.');
+          } else if (process.env.PROFILE === 'ios-testflight') {
+            lines.push('Submit this archive to App Store Connect, then share your TestFlight invitation link.');
+          } else {
+            lines.push('Share the APK or the EAS build page with Android testers.');
+          }
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          JS

@@ -1,0 +1,16 @@
+name: Build Android installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/eas-install.yml
+    with:
+      platform: android
+      profile: android-install
+    secrets:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
