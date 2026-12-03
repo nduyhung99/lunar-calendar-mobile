@@ -23,7 +23,7 @@ const convertIcon = tabIcon('swap-horizontal', 'swap-horizontal-outline');
 const settingsIcon = tabIcon('settings', 'settings-outline');
 
 function Navigation() {
-  const { colors, loaded } = useAppTheme();
+  const { colors, loaded, t } = useAppTheme();
   const [fontsLoaded, fontError] = useFonts(Ionicons.font);
 
   if (!loaded || (!fontsLoaded && !fontError)) {
@@ -43,9 +43,9 @@ function Navigation() {
         tabBarHideOnKeyboard: true,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, paddingTop: 4 },
       }}>
-        <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: calendarIcon }} />
-        <Tabs.Screen name="convert" options={{ title: 'Đổi ngày', tabBarIcon: convertIcon }} />
-        <Tabs.Screen name="settings" options={{ title: 'Giao diện', tabBarIcon: settingsIcon }} />
+        <Tabs.Screen name="index" options={{ title: t('Lịch', 'Calendar'), tabBarIcon: calendarIcon }} />
+        <Tabs.Screen name="convert" options={{ title: t('Đổi ngày', 'Convert'), tabBarIcon: convertIcon }} />
+        <Tabs.Screen name="settings" options={{ title: t('Cài đặt', 'Settings'), tabBarIcon: settingsIcon }} />
       </Tabs>
     </CalendarSelectionProvider>
   );

@@ -2,7 +2,7 @@
 
 import { equal, ok } from 'node:assert/strict';
 import { test } from 'node:test';
-import { contrastRatio, customPalette, hexToHsv, hsvToHex, normalizeHex } from '../src/ui/theme-colors.ts';
+import { coloredSurfaces, contrastRatio, customPalette, hexToHsv, hsvToHex, normalizeHex } from '../src/ui/theme-colors.ts';
 
 test('custom color input accepts standard HEX lengths and rejects other formats', () => {
   equal(normalizeHex('  #1aF '), '#11AAFF');
@@ -28,4 +28,13 @@ test('visual picker color coordinates round-trip with the HEX input', () => {
     equal(hsvToHex(hexToHsv(hex)), hex);
   }
   equal(hsvToHex({ hue: 360, saturation: 1, value: 1 }), '#FF0000');
+});
+
+test('bright accent samples appear directly on surfaces with readable ink', () => {
+  for (const hex of ['#A3E635', '#38BDF8', '#FFFFFF', '#110099']) {
+    const paint = coloredSurfaces(customPalette(hex), hex);
+    if (hex !== '#110099') equal(paint.solid, hex);
+    ok(contrastRatio(paint.ink, paint.solid) >= 4.5, hex);
+    for (const stop of paint.gradient) ok(contrastRatio(paint.ink, stop) >= 4.5, hex);
+  }
 });

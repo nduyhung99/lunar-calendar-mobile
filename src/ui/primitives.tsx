@@ -24,7 +24,7 @@ export function BrandHeader({ title, subtitle, icon = 'moon', action }: {
   return (
     <View style={styles.header}>
       <View style={[styles.brand, { backgroundColor: colors.solid }]}>
-        <Ionicons name={icon} size={23} color="#FFFFFF" />
+        <Ionicons name={icon} size={23} color={colors.onSolid} />
       </View>
       <View style={styles.headerText}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
@@ -61,7 +61,7 @@ export function ActionButton({ label, icon, onPress, disabled, primary = false }
   label: string; icon?: IconName; onPress: () => void; disabled?: boolean; primary?: boolean;
 }) {
   const { colors } = useAppTheme();
-  const ink = primary ? '#FFFFFF' : colors.accent;
+  const ink = primary ? colors.onSolid : colors.accent;
   return (
     <Pressable
       accessibilityRole="button"

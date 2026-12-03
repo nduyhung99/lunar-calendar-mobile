@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { vietnamClock, type DayAlmanac } from '../calendar/day-almanac';
 import type { CalendarEvent } from '../calendar/events';
-import { WEEKDAYS, julianDay, weekday, type LunarDate, type SolarDate } from '../calendar/lunar';
+import { julianDay, weekday, type LunarDate, type SolarDate } from '../calendar/lunar';
+import { solarTermEnglish } from './almanac-english';
 import { DatePickerButton } from './date-picker';
 import { DayOverview } from './day-overview';
+import { weekdayLabel } from './language';
 import { IconButton, Surface } from './primitives';
 import { useAppTheme } from './theme';
 
@@ -20,8 +22,18 @@ const sayings = [
   'Một cây làm chẳng nên non, ba cây chụm lại nên hòn núi cao.',
 ];
 
+const englishSayings = [
+  'Grind an iron bar long enough and it becomes a needle.',
+  'A day on the road brings a basket of wisdom.',
+  'Do not let big waves make you drop your oar.',
+  'Learn how to eat, speak, wrap and unwrap.',
+  'Whole leaves shelter torn leaves.',
+  'When drinking water, remember its source.',
+  'One tree cannot make a hill, but three trees together can make a mountain.',
+];
+
 function VietnamClock({ hours }: { hours: DayAlmanac['auspiciousHours'] }) {
-  const { colors } = useAppTheme();
+  const { colors, t } = useAppTheme();
   const [clock, setClock] = useState(vietnamClock);
   useEffect(() => {
     function refresh() {
@@ -35,11 +47,11 @@ function VietnamClock({ hours }: { hours: DayAlmanac['auspiciousHours'] }) {
 
   return (
     <Surface style={styles.clockCard}>
-      <Text style={[styles.cardLabel, { color: colors.muted }]}>Giờ Việt Nam · UTC+7</Text>
+      <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('Giờ Việt Nam · UTC+7', 'Vietnam time · UTC+7')}</Text>
       <Text style={[styles.cardValue, { color: colors.accent }]}>{clock.time}</Text>
-      <Text style={[styles.cardBody, { color: colors.text }]}>Giờ {clock.branch}</Text>
+      <Text style={[styles.cardBody, { color: colors.text }]}>{t('Giờ', 'Hour of')} {clock.branch}</Text>
       <View style={[styles.goodHours, { borderTopColor: colors.border }]}>
-        <Text style={[styles.cardLabel, { color: colors.muted }]}>Giờ hoàng đạo</Text>
+        <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('Giờ hoàng đạo', 'Auspicious hours')}</Text>
         <Text style={[styles.cardBody, { color: colors.text }]}>{hours.map(({ name }) => name).join(', ')}</Text>
       </View>
     </Surface>
@@ -57,28 +69,28 @@ export function DayView({ date, lunar, almanac, events, previous, next, onPickDa
   onDetails: () => void;
   onAddEvent: () => void;
 }) {
-  const { colors } = useAppTheme();
+  const { colors, t, language } = useAppTheme();
   const { canChi, solarTerm } = almanac;
-  const saying = sayings[julianDay(date) % sayings.length];
+  const sayingIndex = julianDay(date) % sayings.length;
 
   return (
     <>
       <View style={styles.navigation}>
-        <IconButton icon="chevron-back" label="Ngày trước" disabled={!previous} onPress={() => previous?.()} />
+        <IconButton icon="chevron-back" label={t('Ngày trước', 'Previous day')} disabled={!previous} onPress={() => previous?.()} />
         <DatePickerButton date={date} onPress={onPickDate} />
-        <IconButton icon="chevron-forward" label="Ngày sau" disabled={!next} onPress={() => next?.()} />
+        <IconButton icon="chevron-forward" label={t('Ngày sau', 'Next day')} disabled={!next} onPress={() => next?.()} />
       </View>
 
       <LinearGradient colors={colors.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <View pointerEvents="none" aria-hidden style={styles.orbits}>
-          <View style={[styles.orbit, styles.outerOrbit]} />
-          <View style={[styles.orbit, styles.innerOrbit]} />
-          <Ionicons name="moon-outline" size={40} color="#FFFFFF70" style={styles.moon} />
+          <View style={[styles.orbit, styles.outerOrbit, { borderColor: colors.heroBorder }]} />
+          <View style={[styles.orbit, styles.innerOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />
+          <Ionicons name="moon-outline" size={40} color={colors.onHero} style={styles.moon} />
         </View>
         <View style={styles.heroContent}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Mở chi tiết ngày ${date.day}`} onPress={onDetails}>
-            <Text maxFontSizeMultiplier={1.5} style={styles.dayNumber}>{date.day}</Text>
-            <Text style={styles.weekday}>{WEEKDAYS[weekday(date)]}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t(`Mở chi tiết ngày ${date.day}`, `Open details for day ${date.day}`)} onPress={onDetails}>
+            <Text maxFontSizeMultiplier={1.5} style={[styles.dayNumber, { color: colors.onHero }]}>{date.day}</Text>
+            <Text style={[styles.weekday, { color: colors.onHero }]}>{weekdayLabel(weekday(date), language)}</Text>
           </Pressable>
           <DayOverview almanac={almanac} events={events} onDetails={onDetails} onAddEvent={onAddEvent} />
         </View>
@@ -87,25 +99,25 @@ export function DayView({ date, lunar, almanac, events, previous, next, onPickDa
       <Surface style={styles.sayingCard}>
         <Ionicons name="book-outline" size={20} color={colors.accent} />
         <View style={styles.sayingText}>
-          <Text style={[styles.proverb, { color: colors.text }]}>{saying}</Text>
-          <Text style={[styles.cardLabel, { color: colors.muted }]}>Tục ngữ Việt Nam</Text>
+          <Text style={[styles.proverb, { color: colors.text }]}>{t(sayings[sayingIndex], englishSayings[sayingIndex])}</Text>
+          <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('Tục ngữ Việt Nam', 'Vietnamese proverb')}</Text>
         </View>
       </Surface>
 
       <View style={styles.cards}>
         <VietnamClock hours={almanac.auspiciousHours} />
         <Surface style={styles.lunarCard}>
-          <Text style={[styles.cardLabel, { color: colors.muted }]}>Âm lịch</Text>
-          <Text style={[styles.cardValue, { color: colors.accent }]}>{lunar.day}/{lunar.month}{lunar.leap ? ' nhuận' : ''}</Text>
-          <Text style={[styles.cardBody, { color: colors.text }]}>Ngày {canChi.day}</Text>
-          <Text style={[styles.cardBody, { color: colors.text }]}>Tháng {canChi.month}</Text>
-          <Text style={[styles.cardBody, { color: colors.text }]}>Năm {canChi.year}</Text>
+          <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('Âm lịch', 'Lunar calendar')}</Text>
+          <Text style={[styles.cardValue, { color: colors.accent }]}>{lunar.day}/{lunar.month}{lunar.leap ? t(' nhuận', ' leap') : ''}</Text>
+          <Text style={[styles.cardBody, { color: colors.text }]}>{t('Ngày', 'Day')} {canChi.day}</Text>
+          <Text style={[styles.cardBody, { color: colors.text }]}>{t('Tháng', 'Month')} {canChi.month}</Text>
+          <Text style={[styles.cardBody, { color: colors.text }]}>{t('Năm', 'Year')} {canChi.year}</Text>
         </Surface>
       </View>
 
       <Surface style={styles.termCard}>
-        <Text style={[styles.cardLabel, { color: colors.muted }]}>Tiết khí</Text>
-        <Text style={[styles.cardBody, { color: colors.text }]}>{solarTerm.begins ? 'Bắt đầu ' : ''}{solarTerm.name}</Text>
+        <Text style={[styles.cardLabel, { color: colors.muted }]}>{t('Tiết khí', 'Solar term')}</Text>
+        <Text style={[styles.cardBody, { color: colors.text }]}>{solarTerm.begins ? t('Bắt đầu ', 'Start of ') : ''}{t(solarTerm.name, solarTermEnglish[solarTerm.name].name)}</Text>
       </Surface>
     </>
   );
@@ -115,13 +127,13 @@ const styles = StyleSheet.create({
   navigation: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hero: { borderRadius: 22, overflow: 'hidden' },
   heroContent: { gap: 6, alignItems: 'flex-start', paddingHorizontal: 22, paddingTop: 10, paddingBottom: 17 },
-  dayNumber: { color: '#FFFFFF', fontSize: 96, fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: -6, lineHeight: 106 },
-  weekday: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
+  dayNumber: { fontSize: 96, fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: -6, lineHeight: 106 },
+  weekday: { fontSize: 22, fontWeight: '800' },
   orbits: { position: 'absolute', width: 235, height: 235, top: -44, right: -60 },
-  orbit: { position: 'absolute', borderColor: '#FFFFFF4D', borderWidth: 1, borderRadius: 999 },
+  orbit: { position: 'absolute', borderWidth: 1, borderRadius: 999 },
   outerOrbit: { width: 235, height: 235 },
-  innerOrbit: { width: 159, height: 159, top: 38, left: 38, backgroundColor: '#FFFFFF12' },
-  moon: { position: 'absolute', top: 89, left: 94, transform: [{ rotate: '-17deg' }] },
+  innerOrbit: { width: 159, height: 159, top: 38, left: 38 },
+  moon: { position: 'absolute', top: 89, left: 94, opacity: 0.55, transform: [{ rotate: '-17deg' }] },
   sayingCard: { padding: 12, flexDirection: 'row', alignItems: 'center', gap: 9 },
   sayingText: { flex: 1, gap: 3 },
   proverb: { fontSize: 14, fontWeight: '700' },

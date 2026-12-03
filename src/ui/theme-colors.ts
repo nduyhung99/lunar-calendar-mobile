@@ -77,3 +77,12 @@ export function hsvToHex({ hue, saturation, value }: Hsv) {
   return '#' + wheel[Math.floor(sector) % 6].map((channel) =>
     Math.round((channel + fromBlack) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
+
+export function coloredSurfaces(shade: { first: string; last: string; main: string; solid?: string }, sample?: string | null) {
+  const darkInk = '#16223C';
+  const brightStart = sample ? blend(sample, '#000000', 0.08) : '';
+  const bright = sample && contrastRatio(darkInk, brightStart) >= 5.4
+    ? { solid: sample, gradient: [brightStart, blend(sample, '#FFFFFF', 0.18)] as const, ink: darkInk }
+    : null;
+  return bright ?? { solid: shade.solid ?? shade.main, gradient: [shade.first, shade.last] as const, ink: '#FFFFFF' };
+}

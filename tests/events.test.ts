@@ -40,3 +40,11 @@ test('the full day keeps personal events of both calendar types alongside observ
   deepStrictEqual(eventsForDay(solar, lunar, notes).map(({ title, calendar }) => [title, calendar]),
     [['Giáng sinh', 'solar'], ['Họp nhóm', 'solar'], ['Giỗ gia đình', 'lunar']]);
 });
+
+test('English localizes built-in events and preserves personal names', () => {
+  const date = { day: 25, month: 12, year: 2026 };
+  const lunar = solarToLunar(date);
+  ok(lunar);
+  const note: DayNote = { id: 'note', calendar: 'solar', title: 'Họp nhóm', dateKey: '25/12/2026', personal: true };
+  deepStrictEqual(eventsForDay(date, lunar, [note], 'en').map(({ title }) => title), ['Christmas', 'Họp nhóm']);
+});

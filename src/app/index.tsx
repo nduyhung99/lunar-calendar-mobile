@@ -4,24 +4,26 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { getDayAlmanac, type DayAlmanac } from '../calendar/day-almanac';
 import {
-  MAX_YEAR, MIN_YEAR, WEEKDAYS, addDays, daysInMonth, formatDate, isSupportedSolar,
+  MAX_YEAR, MIN_YEAR, addDays, daysInMonth, formatDate, isSupportedSolar,
   sameDate, solarToLunar, todayInVietnam, weekday, type LunarDate, type SolarDate,
 } from '../calendar/lunar';
 import { useDayNotes } from '../calendar/day-notes';
-import { calendarLabels, eventsForDay, type CalendarEvent, type DayNote } from '../calendar/events';
+import { eventsForDay, type CalendarEvent, type DayNote } from '../calendar/events';
 import { useCalendarSelection } from '../calendar/selection';
 import { DatePicker, DatePickerButton } from '../ui/date-picker';
 import { DayEvents } from '../ui/day-events';
 import { DayDetailsButton, DayOverviewEvents, DayQuality } from '../ui/day-overview';
 import { DayView } from '../ui/day-view';
 import { EventChip } from '../ui/event-chip';
+import { calendarLabel, weekdayLabel } from '../ui/language';
 import { ActionButton, BrandHeader, IconButton, Screen, Surface } from '../ui/primitives';
 import { useAppTheme } from '../ui/theme';
 
-const viewOptions = [{ mode: 'month', title: 'Theo tháng' }, { mode: 'day', title: 'Theo ngày' }] as const;
+const viewOptions = [{ mode: 'month', vi: 'Theo tháng', en: 'Month' }, { mode: 'day', vi: 'Theo ngày', en: 'Day' }] as const;
 type ViewMode = (typeof viewOptions)[number]['mode'];
 
 const weekdayLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const englishWeekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const pad = (value: number) => String(value).padStart(2, '0');
 
 function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent }: {
@@ -33,25 +35,25 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
   onDetails: () => void;
   onAddEvent: () => void;
 }) {
-  const { colors } = useAppTheme();
+  const { colors, t, language } = useAppTheme();
   const { canChi } = almanac;
   const { width } = useWindowDimensions();
   const narrow = width < 375;
 
   return (
     <LinearGradient colors={colors.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-      <View pointerEvents="none" aria-hidden style={styles.heroOrbit} />
+      <View pointerEvents="none" aria-hidden style={[styles.heroOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />
       <View style={styles.heroSummary}>
         <View style={styles.heroDateColumn}>
-          <Text style={styles.heroLabelText}>{isToday ? 'HÔM NAY' : 'NGÀY ĐÃ CHỌN'}</Text>
-          <Text accessibilityRole="header" style={[styles.heroDate, narrow && styles.narrowDate]}>
-            {pad(date.day)} <Text style={[styles.heroMonth, narrow && styles.narrowMonth]}>thg {pad(date.month)}</Text>
+          <Text style={[styles.heroLabelText, { color: colors.onHero }]}>{isToday ? t('HÔM NAY', 'TODAY') : t('NGÀY ĐÃ CHỌN', 'SELECTED DATE')}</Text>
+          <Text accessibilityRole="header" style={[styles.heroDate, narrow && styles.narrowDate, { color: colors.onHero }]}>
+            {pad(date.day)} <Text style={[styles.heroMonth, narrow && styles.narrowMonth]}>{t(`thg ${pad(date.month)}`, `/ ${pad(date.month)}`)}</Text>
           </Text>
-          <Text style={styles.heroSubtitle}>{WEEKDAYS[weekday(date)]} · {date.year}</Text>
+          <Text style={[styles.heroSubtitle, { color: colors.onHero }]}>{weekdayLabel(weekday(date), language)} · {date.year}</Text>
         </View>
         <View style={styles.heroInfoColumn}>
-          <Text style={styles.heroLunarText}>Âm lịch {pad(lunar.day)}/{pad(lunar.month)}{lunar.leap ? ' nhuận' : ''}</Text>
-          <Text style={styles.heroCanChi}>Ngày {canChi.day} · Tháng {canChi.month} · Năm {canChi.year}</Text>
+          <Text style={[styles.heroLunarText, { color: colors.onHero }]}>{t('Âm lịch', 'Lunar date')} {pad(lunar.day)}/{pad(lunar.month)}{lunar.leap ? t(' nhuận', ' leap') : ''}</Text>
+          <Text style={[styles.heroCanChi, { color: colors.onHero }]}>{t('Ngày', 'Day')} {canChi.day} · {t('Tháng', 'Month')} {canChi.month} · {t('Năm', 'Year')} {canChi.year}</Text>
           <DayQuality almanac={almanac} />
         </View>
         <DayDetailsButton onPress={onDetails} compact shortLabel={width < 500} />
@@ -61,23 +63,23 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
   );
 }
 
-function CalendarDay({ date, notes, outside, selected, today, onSelect }: {
-  date: SolarDate; notes: readonly DayNote[]; outside: boolean; selected: boolean; today: boolean; onSelect: () => void;
+function CalendarDay({ date, notes, outside, selected, today, stackEvents, onSelect }: {
+  date: SolarDate; notes: readonly DayNote[]; outside: boolean; selected: boolean; today: boolean; stackEvents: boolean; onSelect: () => void;
 }) {
-  const { colors } = useAppTheme();
+  const { colors, t, language } = useAppTheme();
   const lunar = solarToLunar(date);
   if (!lunar) return <View style={styles.daySlot} />;
 
-  const events = eventsForDay(date, lunar, notes);
+  const events = eventsForDay(date, lunar, notes, language);
   const firstEvent = events[0];
   const remaining = events.length - 1;
-  const solarColor = selected ? '#FFFFFF' : today ? colors.accent : outside ? colors.faint : colors.text;
-  const lunarColor = selected ? '#FFFFFF' : outside ? colors.faint : lunar.day === 1 ? colors.accent : colors.muted;
+  const solarColor = selected ? colors.onSolid : today ? colors.accent : outside ? colors.faint : colors.text;
+  const lunarColor = selected ? colors.onSolid : outside ? colors.faint : lunar.day === 1 ? colors.accent : colors.muted;
   return (
     <View style={styles.daySlot}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${formatDate(date)} dương lịch, ${formatDate(lunar)}${lunar.leap ? ' nhuận' : ''} âm lịch${today ? ', hôm nay' : ''}${events.length > 0 ? `, ${events.length} sự kiện` : ''}`}
+        accessibilityLabel={`${formatDate(date)} ${t('dương lịch', 'Gregorian')}, ${formatDate(lunar)}${lunar.leap ? t(' nhuận', ' leap') : ''} ${t('âm lịch', 'lunar')}${today ? t(', hôm nay', ', today') : ''}${events.length > 0 ? t(`, ${events.length} sự kiện`, `, ${events.length} events`) : ''}`}
         accessibilityState={{ selected }}
         onPress={onSelect}
         style={({ pressed }) => [
@@ -92,11 +94,11 @@ function CalendarDay({ date, notes, outside, selected, today, onSelect }: {
           {lunar.day === 1 ? `1/${lunar.month}${lunar.leap ? '*' : ''}` : lunar.day}
         </Text>
         {firstEvent && (
-          <View style={styles.dayEvents}>
-            <View style={styles.dayEventName}>
+          <View style={[styles.dayEvents, stackEvents && remaining > 0 && styles.stackedEvents]}>
+            <View style={stackEvents && remaining > 0 ? styles.stackedEventName : styles.dayEventName}>
               <EventChip title={firstEvent.shortTitle ?? firstEvent.title} calendar={firstEvent.calendar} compact />
             </View>
-            {remaining > 0 && <Text style={[styles.moreEvents, { color: selected ? '#FFFFFF' : colors.muted }]}>+{remaining}</Text>}
+            {remaining > 0 && <Text style={[styles.moreEvents, { color: selected ? colors.onSolid : colors.muted }]}>+{remaining}</Text>}
           </View>
         )}
       </Pressable>
@@ -105,7 +107,8 @@ function CalendarDay({ date, notes, outside, selected, today, onSelect }: {
 }
 
 export default function CalendarScreen() {
-  const { colors } = useAppTheme();
+  const { colors, t, language } = useAppTheme();
+  const { width } = useWindowDimensions();
   const { selected, today, select } = useCalendarSelection();
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [eventDialog, setEventDialog] = useState<'details' | 'add' | null>(null);
@@ -114,7 +117,7 @@ export default function CalendarScreen() {
   const selectedLunar = solarToLunar(selected);
   const selectedKey = formatDate(selected);
   const almanac = selectedLunar ? getDayAlmanac(selected, selectedLunar) : null;
-  const selectedEvents = selectedLunar ? eventsForDay(selected, selectedLunar, dayNotes.notesFor(selectedKey)) : [];
+  const selectedEvents = selectedLunar ? eventsForDay(selected, selectedLunar, dayNotes.notesFor(selectedKey), language) : [];
   const openDetails = () => setEventDialog('details');
   const openAddEvent = () => setEventDialog('add');
   const previousDay = addDays(selected, -1);
@@ -142,22 +145,22 @@ export default function CalendarScreen() {
 
   return (
     <Screen compact={viewMode === 'month'}>
-      <BrandHeader title="Lịch Âm" subtitle="Lịch Việt Nam" action={
-        <ActionButton icon="locate-outline" label="Hôm nay" onPress={goToToday} disabled={!isSupportedSolar(today)} />
+      <BrandHeader title={t('Lịch Âm', 'Lunar Calendar')} subtitle={t('Lịch Việt Nam', 'Vietnamese calendar')} action={
+        <ActionButton icon="locate-outline" label={t('Hôm nay', 'Today')} onPress={goToToday} disabled={!isSupportedSolar(today)} />
       } />
-      <View role="radiogroup" accessibilityLabel="Kiểu xem lịch" style={[styles.modeBar, viewMode === 'month' && styles.compactModeBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        {viewOptions.map(({ mode, title }) => (
+      <View role="radiogroup" accessibilityLabel={t('Kiểu xem lịch', 'Calendar view')} style={[styles.modeBar, viewMode === 'month' && styles.compactModeBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        {viewOptions.map(({ mode, vi, en }) => (
           <Pressable
             key={mode}
             role="radio"
-            accessibilityLabel={title}
+            accessibilityLabel={t(vi, en)}
             aria-checked={mode === viewMode}
             onPress={() => setViewMode(mode)}
             style={[styles.modeButton, viewMode === 'month' && styles.compactModeButton, mode === viewMode && { backgroundColor: colors.soft }]}
           >
             <Ionicons name={mode === 'month' ? 'grid-outline' : 'today-outline'} size={17}
               color={mode === viewMode ? colors.accent : colors.muted} />
-            <Text style={[styles.modeText, { color: mode === viewMode ? colors.accent : colors.muted }]}>{title}</Text>
+            <Text style={[styles.modeText, { color: mode === viewMode ? colors.accent : colors.muted }]}>{t(vi, en)}</Text>
           </Pressable>
         ))}
       </View>
@@ -181,12 +184,12 @@ export default function CalendarScreen() {
           )}
           <Surface style={styles.calendar}>
             <View style={styles.monthHeader}>
-              <IconButton icon="chevron-back" label="Tháng trước" onPress={() => moveMonth(-1)} disabled={!hasPrevious} />
+              <IconButton icon="chevron-back" label={t('Tháng trước', 'Previous month')} onPress={() => moveMonth(-1)} disabled={!hasPrevious} />
               <DatePickerButton date={selected} onPress={() => setShowDatePicker(true)} />
-              <IconButton icon="chevron-forward" label="Tháng sau" onPress={() => moveMonth(1)} disabled={!hasNext} />
+              <IconButton icon="chevron-forward" label={t('Tháng sau', 'Next month')} onPress={() => moveMonth(1)} disabled={!hasNext} />
             </View>
             <View style={[styles.weekdays, { borderBottomColor: colors.border }]}>
-              {weekdayLabels.map((label, index) => (
+              {(language === 'en' ? englishWeekdayLabels : weekdayLabels).map((label, index) => (
                 <Text key={label} style={[styles.weekday, { color: index === 6 ? colors.weekend : colors.muted }]}>{label}</Text>
               ))}
             </View>
@@ -199,15 +202,16 @@ export default function CalendarScreen() {
                   outside={date.month !== month}
                   selected={sameDate(date, selected)}
                   today={sameDate(date, today)}
+                  stackEvents={width < 500}
                   onSelect={() => select(date)}
                 />
               ))}
             </View>
             <View style={[styles.legend, { borderTopColor: colors.border }]}>
-              <Text style={[styles.legendText, { color: colors.muted }]}>Số nhỏ là ngày âm · * Tháng nhuận</Text>
+              <Text style={[styles.legendText, { color: colors.muted }]}>{t('Số nhỏ là ngày âm · * Tháng nhuận', 'Small numbers are lunar dates · * Leap month')}</Text>
               <View style={styles.legendEvents}>
-                <EventChip title={calendarLabels.solar} calendar="solar" />
-                <EventChip title={calendarLabels.lunar} calendar="lunar" />
+                <EventChip title={calendarLabel('solar', t)} calendar="solar" />
+                <EventChip title={calendarLabel('lunar', t)} calendar="lunar" />
               </View>
             </View>
           </Surface>
@@ -249,14 +253,14 @@ const styles = StyleSheet.create({
   heroSummary: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   heroDateColumn: { flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center' },
   heroInfoColumn: { flex: 1, minWidth: 0, gap: 3, justifyContent: 'center' },
-  heroLabelText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800', letterSpacing: 0.9 },
-  heroDate: { color: '#FFFFFF', fontSize: 40, fontWeight: '800', letterSpacing: -1.3, lineHeight: 45 },
+  heroLabelText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.9 },
+  heroDate: { fontSize: 40, fontWeight: '800', letterSpacing: -1.3, lineHeight: 45 },
   heroMonth: { fontSize: 20, letterSpacing: 0 },
   narrowDate: { fontSize: 33, lineHeight: 39 },
   narrowMonth: { fontSize: 15 },
-  heroSubtitle: { color: '#FFFFFF', fontSize: 12, fontWeight: '500' },
-  heroLunarText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  heroCanChi: { color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
+  heroSubtitle: { fontSize: 12, fontWeight: '500' },
+  heroLunarText: { fontSize: 13, fontWeight: '800' },
+  heroCanChi: { fontSize: 11, fontWeight: '600' },
   heroOrbit: { position: 'absolute', top: -114, right: -44, width: 230, height: 230, borderRadius: 115, borderWidth: 1, borderColor: '#FFFFFF2A', backgroundColor: '#FFFFFF0D' },
   calendar: { paddingTop: 8, paddingHorizontal: 8, paddingBottom: 7 },
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 5, paddingBottom: 5, gap: 6 },
@@ -269,6 +273,8 @@ const styles = StyleSheet.create({
   dayLunar: { fontSize: 10, fontWeight: '600', fontVariant: ['tabular-nums'] },
   dayEvents: { marginTop: 2, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 1, gap: 2 },
   dayEventName: { flex: 1, minWidth: 0 },
+  stackedEvents: { flexDirection: 'column', gap: 0 },
+  stackedEventName: { alignSelf: 'stretch' },
   moreEvents: { fontSize: 9, fontWeight: '700', textAlign: 'center' },
   pressed: { opacity: 0.65 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5, borderTopWidth: 1, paddingTop: 5, paddingHorizontal: 5 },

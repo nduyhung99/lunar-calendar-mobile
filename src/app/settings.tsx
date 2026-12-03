@@ -2,21 +2,25 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ColorPicker } from '../ui/color-picker';
-import { ActionButton, BrandHeader, Screen, Surface, type IconName } from '../ui/primitives';
+import { ActionButton, BrandHeader, IconButton, Screen, Surface, type IconName } from '../ui/primitives';
 import { accents, useAppTheme, type Accent, type Appearance } from '../ui/theme';
-import { customPalette, normalizeHex } from '../ui/theme-colors';
+import { addSavedColor, COLOR_NAME_LIMIT, MAX_SAVED_COLORS } from '../ui/saved-colors';
+import { coloredSurfaces, customPalette, normalizeHex } from '../ui/theme-colors';
 
-const appearances: { key: Appearance; title: string; icon: IconName }[] = [
-  { key: 'system', title: 'Theo hệ thống', icon: 'phone-portrait-outline' },
-  { key: 'light', title: 'Sáng', icon: 'sunny-outline' },
-  { key: 'dark', title: 'Tối', icon: 'moon-outline' },
+const appearances: { key: Appearance; vi: string; en: string; icon: IconName }[] = [
+  { key: 'system', vi: 'Theo hệ thống', en: 'System', icon: 'phone-portrait-outline' },
+  { key: 'light', vi: 'Sáng', en: 'Light', icon: 'sunny-outline' },
+  { key: 'dark', vi: 'Tối', en: 'Dark', icon: 'moon-outline' },
 ];
 
 export default function SettingsScreen() {
-  const { appearance, accent, customHex, colors, update, storageError } = useAppTheme();
+  const { appearance, accent, customHex, language, savedColors, colors, t, update, storageError } = useAppTheme();
   const [hex, setHex] = useState(customHex ?? '');
+  const [name, setName] = useState('');
+  const duplicateName = savedColors.some((color) => color.name.toLowerCase() === name.trim().toLowerCase());
+  const atLimit = savedColors.length === MAX_SAVED_COLORS;
   const candidate = normalizeHex(hex);
-  const preview = candidate ? customPalette(candidate) : null;
+  const preview = candidate ? coloredSurfaces(customPalette(candidate), candidate) : null;
   const currentCustom = accent === 'custom' && candidate === customHex;
   const invalid = hex.trim().length > 0 && !candidate;
 
@@ -27,25 +31,47 @@ export default function SettingsScreen() {
     update({ accent: 'custom', customHex: candidate });
   }
 
+  function saveColor() {
+    if (!candidate) return;
+    const entry = { name, hex: candidate };
+    update((previous) => ({ savedColors: addSavedColor(previous.savedColors, entry) ?? previous.savedColors }));
+    setName('');
+    Keyboard.dismiss();
+  }
+
   return (
     <Screen>
-      <BrandHeader title="Giao diện" subtitle="Chế độ hiển thị và màu nhấn" icon="color-palette-outline" />
+      <BrandHeader title={t('Cài đặt', 'Settings')} subtitle={t('Ngôn ngữ và giao diện', 'Language and appearance')} icon="color-palette-outline" />
       <Surface style={styles.card}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Chế độ hiển thị</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Ngôn ngữ', 'Language')}</Text>
+        <View style={styles.swatchGrid} accessibilityLabel={t('Ngôn ngữ', 'Language')} role="radiogroup">
+          {([{ key: 'vi', label: 'Tiếng Việt' }, { key: 'en', label: 'English' }] as const).map(({ key, label }) => (
+            <Pressable key={key} accessibilityRole="radio" accessibilityLabel={label} aria-checked={language === key}
+              onPress={() => update({ language: key })}
+              style={[styles.swatchButton, { borderColor: language === key ? colors.accent : colors.border,
+                backgroundColor: language === key ? colors.soft : colors.field }]}>
+              <Text style={[styles.swatchLabel, { color: colors.text }]}>{label}</Text>
+              {language === key && <Ionicons name="checkmark" size={16} color={colors.accent} />}
+            </Pressable>
+          ))}
+        </View>
+      </Surface>
+      <Surface style={styles.card}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Chế độ hiển thị', 'Appearance')}</Text>
         <View style={styles.options}>
-          {appearances.map(({ key, title, icon }) => {
+          {appearances.map(({ key, vi, en, icon }) => {
             const active = key === appearance;
             return (
               <Pressable
                 key={key}
                 accessibilityRole="radio"
-                accessibilityLabel={title}
+                accessibilityLabel={t(vi, en)}
                 aria-checked={active}
                 onPress={() => update({ appearance: key })}
                 style={[styles.row, { borderColor: active ? colors.accent : colors.border, backgroundColor: active ? colors.soft : colors.field }]}
               >
                 <Ionicons name={icon} size={20} color={active ? colors.accent : colors.muted} />
-                <Text style={[styles.rowLabel, { color: colors.text }]}>{title}</Text>
+                <Text style={[styles.rowLabel, { color: colors.text }]}>{t(vi, en)}</Text>
                 <Ionicons name={active ? 'checkmark-circle' : 'ellipse-outline'} size={19} color={active ? colors.accent : colors.faint} />
               </Pressable>
             );
@@ -53,7 +79,7 @@ export default function SettingsScreen() {
         </View>
       </Surface>
       <Surface style={styles.card}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Màu nhấn</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Màu nhấn', 'Accent color')}</Text>
         <View style={styles.swatchGrid}>
           {(Object.keys(accents) as Accent[]).map((key) => {
             const active = key === accent;
@@ -63,7 +89,7 @@ export default function SettingsScreen() {
               <Pressable
                 key={key}
                 accessibilityRole="radio"
-                accessibilityLabel={option.label}
+                accessibilityLabel={t(option.label, option.english)}
                 aria-checked={active}
                 onPress={() => update({ accent: key })}
                 style={[styles.swatchButton, { borderColor: active ? colors.accent : colors.border, backgroundColor: active ? colors.soft : colors.field }]}
@@ -71,7 +97,7 @@ export default function SettingsScreen() {
                 <View style={[styles.swatch, { backgroundColor: sample ?? option.main }]}>
                   {active && <Ionicons name="checkmark" color={sample ? '#16223C' : '#FFFFFF'} size={15} />}
                 </View>
-                <Text style={[styles.swatchLabel, { color: colors.text }]}>{option.label}</Text>
+                <Text style={[styles.swatchLabel, { color: colors.text }]}>{t(option.label, option.english)}</Text>
               </Pressable>
             );
           })}
@@ -79,15 +105,15 @@ export default function SettingsScreen() {
       </Surface>
       <Surface style={styles.card}>
         <View style={styles.customHeading}>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Màu tự chọn</Text>
-          {accent === 'custom' && <Text style={[styles.active, { color: colors.accent }]}>Đang dùng {customHex}</Text>}
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Màu tự chọn', 'Custom color')}</Text>
+          {accent === 'custom' && <Text style={[styles.active, { color: colors.accent }]}>{t('Đang dùng', 'Active')} {customHex}</Text>}
         </View>
         <ColorPicker value={candidate ?? customHex ?? accents.blue.main} onChange={setHex} />
         <View style={styles.customRow}>
-          <View accessibilityLabel={candidate ? `Xem trước màu ${candidate}` : undefined}
+          <View accessibilityLabel={candidate ? t(`Xem trước màu ${candidate}`, `Preview color ${candidate}`) : undefined}
             style={[styles.colorSample, { backgroundColor: candidate ?? colors.field, borderColor: colors.border }]} />
           <TextInput
-            accessibilityLabel="Mã màu HEX"
+            accessibilityLabel={t('Mã màu HEX', 'HEX color code')}
             placeholder="#5268D8"
             placeholderTextColor={colors.faint}
             autoCapitalize="characters"
@@ -99,21 +125,58 @@ export default function SettingsScreen() {
             onChangeText={setHex}
             style={[styles.hexInput, { color: colors.text, backgroundColor: colors.field, borderColor: invalid ? colors.error : colors.border }]}
           />
-          <ActionButton label="Áp dụng" primary onPress={applyColor} disabled={!candidate || currentCustom} />
+          <ActionButton label={t('Áp dụng', 'Apply')} primary onPress={applyColor} disabled={!candidate || currentCustom} />
         </View>
         {invalid ? (
-          <Text accessibilityRole="alert" style={[styles.helper, { color: colors.error }]}>Nhập mã HEX 3 hoặc 6 ký tự, ví dụ #5268D8.</Text>
+          <Text accessibilityRole="alert" style={[styles.helper, { color: colors.error }]}>{t('Nhập mã HEX 3 hoặc 6 ký tự, ví dụ #5268D8.', 'Enter a 3- or 6-digit HEX code, such as #5268D8.')}</Text>
         ) : (
-          <Text style={[styles.helper, { color: colors.muted }]}>Kéo để chọn màu hoặc nhập mã HEX. App điều chỉnh sắc độ để chữ dễ đọc.</Text>
+          <Text style={[styles.helper, { color: colors.muted }]}>{t('Kéo để chọn màu hoặc nhập mã HEX.', 'Drag to choose a color, or enter a HEX code.')}</Text>
         )}
         {preview && (
-          <View accessibilityLabel="Xem trước màu trên giao diện" style={[styles.preview, { backgroundColor: preview.solid }]}>
-            <Ionicons name="moon" size={15} color="#FFFFFF" />
-            <Text style={styles.previewText}>Xem trước</Text>
+          <View accessibilityLabel={t('Xem trước màu trên giao diện', 'Preview theme color')} style={[styles.preview, { backgroundColor: preview.solid }]}>
+            <Ionicons name="moon" size={15} color={preview.ink} />
+            <Text style={[styles.previewText, { color: preview.ink }]}>{t('Xem trước', 'Preview')}</Text>
           </View>
         )}
       </Surface>
-      {storageError && <Text accessibilityRole="alert" style={[styles.warning, { color: colors.error }]}>Không thể truy cập cài đặt đã lưu trên thiết bị.</Text>}
+      <Surface style={styles.card}>
+        <View style={styles.customHeading}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Màu đã lưu', 'Saved colors')}</Text>
+          <Text style={[styles.helper, { color: colors.muted }]}>{savedColors.length}/{MAX_SAVED_COLORS}</Text>
+        </View>
+        {savedColors.map((entry) => (
+          <View key={entry.name} style={[styles.savedRow, { borderColor: colors.border }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t(`Dùng màu ${entry.name}`, `Use color ${entry.name}`)}
+              onPress={() => { setHex(entry.hex); update({ accent: 'custom', customHex: entry.hex }); }}
+              style={styles.savedChoice}>
+              <View style={[styles.swatch, { backgroundColor: entry.hex, borderWidth: 1, borderColor: colors.border }]} />
+              <View style={styles.savedText}>
+                <Text style={[styles.swatchLabel, { color: colors.text }]}>{entry.name}</Text>
+                <Text style={[styles.helper, { color: colors.muted }]}>{entry.hex}</Text>
+              </View>
+            </Pressable>
+            <IconButton icon="trash-outline" label={t(`Xóa màu ${entry.name}`, `Delete color ${entry.name}`)}
+              onPress={() => update((previous) => ({ savedColors: previous.savedColors.filter((color) => color.name !== entry.name) }))} />
+          </View>
+        ))}
+        {atLimit ? (
+          <Text style={[styles.helper, { color: colors.muted }]}>
+            {t('Đã lưu đủ 4 màu. Xóa một màu để lưu thêm.', 'You have 4 saved colors. Delete one to save another.')}
+          </Text>
+        ) : (
+          <View style={styles.customRow}>
+            <TextInput accessibilityLabel={t('Tên màu', 'Color name')} placeholder={t('Tên màu', 'Color name')}
+              placeholderTextColor={colors.faint} value={name} onChangeText={setName} maxLength={COLOR_NAME_LIMIT}
+              keyboardAppearance={colors.dark ? 'dark' : 'light'}
+              style={[styles.hexInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.field }]} />
+            <ActionButton label={t('Lưu màu', 'Save color')} onPress={saveColor} disabled={!candidate || !name.trim() || duplicateName} />
+          </View>
+        )}
+        {!atLimit && duplicateName && <Text accessibilityRole="alert" style={[styles.helper, { color: colors.error }]}>
+          {t('Tên màu đã được sử dụng.', 'This color name is already in use.')}
+        </Text>}
+      </Surface>
+      {storageError && <Text accessibilityRole="alert" style={[styles.warning, { color: colors.error }]}>{t('Không thể truy cập cài đặt đã lưu trên thiết bị.', 'Could not access settings stored on this device.')}</Text>}
     </Screen>
   );
 }
@@ -135,6 +198,9 @@ const styles = StyleSheet.create({
   hexInput: { flex: 1, minWidth: 92, minHeight: 44, borderRadius: 10, borderWidth: 1, paddingHorizontal: 9, paddingVertical: 6, fontSize: 16 },
   helper: { fontSize: 12 },
   preview: { alignSelf: 'flex-start', borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7 },
-  previewText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  savedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+  savedChoice: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 8 },
+  savedText: { flex: 1 },
+  previewText: { fontSize: 12, fontWeight: '700' },
   warning: { fontSize: 13, fontWeight: '600' },
 });

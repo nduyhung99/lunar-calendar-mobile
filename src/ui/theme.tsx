@@ -1,17 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
-import { customPalette, normalizeHex } from './theme-colors';
+import type { Language } from './language';
+import { restoreSavedColors, type SavedColor } from './saved-colors';
+import { coloredSurfaces, customPalette, normalizeHex } from './theme-colors';
 
 export const accents = {
-  blue: { label: 'Xanh dương', main: '#235AEF', dark: '#8AA8FF', first: '#1742CD', last: '#235DE8', soft: '#EAF0FF', darkSoft: '#202F55' },
-  teal: { label: 'Xanh ngọc', main: '#087965', dark: '#52DCBF', first: '#085A52', last: '#08786D', soft: '#DFF6F0', darkSoft: '#163D39' },
-  violet: { label: 'Tím', main: '#6B43D8', dark: '#B69CFF', first: '#4E2AB8', last: '#764BD8', soft: '#F0EAFE', darkSoft: '#362A56' },
-  rose: { label: 'Hồng', main: '#BD3669', dark: '#FFA5C5', first: '#931C51', last: '#BD3269', soft: '#FCE9F0', darkSoft: '#4C273D' },
-  indigo: { label: 'Xanh da trời', sample: '#38BDF8', main: '#056DA5', dark: '#7DDCFF', first: '#075682', last: '#096DA5', soft: '#E2F5FF', darkSoft: '#163B54' },
-  forest: { label: 'Xanh rừng', main: '#287043', dark: '#8FDEA0', first: '#175132', last: '#287043', soft: '#E5F4E8', darkSoft: '#203D31' },
-  coral: { label: 'Cam san hô', main: '#A94430', dark: '#FFB2A0', first: '#8B3123', last: '#AD4732', soft: '#FCECE6', darkSoft: '#4E2F2B' },
-  gold: { label: 'Xanh chanh', sample: '#A3E635', main: '#526A09', dark: '#C3F378', first: '#40590A', last: '#576F0A', soft: '#F0F8D9', darkSoft: '#32451D' },
+  blue: { label: 'Xanh dương', english: 'Blue', main: '#235AEF', dark: '#8AA8FF', first: '#1742CD', last: '#235DE8', soft: '#EAF0FF', darkSoft: '#202F55' },
+  teal: { label: 'Xanh ngọc', english: 'Teal', main: '#087965', dark: '#52DCBF', first: '#085A52', last: '#08786D', soft: '#DFF6F0', darkSoft: '#163D39' },
+  violet: { label: 'Tím', english: 'Violet', main: '#6B43D8', dark: '#B69CFF', first: '#4E2AB8', last: '#764BD8', soft: '#F0EAFE', darkSoft: '#362A56' },
+  rose: { label: 'Hồng', english: 'Pink', main: '#BD3669', dark: '#FFA5C5', first: '#931C51', last: '#BD3269', soft: '#FCE9F0', darkSoft: '#4C273D' },
+  indigo: { label: 'Xanh da trời', english: 'Sky blue', sample: '#38BDF8', main: '#056DA5', dark: '#7DDCFF', first: '#075682', last: '#096DA5', soft: '#E2F5FF', darkSoft: '#163B54' },
+  forest: { label: 'Xanh rừng', english: 'Forest green', main: '#287043', dark: '#8FDEA0', first: '#175132', last: '#287043', soft: '#E5F4E8', darkSoft: '#203D31' },
+  coral: { label: 'Cam san hô', english: 'Coral', main: '#A94430', dark: '#FFB2A0', first: '#8B3123', last: '#AD4732', soft: '#FCECE6', darkSoft: '#4E2F2B' },
+  gold: { label: 'Xanh chanh', english: 'Lime', sample: '#A3E635', main: '#526A09', dark: '#C3F378', first: '#40590A', last: '#576F0A', soft: '#F0F8D9', darkSoft: '#32451D' },
 } as const;
 
 export type Accent = keyof typeof accents;
@@ -20,6 +22,8 @@ export type Appearance = 'system' | 'light' | 'dark';
 function colorsFor(dark: boolean, preferences: Preferences) {
   const { accent, customHex } = preferences;
   const chosen = accent === 'custom' ? customPalette(customHex ?? accents.blue.main) : accents[accent];
+  const sample = accent === 'custom' ? customHex : 'sample' in chosen ? chosen.sample : null;
+  const paint = coloredSurfaces(chosen, sample);
   return {
     dark,
     background: dark ? '#111726' : '#F3F6FC',
@@ -30,9 +34,14 @@ function colorsFor(dark: boolean, preferences: Preferences) {
     faint: dark ? '#8291B0' : '#627490',
     border: dark ? '#35415A' : '#E1E8F3',
     accent: dark ? chosen.dark : chosen.main,
-    solid: 'solid' in chosen ? chosen.solid : chosen.main,
+    solid: paint.solid,
+    onSolid: paint.ink,
+    onHero: paint.ink,
+    heroPanel: paint.ink === '#FFFFFF' ? '#14234F47' : '#FFFFFF60',
+    heroButton: paint.ink === '#FFFFFF' ? '#FFFFFF26' : '#FFFFFF6B',
+    heroBorder: paint.ink === '#FFFFFF' ? '#FFFFFF35' : '#16223C35',
     soft: dark ? chosen.darkSoft : chosen.soft,
-    gradient: [chosen.first, chosen.last] as const,
+    gradient: paint.gradient,
     weekend: dark ? '#FFA5AF' : '#B73E54',
     error: dark ? '#FFADB8' : '#B12843',
     events: {
@@ -48,15 +57,22 @@ function colorsFor(dark: boolean, preferences: Preferences) {
 
 export type Colors = ReturnType<typeof colorsFor>;
 
-type Preferences = { appearance: Appearance; accent: Accent | 'custom'; customHex: string | null };
+type Preferences = {
+  appearance: Appearance;
+  accent: Accent | 'custom';
+  customHex: string | null;
+  language: Language;
+  savedColors: SavedColor[];
+};
 type Theme = Preferences & {
   colors: Colors;
   loaded: boolean;
   storageError: boolean;
-  update: (preferences: Partial<Preferences>) => void;
+  update: (preferences: Partial<Preferences> | ((previous: Preferences) => Partial<Preferences>)) => void;
+  t: (vi: string, en: string) => string;
 };
 
-const defaults: Preferences = { appearance: 'system', accent: 'blue', customHex: null };
+const defaults: Preferences = { appearance: 'system', accent: 'blue', customHex: null, language: 'vi', savedColors: [] };
 const storageKey = 'lunar-calendar.preferences.v1';
 const ThemeContext = createContext<Theme | null>(null);
 
@@ -84,6 +100,8 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
             ? 'custom'
             : accent && accent !== 'custom' && Object.hasOwn(accents, accent) ? accent : 'blue',
           customHex,
+          language: value.language === 'en' ? 'en' : 'vi',
+          savedColors: restoreSavedColors(value.savedColors),
         };
         setPreferences(current.current);
       } catch {
@@ -96,8 +114,9 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, []);
 
-  function update(next: Partial<Preferences>) {
-    const value = { ...current.current, ...next };
+  function update(next: Parameters<Theme['update']>[0]) {
+    const base = current.current;
+    const value = { ...base, ...(typeof next === 'function' ? next(base) : next) };
     current.current = value;
     setPreferences(value);
     writes.current = writes.current.then(async () => {
@@ -112,7 +131,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
 
   const dark = preferences.appearance === 'system' ? systemScheme === 'dark' : preferences.appearance === 'dark';
   return (
-    <ThemeContext.Provider value={{ ...preferences, colors: colorsFor(dark, preferences), loaded, storageError, update }}>
+    <ThemeContext.Provider value={{ ...preferences, colors: colorsFor(dark, preferences), loaded, storageError, update, t: (vi, en) => preferences.language === 'en' ? en : vi }}>
       {children}
     </ThemeContext.Provider>
   );

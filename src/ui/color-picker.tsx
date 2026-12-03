@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { useAppTheme } from './theme';
 import { hexToHsv, hsvToHex, type Hsv } from './theme-colors';
 
 const clamp = (number: number) => Math.min(1, Math.max(0, number));
@@ -15,6 +16,7 @@ function ColorTrack({ label, height, onPoint, children }: {
   onPoint: (x: number, y: number) => void;
   children: ReactNode;
 }) {
+  const { t } = useAppTheme();
   const geometry = useRef({ width: 0, height });
   const origin = useRef({ x: 0, y: 0 });
 
@@ -27,7 +29,7 @@ function ColorTrack({ label, height, onPoint, children }: {
     <View
       accessible
       accessibilityLabel={label}
-      accessibilityHint="Chạm hoặc kéo để chọn. Bạn cũng có thể nhập mã màu HEX."
+      accessibilityHint={t('Chạm hoặc kéo để chọn. Bạn cũng có thể nhập mã màu HEX.', 'Tap or drag to choose. You can also enter a HEX code.')}
       onLayout={({ nativeEvent: { layout } }) => { geometry.current = layout; }}
       style={[styles.track, { height, ...webTouchStyle }]}
       onStartShouldSetResponder={() => true}
@@ -45,6 +47,7 @@ function ColorTrack({ label, height, onPoint, children }: {
 }
 
 export function ColorPicker({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+  const { t } = useAppTheme();
   const [selection, setSelection] = useState(() => ({ hex: value, hsv: hexToHsv(value) }));
   const hsv = selection.hex === value ? selection.hsv : hexToHsv(value);
   const hue = hsvToHex({ hue: hsv.hue, saturation: 1, value: 1 });
@@ -57,7 +60,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
 
   return (
     <View style={styles.picker}>
-      <ColorTrack label="Độ bão hòa và độ sáng" height={122}
+      <ColorTrack label={t('Độ bão hòa và độ sáng', 'Saturation and brightness')} height={122}
         onPoint={(x, y) => pick({ ...hsv, saturation: x, value: 1 - y })}>
         <LinearGradient colors={['#FFFFFF', hue]} start={horizontalStart} end={horizontalEnd} style={StyleSheet.absoluteFill} />
         <LinearGradient colors={['#00000000', '#000000']} style={StyleSheet.absoluteFill} />
@@ -65,7 +68,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
           left: `${hsv.saturation * 100}%`, top: `${(1 - hsv.value) * 100}%`, backgroundColor: value,
         }]} />
       </ColorTrack>
-      <ColorTrack label="Dải màu" height={32} onPoint={(x) => pick({ ...hsv, hue: x * 360 })}>
+      <ColorTrack label={t('Dải màu', 'Hue spectrum')} height={32} onPoint={(x) => pick({ ...hsv, hue: x * 360 })}>
         <LinearGradient colors={hueSpectrum} start={horizontalStart} end={horizontalEnd} style={StyleSheet.absoluteFill} />
         <View style={[styles.thumb, { left: `${hsv.hue / 3.6}%`, top: '50%', backgroundColor: hue }]} />
       </ColorTrack>

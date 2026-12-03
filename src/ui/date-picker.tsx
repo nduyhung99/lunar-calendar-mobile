@@ -1,40 +1,49 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { MIN_YEAR, MAX_YEAR, daysInMonth, isSupportedSolar, type SolarDate } from '../calendar/lunar';
+import { MIN_YEAR, MAX_YEAR, daysInMonth, isSupportedSolar, lunarToSolar, type SolarDate } from '../calendar/lunar';
 import { CalendarDialog } from './calendar-dialog';
 import { ActionButton } from './primitives';
 import { useAppTheme } from './theme';
 
 const fields = [
-  { key: 'day', label: 'Ngày', length: 2 },
-  { key: 'month', label: 'Tháng', length: 2 },
-  { key: 'year', label: 'Năm', length: 4 },
+  { key: 'day', vi: 'Ngày', en: 'Day', length: 2 },
+  { key: 'month', vi: 'Tháng', en: 'Month', length: 2 },
+  { key: 'year', vi: 'Năm', en: 'Year', length: 4 },
 ] as const;
 
 type DateField = (typeof fields)[number]['key'];
-type DateValues = Record<DateField, string>;
+export type DateValues = Record<DateField, string>;
 const years = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, index) => MAX_YEAR - index);
 const months = Array.from({ length: 12 }, (_, index) => index + 1);
 
-function limitForDay(values: DateValues, fallback: SolarDate) {
-  const year = Number(values.year);
-  const month = Number(values.month);
-  return daysInMonth(year >= MIN_YEAR && year <= MAX_YEAR ? year : fallback.year,
-    month >= 1 && month <= 12 ? month : fallback.month);
+const lunarYears = [...years, MIN_YEAR - 1];
+
+export function dateValues(date: SolarDate): DateValues {
+  return { day: String(date.day), month: String(date.month), year: String(date.year) };
+}
+
+function daysFor(values: DateValues, fallback: SolarDate, lunar: boolean, leap: boolean) {
+  const inputYear = Number(values.year);
+  const inputMonth = Number(values.month);
+  const year = inputYear >= (lunar ? MIN_YEAR - 1 : MIN_YEAR) && inputYear <= MAX_YEAR ? inputYear : fallback.year;
+  const month = inputMonth >= 1 && inputMonth <= 12 ? inputMonth : fallback.month;
+  const count = lunar ? 30 : daysInMonth(year, month);
+  const days = Array.from({ length: count }, (_, index) => index + 1);
+  return lunar ? days.filter((day) => lunarToSolar({ day, month, year, leap })) : days;
 }
 
 export function DatePickerButton({ date, onPress }: { date: SolarDate; onPress: () => void }) {
-  const { colors } = useAppTheme();
+  const { colors, t } = useAppTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Chọn ngày, tháng ${date.month} năm ${date.year}`}
+      accessibilityLabel={t(`Chọn ngày, tháng ${date.month} năm ${date.year}`, `Choose a date, month ${date.month} of ${date.year}`)}
       onPress={onPress}
       style={[styles.button, { backgroundColor: colors.field, borderColor: colors.border }]}
     >
       <Ionicons name="calendar-outline" size={16} color={colors.accent} />
-      <Text accessibilityRole="header" style={[styles.buttonTitle, { color: colors.text }]}>Tháng {date.month}</Text>
+      <Text accessibilityRole="header" style={[styles.buttonTitle, { color: colors.text }]}>{t(`Tháng ${date.month}`, `Month ${date.month}`)}</Text>
       <Text style={[styles.buttonYear, { color: colors.muted }]}>· {date.year}</Text>
       <Ionicons name="chevron-down" size={15} color={colors.accent} />
     </Pressable>
@@ -46,34 +55,9 @@ export function DatePicker({ date, onSelect, onClose }: {
   onSelect: (date: SolarDate) => void;
   onClose: () => void;
 }) {
-  const { colors } = useAppTheme();
-  const [values, setValues] = useState({ day: String(date.day), month: String(date.month), year: String(date.year) });
+  const { colors, t } = useAppTheme();
+  const [values, setValues] = useState(() => dateValues(date));
   const [invalid, setInvalid] = useState(false);
-  const [active, setActive] = useState<{ key: DateField; filter: boolean } | null>(null);
-
-  const activeField = fields.find(({ key }) => key === active?.key);
-  let options: number[] = [];
-  if (active) {
-    const { key, filter } = active;
-    const available = key === 'year' ? years : key === 'month' ? months :
-      Array.from({ length: limitForDay(values, date) }, (_, index) => index + 1);
-    const prefix = values[key];
-    options = filter && prefix ? available.filter((number) => String(number).startsWith(prefix)
-      || (key !== 'year' && String(number).padStart(2, '0').startsWith(prefix))) : available;
-  }
-
-  function pick(key: DateField, number: number) {
-    setValues((previous) => {
-      const next = { ...previous, [key]: String(number) };
-      if (key !== 'day' && Number(next.day) > limitForDay(next, date)) {
-        next.day = String(limitForDay(next, date));
-      }
-      return next;
-    });
-    setActive(null);
-    setInvalid(false);
-    Keyboard.dismiss();
-  }
 
   function submit() {
     const selected = { day: Number(values.day), month: Number(values.month), year: Number(values.year) };
@@ -86,32 +70,75 @@ export function DatePicker({ date, onSelect, onClose }: {
   }
 
   return (
-    <CalendarDialog title="Chọn ngày" subtitle="Theo dương lịch" closeLabel="Đóng chọn ngày" onClose={onClose}>
+    <CalendarDialog title={t('Chọn ngày', 'Choose a date')} subtitle={t('Theo dương lịch', 'Gregorian date')}
+      closeLabel={t('Đóng chọn ngày', 'Close date picker')} onClose={onClose}>
+      <DateFields values={values} fallback={date} onChange={(next) => { setValues(next); setInvalid(false); }} onSubmit={submit} />
+      {invalid && <Text accessibilityRole="alert" style={{ color: colors.error }}>
+        {t(`Nhập ngày hợp lệ trong khoảng ${MIN_YEAR}–${MAX_YEAR}.`, `Enter a valid date from ${MIN_YEAR} to ${MAX_YEAR}.`)}
+      </Text>}
+      <ActionButton primary label={t('Xem ngày', 'View date')} onPress={submit} />
+    </CalendarDialog>
+  );
+}
+
+export function DateFields({ values, fallback, lunar = false, leap = false, onChange, onSubmit }: {
+  values: DateValues;
+  fallback: SolarDate;
+  lunar?: boolean;
+  leap?: boolean;
+  onChange: (values: DateValues) => void;
+  onSubmit: () => void;
+}) {
+  const { colors, t } = useAppTheme();
+  const [active, setActive] = useState<{ key: DateField; filter: boolean } | null>(null);
+
+  const activeField = fields.find(({ key }) => key === active?.key);
+  let options: number[] = [];
+  if (active) {
+    const { key, filter } = active;
+    const available = key === 'year' ? lunar ? lunarYears : years : key === 'month' ? months : daysFor(values, fallback, lunar, leap);
+    const prefix = values[key];
+    options = filter && prefix ? available.filter((number) => String(number).startsWith(prefix)
+      || (key !== 'year' && String(number).padStart(2, '0').startsWith(prefix))) : available;
+  }
+
+  function pick(key: DateField, number: number) {
+    const next = { ...values, [key]: String(number) };
+    if (key !== 'day' && Number(next.day) > 0) {
+      const days = daysFor(next, fallback, lunar, leap);
+      if (days.length) next.day = String(Math.max(days[0], Math.min(Number(next.day), days[days.length - 1])));
+    }
+    onChange(next);
+    setActive(null);
+    Keyboard.dismiss();
+  }
+
+  return (
+    <>
       <View style={styles.fields}>
-        {fields.map(({ key, label, length }) => (
+        {fields.map(({ key, vi, en, length }) => (
           <View key={key} style={key === 'year' ? styles.year : styles.field}>
-            <Text style={[styles.label, { color: colors.muted }]}>{label}</Text>
+            <Text style={[styles.label, { color: colors.muted }]}>{t(vi, en)}</Text>
             <View style={[styles.inputGroup, { backgroundColor: colors.field, borderColor: active?.key === key ? colors.accent : colors.border }]}>
               <TextInput
-                accessibilityLabel={label}
+                accessibilityLabel={t(vi, en)}
                 inputMode="numeric"
                 selectTextOnFocus
                 onFocus={() => setActive((previous) => previous?.key === key ? previous : { key, filter: false })}
                 maxLength={length}
                 keyboardAppearance={colors.dark ? 'dark' : 'light'}
                 returnKeyType="done"
-                onSubmitEditing={submit}
+                onSubmitEditing={onSubmit}
                 value={values[key]}
                 onChangeText={(value) => {
-                  setValues((previous) => ({ ...previous, [key]: value.replace(/[^0-9]/g, '') }));
-                  setInvalid(false);
+                  onChange({ ...values, [key]: value.replace(/[^0-9]/g, '') });
                   setActive({ key, filter: true });
                 }}
                 style={[styles.input, { color: colors.text }]}
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Danh sách ${label.toLowerCase()}`}
+                accessibilityLabel={t(`Danh sách ${vi.toLowerCase()}`, `${en} list`)}
                 aria-expanded={active?.key === key}
                 onPress={() => {
                   Keyboard.dismiss();
@@ -127,7 +154,7 @@ export function DatePicker({ date, onSelect, onClose }: {
       </View>
       {active && activeField && (
         <View style={[styles.options, { borderColor: colors.border }]}>
-          <Text accessibilityRole="header" style={[styles.label, { color: colors.muted }]}>Chọn {activeField.label.toLowerCase()}</Text>
+          <Text accessibilityRole="header" style={[styles.label, { color: colors.muted }]}>{t(`Chọn ${activeField.vi.toLowerCase()}`, `Choose ${activeField.en.toLowerCase()}`)}</Text>
           {options.length > 0 ? (
             <ScrollView key={`${active.key}-${active.filter ? values[active.key] : ''}`}
               nestedScrollEnabled keyboardShouldPersistTaps="always" style={styles.optionScroller} contentContainerStyle={styles.optionGrid}>
@@ -147,12 +174,10 @@ export function DatePicker({ date, onSelect, onClose }: {
                 );
               })}
             </ScrollView>
-          ) : <Text style={[styles.label, { color: colors.muted }]}>Không có kết quả phù hợp.</Text>}
+          ) : <Text style={[styles.label, { color: colors.muted }]}>{t('Không có kết quả phù hợp.', 'No matching values.')}</Text>}
         </View>
       )}
-      {invalid && <Text accessibilityRole="alert" style={{ color: colors.error }}>Nhập ngày hợp lệ trong khoảng {MIN_YEAR}–{MAX_YEAR}.</Text>}
-      <ActionButton primary label="Xem ngày" onPress={submit} />
-    </CalendarDialog>
+    </>
   );
 }
 
