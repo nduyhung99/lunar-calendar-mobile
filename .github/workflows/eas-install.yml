@@ -1,6 +1,12 @@
 name: Create signed installer with Expo
 
 on:
+  workflow_dispatch:
+    inputs:
+      failed_build_id:
+        description: EAS build ID to inspect
+        type: string
+        required: true
   workflow_call:
     inputs:
       platform:
@@ -25,6 +31,7 @@ concurrency:
 
 jobs:
   build:
+    if: inputs.platform != ''
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
@@ -57,38 +64,9 @@ jobs:
       - name: Report Expo build failure
         if: failure() && steps.compile.outcome == 'failure'
         run: |
-          node --input-type=module <<'JS'
-          import { readFileSync } from 'node:fs';
-
-          let build;
-          try {
-            [build] = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/eas-build.json', 'utf8'));
-          } catch {
-            process.exit(0);
-          }
-          if (!build) process.exit(0);
-          if (build.error) console.error(build.error.errorCode, build.error.message);
-          const diagnostics = /(?:^|\s)(?:e: |error: |Execution failed for task|Could not resolve|What went wrong|Manifest merger failed|FAILURE: Build failed)/i;
-          for (const source of build.logFiles ?? []) {
-            try {
-              const url = new URL(source);
-              if (url.protocol !== 'https:') continue;
-              const result = await fetch(url, { signal: AbortSignal.timeout(10000) });
-              if (!result.ok) continue;
-              const lines = (await result.text()).split('\n').flatMap((line) => {
-                try {
-                  const entry = JSON.parse(line);
-                  return String(entry.msg ?? entry.message ?? '').split('\n');
-                } catch {
-                  return [line];
-                }
-              }).filter((line) => diagnostics.test(line));
-              for (const line of lines.slice(-20)) console.error(line.slice(0, 900));
-            } catch {
-              // The main build output still includes its EAS page.
-            }
-          }
-          JS
+          if [ -s "$RUNNER_TEMP/eas-build.json" ]; then
+            node scripts/report-eas-build.mjs "$RUNNER_TEMP/eas-build.json"
+          fi
       - name: Show download and installation links
         id: summary
         env:
@@ -117,3 +95,23 @@ jobs:
           }
           appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
           JS
+
+  inspect:
+    if: inputs.failed_build_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Read failed EAS build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_BUILD_ID: ${{ inputs.failed_build_id }}
+        run: |
+          [[ "$EAS_BUILD_ID" =~ ^[a-f0-9-]{36}$ ]]
+          npx --yes eas-cli@27.11.0 build:view "$EAS_BUILD_ID" --json > "$RUNNER_TEMP/eas-build.json"
+          node scripts/report-eas-build.mjs "$RUNNER_TEMP/eas-build.json"
