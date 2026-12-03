@@ -2,6 +2,14 @@ name: Build Android installer
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_apk:
+        description: Publish the signed APK for public in-app downloads
+        type: boolean
+        default: false
+
+concurrency:
+  group: android-installer
 
 permissions:
   contents: read
@@ -14,3 +22,28 @@ jobs:
       profile: android-install
     secrets:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+  publish:
+    if: inputs.publish_apk
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the signed APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_URL: ${{ needs.build.outputs.artifact_url }}
+        run: |
+          test -n "$APK_URL"
+          asset="$RUNNER_TEMP/lunar-calendar.apk"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --output "$asset" "$APK_URL"
+          unzip -tq "$asset"
+          unzip -Z1 "$asset" | grep -x 'AndroidManifest.xml'
+          if gh release view android-apk --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload android-apk "$asset" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create android-apk "$asset" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title 'Lịch Âm · Android APK' --latest=false --notes 'Signed Android installer for Lịch Âm.'
+          fi
+          printf '[Download the published APK](https://github.com/%s/releases/download/android-apk/lunar-calendar.apk)\n' "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"

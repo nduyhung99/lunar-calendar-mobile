@@ -18,16 +18,19 @@ export const accents = {
 
 export type Accent = keyof typeof accents;
 export type Appearance = 'system' | 'light' | 'dark';
+export type CalendarTextMode = 'auto' | 'white' | 'black' | 'custom';
 export const DEFAULT_ACCENT: Accent = 'blue';
 
 function colorsFor(dark: boolean, preferences: Preferences) {
-  const { accent, customHex, savedColorName, savedColors } = preferences;
+  const { accent, customHex, savedColorName, savedColors, calendarTextMode, calendarTextHex } = preferences;
   const hex = accent === 'saved' ? savedColors.find((entry) => entry.name === savedColorName)?.hex :
     accent === 'custom' ? customHex : null;
   const preset = accent === 'saved' || accent === 'custom' ? DEFAULT_ACCENT : accent;
   const chosen = hex ? customPalette(hex) : accents[preset];
   const sample = hex ?? ('sample' in chosen ? chosen.sample : null);
   const paint = coloredSurfaces(chosen, sample);
+  const calendarInk = calendarTextMode === 'white' ? '#FFFFFF' :
+    calendarTextMode === 'black' ? '#000000' : calendarTextMode === 'custom' ? calendarTextHex : paint.ink;
   return {
     dark,
     background: dark ? '#111726' : '#F3F6FC',
@@ -40,7 +43,8 @@ function colorsFor(dark: boolean, preferences: Preferences) {
     accent: dark ? chosen.dark : chosen.main,
     solid: paint.solid,
     onSolid: paint.ink,
-    onHero: paint.ink,
+    onCalendarHero: calendarInk,
+    onCalendarSelection: calendarInk,
     heroPanel: paint.ink === '#FFFFFF' ? '#14234F47' : '#FFFFFF60',
     heroButton: paint.ink === '#FFFFFF' ? '#FFFFFF26' : '#FFFFFF6B',
     heroBorder: paint.ink === '#FFFFFF' ? '#FFFFFF35' : '#16223C35',
@@ -68,6 +72,8 @@ type Preferences = {
   savedColorName: string | null;
   language: Language;
   savedColors: SavedColor[];
+  calendarTextMode: CalendarTextMode;
+  calendarTextHex: string;
 };
 type Theme = Preferences & {
   colors: Colors;
@@ -77,7 +83,7 @@ type Theme = Preferences & {
   t: (vi: string, en: string) => string;
 };
 
-const defaults: Preferences = { appearance: 'system', accent: DEFAULT_ACCENT, customHex: null, savedColorName: null, language: 'vi', savedColors: [] };
+const defaults: Preferences = { appearance: 'system', accent: DEFAULT_ACCENT, customHex: null, savedColorName: null, language: 'vi', savedColors: [], calendarTextMode: 'auto', calendarTextHex: '#FFFFFF' };
 const storageKey = 'lunar-calendar.preferences.v1';
 const ThemeContext = createContext<Theme | null>(null);
 
@@ -113,6 +119,10 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
           savedColorName,
           language: value.language === 'en' ? 'en' : 'vi',
           savedColors,
+          calendarTextMode: value.calendarTextMode === 'white' || value.calendarTextMode === 'black' || value.calendarTextMode === 'custom'
+            ? value.calendarTextMode : defaults.calendarTextMode,
+          calendarTextHex: typeof value.calendarTextHex === 'string'
+            ? normalizeHex(value.calendarTextHex) ?? defaults.calendarTextHex : defaults.calendarTextHex,
         };
         setPreferences(current.current);
       } catch {

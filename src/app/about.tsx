@@ -5,10 +5,12 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import project from '../../package.json';
+import { canDownloadApk, downloadApk } from '../ui/android-platform';
 import { ActionButton, BrandHeader, Screen, Surface, type IconName } from '../ui/primitives';
 import { radius } from '../ui/shape';
 import { useAppTheme } from '../ui/theme';
 
+const androidRelease = 'android-apk';
 const repository = 'https://github.com/nduyhung99/lunar-calendar-mobile';
 
 function publicLink(value: string | undefined) {
@@ -23,14 +25,15 @@ function publicLink(value: string | undefined) {
 
 const installers = [
   { name: 'Android', icon: 'logo-android', workflow: 'build-android.yml',
-    installUrl: publicLink(process.env.EXPO_PUBLIC_ANDROID_INSTALL_URL) },
+    installUrl: publicLink(process.env.EXPO_PUBLIC_ANDROID_INSTALL_URL) ?? `${repository}/releases/download/${androidRelease}/lunar-calendar.apk` },
   { name: 'iOS', icon: 'logo-apple', workflow: 'build-ios.yml',
     installUrl: publicLink(process.env.EXPO_PUBLIC_IOS_INSTALL_URL) },
 ] as const satisfies readonly { name: 'Android' | 'iOS'; icon: IconName; workflow: string; installUrl: string | null }[];
 
 export default function AboutScreen() {
   const { colors, t } = useAppTheme();
-  const [message, setMessage] = useState<'copied' | 'copyError' | 'linkError' | null>(null);
+  const [message, setMessage] = useState<'copied' | 'copyError' | 'linkError' | 'downloading' | 'unavailable' | 'downloadError' | 'permission' | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const native = Platform.OS !== 'web' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
   const version = (native ? Application.nativeApplicationVersion : null) ?? Constants.expoConfig?.version ?? project.version;
   const build = native ? Application.nativeBuildVersion : null;
@@ -60,10 +63,40 @@ export default function AboutScreen() {
     }
   }
 
+  async function install(name: 'Android' | 'iOS', url: string) {
+    if (!canDownloadApk || name !== 'Android' || !new URL(url).pathname.toLowerCase().endsWith('.apk')) {
+      await open(url);
+      return;
+    }
+
+    setDownloading(true);
+    setMessage(null);
+    try {
+      const response = await fetch(url, { method: 'HEAD' });
+      if (response.status === 404) {
+        setMessage('unavailable');
+        return;
+      }
+      if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
+        setMessage('downloadError');
+        return;
+      }
+      setMessage(await downloadApk(url) ? 'downloading' : 'permission');
+    } catch {
+      setMessage('downloadError');
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   const messages = {
     copied: t('Đã sao chép liên kết cài đặt.', 'Installation link copied.'),
     copyError: t('Không thể sao chép liên kết.', 'Could not copy the link.'),
     linkError: t('Không thể mở liên kết.', 'Could not open the link.'),
+    downloading: t('Đã bắt đầu tải APK vào thư mục Tải xuống.', 'APK download started in the Downloads folder.'),
+    unavailable: t('Chưa có APK công khai để tải.', 'No public APK is available yet.'),
+    downloadError: t('Không thể tải APK. Vui lòng thử lại.', 'Could not download the APK. Try again.'),
+    permission: t('Cần quyền lưu tệp để tải APK trên thiết bị này.', 'File storage permission is required on this device.'),
   };
 
   return (
@@ -110,7 +143,10 @@ export default function AboutScreen() {
             {installUrl && (
               <View style={styles.actions}>
                 <View style={styles.linkButton}>
-                  <ActionButton label={t('Mở bản cài', 'Open installer')} icon="download-outline" onPress={() => { void open(installUrl); }} />
+                  <ActionButton
+                    label={name === 'Android' ? t('Tải APK', 'Download APK') : t('Mở bản cài', 'Open installer')}
+                    icon="download-outline" disabled={name === 'Android' && downloading}
+                    onPress={() => { void install(name, installUrl); }} />
                 </View>
                 <View style={styles.linkButton}>
                   <ActionButton label={t('Sao chép liên kết', 'Copy link')} icon="copy-outline" onPress={() => { void copy(installUrl); }} />
@@ -120,7 +156,7 @@ export default function AboutScreen() {
           </View>
         ))}
         {message && <Text accessibilityLiveRegion="polite"
-          style={[styles.body, { color: message === 'copied' ? colors.accent : colors.error }]}>{messages[message]}</Text>}
+          style={[styles.body, { color: message === 'copied' || message === 'downloading' ? colors.accent : colors.error }]}>{messages[message]}</Text>}
       </Surface>
     </Screen>
   );

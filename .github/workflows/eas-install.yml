@@ -9,6 +9,10 @@ on:
       profile:
         type: string
         required: true
+    outputs:
+      artifact_url:
+        description: Signed installer download URL from EAS
+        value: ${{ jobs.build.outputs.artifact_url }}
     secrets:
       EXPO_TOKEN:
         required: true
@@ -23,6 +27,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      artifact_url: ${{ steps.summary.outputs.artifact_url }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -48,6 +54,7 @@ jobs:
           fi
           npx --yes eas-cli@27.11.0 build --platform "$PLATFORM" --profile "$PROFILE" --non-interactive --wait --json > "$RUNNER_TEMP/eas-build.json"
       - name: Show download and installation links
+        id: summary
         env:
           PROFILE: ${{ inputs.profile }}
         run: |
@@ -60,7 +67,10 @@ jobs:
           const lines = ['## Installation build', '', '[Open the EAS build page](' + buildPage + ')', ''];
           if (build.artifacts?.buildUrl) {
             const artifact = new URL(build.artifacts.buildUrl);
-            if (artifact.protocol === 'https:') lines.push('[Download the signed file](' + artifact.href + ')', '');
+            if (artifact.protocol === 'https:') {
+              lines.push('[Download the signed file](' + artifact.href + ')', '');
+              appendFileSync(process.env.GITHUB_OUTPUT, 'artifact_url=' + artifact.href + '\n');
+            }
           }
           if (process.env.PROFILE === 'ios-install') {
             lines.push('Share the EAS build page with testers whose devices are in the Apple provisioning profile.');

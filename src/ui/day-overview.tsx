@@ -14,9 +14,9 @@ export function DayDetailsButton({ onPress, compact = false, shortLabel = false 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t('Chi tiết ngày', 'Day details')} onPress={onPress}
       style={[styles.details, compact && [styles.compactDetails, { backgroundColor: colors.heroButton }], shortLabel && styles.shortDetails]}>
-      {shortLabel && <Ionicons name="chevron-forward" size={16} color={colors.onHero} />}
-      <Text style={[styles.detailsLabel, shortLabel && styles.shortDetailsLabel, { color: colors.onHero }]}>{shortLabel ? t('Chi tiết', 'Details') : t('Chi tiết ngày', 'Day details')}</Text>
-      {!shortLabel && <Ionicons name="chevron-forward" size={15} color={colors.onHero} />}
+      {shortLabel && <Ionicons name="chevron-forward" size={16} color={colors.onCalendarHero} />}
+      <Text style={[styles.detailsLabel, shortLabel && styles.shortDetailsLabel, { color: colors.onCalendarHero }]}>{shortLabel ? t('Chi tiết', 'Details') : t('Chi tiết ngày', 'Day details')}</Text>
+      {!shortLabel && <Ionicons name="chevron-forward" size={15} color={colors.onCalendarHero} />}
     </Pressable>
   );
 }
@@ -27,7 +27,7 @@ export function DayQuality({ almanac }: { almanac: DayAlmanac }) {
   return (
     <View style={styles.ratingContext}>
       <DayRating rating={rating} />
-      <Text style={[styles.text, { color: colors.onHero }]}>{guardian.auspicious ? t('Hoàng đạo', 'Auspicious day') : t('Hắc đạo', 'Inauspicious day')} · {t('Sao', 'Mansion')} {mansion.name}</Text>
+      <Text style={[styles.text, { color: colors.onCalendarHero }]}>{guardian.auspicious ? t('Hoàng đạo', 'Auspicious day') : t('Hắc đạo', 'Inauspicious day')} · {t('Sao', 'Mansion')} {mansion.name}</Text>
     </View>
   );
 }
@@ -44,25 +44,25 @@ export function DayOverviewEvents({ events, onAddEvent, compact = false }: {
   const addButton = (
     <Pressable accessibilityRole="button" accessibilityLabel={t('Thêm sự kiện', 'Add event')} onPress={onAddEvent}
       hitSlop={compact ? { top: 6, bottom: 6 } : undefined} style={[styles.add, compact && styles.compactAdd, { backgroundColor: colors.heroButton }]}>
-      <Ionicons name="add" size={compact ? 15 : 17} color={colors.onHero} />
-      <Text style={[styles.addLabel, { color: colors.onHero }]}>{compact ? t('Thêm', 'Add') : t('Thêm sự kiện', 'Add event')}</Text>
+      <Ionicons name="add" size={compact ? 15 : 17} color={colors.onCalendarHero} />
+      <Text style={[styles.addLabel, { color: colors.onCalendarHero }]}>{compact ? t('Thêm', 'Add') : t('Thêm sự kiện', 'Add event')}</Text>
     </Pressable>
   );
   return (
     <View style={[styles.events, compact && styles.compactEvents, { backgroundColor: colors.heroPanel, borderColor: colors.heroBorder }]}>
-      <Text accessibilityRole="header" style={[styles.heading, compact && styles.compactHeading, { color: colors.onHero }]}>{compact ? t('Sự kiện:', 'Events:') : t('Sự kiện', 'Events')}</Text>
+      <Text accessibilityRole="header" style={[styles.heading, compact && styles.compactHeading, { color: colors.onCalendarHero }]}>{compact ? t('Sự kiện:', 'Events:') : t('Sự kiện', 'Events')}</Text>
       {events.length > 0 ? (
         <View style={[styles.chips, compact && styles.compactChips]}>
           {events.slice(0, limit).map((event) => (
             <EventChip key={event.id} title={event.title} calendar={event.calendar} singleLine={compact} />
           ))}
           {remaining > 0 && (
-            <Text accessibilityLabel={t(`${remaining} sự kiện nữa`, `${remaining} more events`)} style={[styles.text, { color: colors.onHero }]}>
+            <Text accessibilityLabel={t(`${remaining} sự kiện nữa`, `${remaining} more events`)} style={[styles.text, { color: colors.onCalendarHero }]}>
               +{remaining}{compact ? '' : t(' sự kiện', ' events')}
             </Text>
           )}
         </View>
-      ) : <Text numberOfLines={compact ? 1 : undefined} style={[styles.text, compact && styles.emptyCompact, { color: colors.onHero }]}>{t('Chưa có sự kiện.', 'No events.')}</Text>}
+      ) : <Text numberOfLines={compact ? 1 : undefined} style={[styles.text, compact && styles.emptyCompact, { color: colors.onCalendarHero }]}>{t('Chưa có sự kiện.', 'No events.')}</Text>}
       {addButton}
     </View>
   );

@@ -46,15 +46,15 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
       <View pointerEvents="none" aria-hidden style={[styles.heroOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />
       <View style={styles.heroSummary}>
         <View style={styles.heroDateColumn}>
-          <Text style={[styles.heroLabelText, { color: colors.onHero }]}>{isToday ? t('HÔM NAY', 'TODAY') : t('NGÀY ĐÃ CHỌN', 'SELECTED DATE')}</Text>
-          <Text accessibilityRole="header" style={[styles.heroDate, narrow && styles.narrowDate, { color: colors.onHero }]}>
+          <Text style={[styles.heroLabelText, { color: colors.onCalendarHero }]}>{isToday ? t('HÔM NAY', 'TODAY') : t('NGÀY ĐÃ CHỌN', 'SELECTED DATE')}</Text>
+          <Text accessibilityRole="header" style={[styles.heroDate, narrow && styles.narrowDate, { color: colors.onCalendarHero }]}>
             {pad(date.day)} <Text style={[styles.heroMonth, narrow && styles.narrowMonth]}>{t(`thg ${pad(date.month)}`, `/ ${pad(date.month)}`)}</Text>
           </Text>
-          <Text style={[styles.heroSubtitle, { color: colors.onHero }]}>{weekdayLabel(weekday(date), language)} · {date.year}</Text>
+          <Text style={[styles.heroSubtitle, { color: colors.onCalendarHero }]}>{weekdayLabel(weekday(date), language)} · {date.year}</Text>
         </View>
         <View style={styles.heroInfoColumn}>
-          <Text style={[styles.heroLunarText, { color: colors.onHero }]}>{t('Âm lịch', 'Lunar date')} {pad(lunar.day)}/{pad(lunar.month)}{lunar.leap ? t(' nhuận', ' leap') : ''}</Text>
-          <Text style={[styles.heroCanChi, { color: colors.onHero }]}>{t('Ngày', 'Day')} {canChi.day} · {t('Tháng', 'Month')} {canChi.month} · {t('Năm', 'Year')} {canChi.year}</Text>
+          <Text style={[styles.heroLunarText, { color: colors.onCalendarHero }]}>{t('Âm lịch', 'Lunar date')} {pad(lunar.day)}/{pad(lunar.month)}{lunar.leap ? t(' nhuận', ' leap') : ''}</Text>
+          <Text style={[styles.heroCanChi, { color: colors.onCalendarHero }]}>{t('Ngày', 'Day')} {canChi.day} · {t('Tháng', 'Month')} {canChi.month} · {t('Năm', 'Year')} {canChi.year}</Text>
           <DayQuality almanac={almanac} />
         </View>
         <DayDetailsButton onPress={onDetails} compact shortLabel={width < 500} />
@@ -74,8 +74,8 @@ function CalendarDay({ date, notes, outside, selected, today, onSelect }: {
   const events = eventsForDay(date, lunar, notes, language);
   const firstEvent = events[0];
   const remaining = events.length - 1;
-  const solarColor = selected ? colors.onSolid : today ? colors.accent : outside ? colors.faint : colors.text;
-  const lunarColor = selected ? colors.onSolid : outside ? colors.faint : lunar.day === 1 ? colors.accent : colors.muted;
+  const solarColor = selected ? colors.onCalendarSelection : today ? colors.accent : outside ? colors.faint : colors.text;
+  const lunarColor = selected ? colors.onCalendarSelection : outside ? colors.faint : lunar.day === 1 ? colors.accent : colors.muted;
   return (
     <View style={styles.daySlot}>
       <Pressable
@@ -97,7 +97,7 @@ function CalendarDay({ date, notes, outside, selected, today, onSelect }: {
         {firstEvent && (
           <View style={styles.dayEvents}>
             <EventChip title={firstEvent.shortTitle ?? firstEvent.title} calendar={firstEvent.calendar} compact />
-            {remaining > 0 && <Text style={[styles.moreEvents, { color: selected ? colors.onSolid : colors.muted }]}>+{remaining}</Text>}
+            {remaining > 0 && <Text style={[styles.moreEvents, { color: selected ? colors.onCalendarSelection : colors.muted }]}>+{remaining}</Text>}
           </View>
         )}
       </Pressable>

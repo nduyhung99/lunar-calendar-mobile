@@ -2,10 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts } from 'expo-font';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { CalendarSelectionProvider } from '../calendar/selection';
 import type { IconName } from '../ui/primitives';
 import { AppThemeProvider, useAppTheme } from '../ui/theme';
+import { useTabBarBottomInset } from '../ui/android-platform';
 import { radius } from '../ui/shape';
 
 function tabIcon(active: IconName, inactive: IconName) {
@@ -26,6 +27,7 @@ const settingsIcon = tabIcon('settings', 'settings-outline');
 
 function Navigation() {
   const { colors, loaded, t } = useAppTheme();
+  const bottomInset = useTabBarBottomInset();
   const [fontsLoaded, fontError] = useFonts(Ionicons.font);
 
   if (!loaded || (!fontsLoaded && !fontError)) {
@@ -35,7 +37,7 @@ function Navigation() {
   return (
     <CalendarSelectionProvider>
       <StatusBar style={colors.dark ? 'light' : 'dark'} />
-      <Tabs screenOptions={{
+      <Tabs safeAreaInsets={{ bottom: bottomInset }} screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
@@ -43,7 +45,10 @@ function Navigation() {
         tabBarLabelStyle: styles.tabLabel,
         tabBarItemStyle: styles.tabItem,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, paddingTop: 4 },
+        tabBarStyle: {
+          backgroundColor: colors.surface, borderTopColor: colors.border, paddingTop: 4,
+          ...(Platform.OS === 'android' ? { height: 54 + bottomInset, paddingBottom: bottomInset } : {}),
+        },
       }}>
         <Tabs.Screen name="index" options={{ title: t('Lịch', 'Calendar'), tabBarIcon: calendarIcon }} />
         <Tabs.Screen name="convert" options={{ title: t('Đổi ngày', 'Convert'), tabBarIcon: convertIcon }} />

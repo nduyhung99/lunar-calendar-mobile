@@ -86,12 +86,12 @@ export function DayView({ date, lunar, almanac, events, previous, next, onPickDa
         <View pointerEvents="none" aria-hidden style={styles.orbits}>
           <View style={[styles.orbit, styles.outerOrbit, { borderColor: colors.heroBorder }]} />
           <View style={[styles.orbit, styles.innerOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />
-          <Ionicons name="moon-outline" size={40} color={colors.onHero} style={styles.moon} />
+          <Ionicons name="moon-outline" size={40} color={colors.onCalendarHero} style={styles.moon} />
         </View>
         <View style={styles.heroContent}>
           <Pressable accessibilityRole="button" accessibilityLabel={t(`Mở chi tiết ngày ${date.day}`, `Open details for day ${date.day}`)} onPress={onDetails}>
-            <Text maxFontSizeMultiplier={1.5} style={[styles.dayNumber, { color: colors.onHero }]}>{date.day}</Text>
-            <Text style={[styles.weekday, { color: colors.onHero }]}>{weekdayLabel(weekday(date), language)}</Text>
+            <Text maxFontSizeMultiplier={1.5} style={[styles.dayNumber, { color: colors.onCalendarHero }]}>{date.day}</Text>
+            <Text style={[styles.weekday, { color: colors.onCalendarHero }]}>{weekdayLabel(weekday(date), language)}</Text>
           </Pressable>
           <DayOverview almanac={almanac} events={events} onDetails={onDetails} onAddEvent={onAddEvent} />
         </View>

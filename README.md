@@ -75,3 +75,11 @@ Tab **Thông tin** hiển thị phiên bản ứng dụng, số bản dựng n�
 Nếu muốn hiện **Mở bản cài** và **Sao chép liên kết** ngay trong app, khai báo URL HTTPS trong `EXPO_PUBLIC_ANDROID_INSTALL_URL` và `EXPO_PUBLIC_IOS_INSTALL_URL` trước khi build. Dùng URL tải APK hoặc trang EAS có quyền truy cập phù hợp cho Android và liên kết mời TestFlight hoặc trang EAS cho iOS. Với EAS cloud, cấu hình các biến công khai trong môi trường EAS mà profile sử dụng. Với bản chạy local, có thể sao chép `.env.example` thành `.env.local`. Các biến `EXPO_PUBLIC_*` được đóng gói với ứng dụng và chỉ dành cho liên kết có thể chia sẻ.
 
 [Xây dựng APK](https://docs.expo.dev/build-reference/apk/) · [Phân phối nội bộ qua EAS](https://docs.expo.dev/build/internal-distribution/) · [Mời người dùng thử qua TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/)
+
+### Tải APK từ ứng dụng Android
+
+Bật **Publish the signed APK for public in-app downloads** khi chạy workflow **Build Android installer**. Workflow sẽ đăng tệp APK lên [bản phát hành Android](https://github.com/nduyhung99/lunar-calendar-mobile/releases/tag/android-apk). Nút **Thông tin → Tải APK** dùng liên kết cố định của bản phát hành. Nếu bạn phân phối APK ở nơi khác, có thể đặt `EXPO_PUBLIC_ANDROID_INSTALL_URL` thành liên kết HTTPS trực tiếp đến tệp `.apk`.
+
+Trong bản Android native, nút này đưa tệp vào hàng đợi tải của Android và lưu vào thư mục **Tải xuống**. Người dùng có thể mở thông báo tải xong hoặc vào ứng dụng quản lý tệp để chia sẻ APK. Cài đặt vẫn được xác nhận riêng trên Android. Expo Go và web tải qua trình duyệt. Cần build lại ứng dụng Android để tích hợp trình tải tệp và phần đo thanh điều hướng của hệ thống.
+
+Trong **Cài đặt → Màu chữ trên lịch**, bạn có thể dùng màu tự động, trắng, đen hoặc chọn màu riêng. Cài đặt này áp dụng cho khung ngày và ô ngày đang chọn.
