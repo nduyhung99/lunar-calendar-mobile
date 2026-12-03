@@ -43,10 +43,13 @@ export function DatePickerButton({ date, onPress }: { date: SolarDate; onPress: 
       onPress={onPress}
       style={[styles.button, { backgroundColor: colors.field, borderColor: colors.border }]}
     >
-      <Ionicons name="calendar-outline" size={16} color={colors.accent} />
-      <Text accessibilityRole="header" style={[styles.buttonTitle, { color: colors.text }]}>{t(`Tháng ${date.month}`, `Month ${date.month}`)}</Text>
-      <Text style={[styles.buttonYear, { color: colors.muted }]}>· {date.year}</Text>
-      <Ionicons name="chevron-down" size={15} color={colors.accent} />
+      <View style={styles.buttonContent}>
+        <Ionicons name="calendar-outline" size={16} color={colors.accent} />
+        <Text accessibilityRole="header" style={[styles.buttonTitle, { color: colors.text }]}>
+          {t(`Tháng ${date.month}`, `Month ${date.month}`)} <Text style={[styles.buttonYear, { color: colors.muted }]}>· {date.year}</Text>
+        </Text>
+        <Ionicons name="chevron-down" size={15} color={colors.accent} />
+      </View>
     </Pressable>
   );
 }
@@ -183,8 +186,9 @@ export function DateFields({ values, fallback, lunar = false, leap = false, onCh
 }
 
 const styles = StyleSheet.create({
-  button: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: radius.control, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 5, padding: 6 },
-  buttonTitle: { fontSize: 14, fontWeight: '800' },
+  button: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', padding: 6 },
+  buttonContent: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  buttonTitle: { flexShrink: 1, textAlign: 'center', fontSize: 14, fontWeight: '800' },
   buttonYear: { fontSize: 13, fontWeight: '700' },
   fields: { flexDirection: 'row', gap: 8 },
   field: { flex: 1, gap: 5 },

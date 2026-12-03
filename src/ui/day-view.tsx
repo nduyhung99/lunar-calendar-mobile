@@ -139,7 +139,7 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
               <DayQuality almanac={almanac} centered />
             </View>
           </View>
-          <View style={styles.lunarColumn}>
+          <View style={[styles.lunarColumn, stackDates && styles.stackedLunarColumn]}>
             <View style={[styles.lunarDate, { backgroundColor: colors.heroPanel, borderColor: colors.heroBorder }]}>
               <Text style={[styles.dateLabel, heroInk]}>{t('Âm lịch', 'Lunar date')}</Text>
               <Text style={[styles.lunarNumber, heroInk]}>{lunar.day}/{lunar.month}{lunar.leap ? t(' nhuận', ' leap') : ''}</Text>
@@ -171,10 +171,11 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
 const styles = StyleSheet.create({
   navigation: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hero: { borderRadius: radius.panel, overflow: 'hidden', padding: 14, gap: 10 },
-  heroSummary: { width: '100%', maxWidth: 520, alignSelf: 'center', flexDirection: 'row', gap: 12, alignItems: 'center' },
+  heroSummary: { width: '100%', maxWidth: 510, alignSelf: 'flex-start', flexDirection: 'row', gap: 12, alignItems: 'center' },
   stackedSummary: { flexDirection: 'column', alignItems: 'stretch' },
   solarDate: { flex: 1, minWidth: 0, alignItems: 'center' },
-  lunarColumn: { flex: 1.12, minWidth: 0, alignItems: 'center' },
+  lunarColumn: { flex: 1.16, minWidth: 0, alignItems: 'flex-start' },
+  stackedLunarColumn: { alignItems: 'center' },
   lunarDate: { width: '100%', maxWidth: 192, paddingVertical: 9, paddingHorizontal: 11, gap: 3, borderRadius: radius.control, borderWidth: 1 },
   dateLabel: { fontSize: 12, fontWeight: '700' },
   solarLabel: { textAlign: 'center' },
