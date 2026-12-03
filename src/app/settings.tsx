@@ -106,6 +106,60 @@ export default function SettingsScreen() {
       </Surface>
       <Surface style={styles.card}>
         <View style={styles.customHeading}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Màu đã lưu', 'Saved colors')}</Text>
+          <Text style={[styles.helper, { color: colors.muted }]}>{savedColors.length}/{MAX_SAVED_COLORS}</Text>
+        </View>
+        <View accessibilityLabel={t('Màu đã lưu', 'Saved colors')} role="radiogroup" style={styles.savedGrid}>
+          {savedColors.map((entry, index) => {
+            const active = accent === 'saved' && savedColorName === entry.name;
+            const checkColor = contrastRatio(entry.hex, '#FFFFFF') >= contrastRatio(entry.hex, '#16223C') ? '#FFFFFF' : '#16223C';
+            return (
+              <View key={entry.name} style={[styles.savedSlot, index % 2 === 0 ? styles.leftSlot : styles.rightSlot]}>
+                <View style={[styles.savedCell, {
+                  borderColor: active ? colors.accent : colors.border,
+                  backgroundColor: active ? colors.soft : colors.surface,
+                }]}>
+                  <Pressable accessibilityRole="radio" accessibilityLabel={t(`Dùng màu ${entry.name}`, `Use color ${entry.name}`)}
+                    aria-checked={active} onPress={() => update({ accent: 'saved', savedColorName: entry.name })}
+                    style={styles.savedChoice}>
+                    <View style={[styles.swatch, { backgroundColor: entry.hex, borderWidth: 1, borderColor: colors.border }]}>
+                      {active && <Ionicons name="checkmark" color={checkColor} size={15} />}
+                    </View>
+                    <View style={styles.savedText}>
+                      <Text numberOfLines={2} style={[styles.swatchLabel, { color: colors.text }]}>{entry.name}</Text>
+                      <Text style={[styles.helper, { color: colors.muted }]}>{entry.hex}</Text>
+                    </View>
+                  </Pressable>
+                  <IconButton icon="trash-outline" label={t(`Xóa màu ${entry.name}`, `Delete color ${entry.name}`)}
+                    onPress={() => update((previous) => ({
+                      savedColors: previous.savedColors.filter((color) => color.name !== entry.name),
+                      ...(previous.accent === 'saved' && previous.savedColorName === entry.name
+                        ? { accent: DEFAULT_ACCENT, savedColorName: null } : {}),
+                    }))} />
+                </View>
+              </View>
+            );
+          })}
+        </View>
+        {atLimit ? (
+          <Text style={[styles.helper, { color: colors.muted }]}>
+            {t('Đã lưu đủ 4 màu. Xóa một màu để lưu thêm.', 'You have 4 saved colors. Delete one to save another.')}
+          </Text>
+        ) : (
+          <View style={styles.customRow}>
+            <TextInput accessibilityLabel={t('Tên màu', 'Color name')} placeholder={t('Tên màu', 'Color name')}
+              placeholderTextColor={colors.faint} value={name} onChangeText={setName} maxLength={COLOR_NAME_LIMIT}
+              keyboardAppearance={colors.dark ? 'dark' : 'light'}
+              style={[styles.hexInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.field }]} />
+            <ActionButton label={t('Lưu màu', 'Save color')} onPress={saveColor} disabled={!candidate || !name.trim() || duplicateName} />
+          </View>
+        )}
+        {!atLimit && duplicateName && <Text accessibilityRole="alert" style={[styles.helper, { color: colors.error }]}>
+          {t('Tên màu đã được sử dụng.', 'This color name is already in use.')}
+        </Text>}
+      </Surface>
+      <Surface style={styles.card}>
+        <View style={styles.customHeading}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Màu tự chọn', 'Custom color')}</Text>
           {accent === 'custom' && <Text style={[styles.active, { color: colors.accent }]}>{t('Đang dùng', 'Active')} {customHex}</Text>}
         </View>
@@ -140,58 +194,6 @@ export default function SettingsScreen() {
           </View>
         )}
       </Surface>
-      <Surface style={styles.card}>
-        <View style={styles.customHeading}>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Màu đã lưu', 'Saved colors')}</Text>
-          <Text style={[styles.helper, { color: colors.muted }]}>{savedColors.length}/{MAX_SAVED_COLORS}</Text>
-        </View>
-        <View accessibilityLabel={t('Màu đã lưu', 'Saved colors')} role="radiogroup" style={styles.options}>
-          {savedColors.map((entry) => {
-            const active = accent === 'saved' && savedColorName === entry.name;
-            const checkColor = contrastRatio(entry.hex, '#FFFFFF') >= contrastRatio(entry.hex, '#16223C') ? '#FFFFFF' : '#16223C';
-            return (
-              <View key={entry.name} style={[styles.savedRow, {
-                borderColor: active ? colors.accent : colors.border,
-                backgroundColor: active ? colors.soft : colors.surface,
-              }]}>
-                <Pressable accessibilityRole="radio" accessibilityLabel={t(`Dùng màu ${entry.name}`, `Use color ${entry.name}`)}
-                  aria-checked={active} onPress={() => update({ accent: 'saved', savedColorName: entry.name })}
-                  style={styles.savedChoice}>
-                  <View style={[styles.swatch, { backgroundColor: entry.hex, borderWidth: 1, borderColor: colors.border }]}>
-                    {active && <Ionicons name="checkmark" color={checkColor} size={15} />}
-                  </View>
-                  <View style={styles.savedText}>
-                    <Text style={[styles.swatchLabel, { color: colors.text }]}>{entry.name}</Text>
-                    <Text style={[styles.helper, { color: colors.muted }]}>{entry.hex}</Text>
-                  </View>
-                </Pressable>
-                <IconButton icon="trash-outline" label={t(`Xóa màu ${entry.name}`, `Delete color ${entry.name}`)}
-                  onPress={() => update((previous) => ({
-                    savedColors: previous.savedColors.filter((color) => color.name !== entry.name),
-                    ...(previous.accent === 'saved' && previous.savedColorName === entry.name
-                      ? { accent: DEFAULT_ACCENT, savedColorName: null } : {}),
-                  }))} />
-              </View>
-            );
-          })}
-        </View>
-        {atLimit ? (
-          <Text style={[styles.helper, { color: colors.muted }]}>
-            {t('Đã lưu đủ 4 màu. Xóa một màu để lưu thêm.', 'You have 4 saved colors. Delete one to save another.')}
-          </Text>
-        ) : (
-          <View style={styles.customRow}>
-            <TextInput accessibilityLabel={t('Tên màu', 'Color name')} placeholder={t('Tên màu', 'Color name')}
-              placeholderTextColor={colors.faint} value={name} onChangeText={setName} maxLength={COLOR_NAME_LIMIT}
-              keyboardAppearance={colors.dark ? 'dark' : 'light'}
-              style={[styles.hexInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.field }]} />
-            <ActionButton label={t('Lưu màu', 'Save color')} onPress={saveColor} disabled={!candidate || !name.trim() || duplicateName} />
-          </View>
-        )}
-        {!atLimit && duplicateName && <Text accessibilityRole="alert" style={[styles.helper, { color: colors.error }]}>
-          {t('Tên màu đã được sử dụng.', 'This color name is already in use.')}
-        </Text>}
-      </Surface>
       {storageError && <Text accessibilityRole="alert" style={[styles.warning, { color: colors.error }]}>{t('Không thể truy cập cài đặt đã lưu trên thiết bị.', 'Could not access settings stored on this device.')}</Text>}
     </Screen>
   );
@@ -214,9 +216,13 @@ const styles = StyleSheet.create({
   hexInput: { flex: 1, minWidth: 92, minHeight: 44, borderRadius: radius.control, borderWidth: 1, paddingHorizontal: 9, paddingVertical: 6, fontSize: 16 },
   helper: { fontSize: 12 },
   preview: { alignSelf: 'flex-start', borderRadius: radius.control, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7 },
-  savedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 8, paddingVertical: 3 },
-  savedChoice: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 8 },
-  savedText: { flex: 1 },
+  savedGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
+  savedSlot: { width: '50%' },
+  leftSlot: { paddingRight: 4 },
+  rightSlot: { paddingLeft: 4 },
+  savedCell: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 5, paddingVertical: 3 },
+  savedChoice: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 5 },
+  savedText: { flex: 1, minWidth: 0 },
   previewText: { fontSize: 12, fontWeight: '700' },
   warning: { fontSize: 13, fontWeight: '600' },
 });
