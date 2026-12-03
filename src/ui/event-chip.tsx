@@ -7,9 +7,12 @@ export function EventChip({ title, calendar, compact = false, singleLine = false
 }) {
   const { colors } = useAppTheme();
   const palette = colors.events[calendar];
+  const characters = singleLine ? Array.from(title) : [];
+  const label = characters.length > 20 ? characters.slice(0, 19).join('').trimEnd() + '…' : title;
 
   return (
     <Text
+      accessibilityLabel={label !== title ? title : undefined}
       numberOfLines={compact || singleLine ? 1 : undefined}
       maxFontSizeMultiplier={compact ? 1.2 : undefined}
       style={[
@@ -19,7 +22,7 @@ export function EventChip({ title, calendar, compact = false, singleLine = false
         { backgroundColor: palette.background, borderColor: palette.border, color: palette.text },
       ]}
     >
-      {title}
+      {label}
     </Text>
   );
 }

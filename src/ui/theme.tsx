@@ -8,10 +8,10 @@ export const accents = {
   teal: { label: 'Xanh ngọc', main: '#087965', dark: '#52DCBF', first: '#085A52', last: '#08786D', soft: '#DFF6F0', darkSoft: '#163D39' },
   violet: { label: 'Tím', main: '#6B43D8', dark: '#B69CFF', first: '#4E2AB8', last: '#764BD8', soft: '#F0EAFE', darkSoft: '#362A56' },
   rose: { label: 'Hồng', main: '#BD3669', dark: '#FFA5C5', first: '#931C51', last: '#BD3269', soft: '#FCE9F0', darkSoft: '#4C273D' },
-  indigo: { label: 'Xanh chàm', main: '#4842C8', dark: '#B4AEFF', first: '#322C9B', last: '#4D46CC', soft: '#ECEAFF', darkSoft: '#312B55' },
+  indigo: { label: 'Xanh da trời', sample: '#38BDF8', main: '#056DA5', dark: '#7DDCFF', first: '#075682', last: '#096DA5', soft: '#E2F5FF', darkSoft: '#163B54' },
   forest: { label: 'Xanh rừng', main: '#287043', dark: '#8FDEA0', first: '#175132', last: '#287043', soft: '#E5F4E8', darkSoft: '#203D31' },
   coral: { label: 'Cam san hô', main: '#A94430', dark: '#FFB2A0', first: '#8B3123', last: '#AD4732', soft: '#FCECE6', darkSoft: '#4E2F2B' },
-  gold: { label: 'Vàng hổ phách', main: '#885509', dark: '#F6CA7D', first: '#714105', last: '#89560D', soft: '#FAEED8', darkSoft: '#493823' },
+  gold: { label: 'Xanh chanh', sample: '#A3E635', main: '#526A09', dark: '#C3F378', first: '#40590A', last: '#576F0A', soft: '#F0F8D9', darkSoft: '#32451D' },
 } as const;
 
 export type Accent = keyof typeof accents;

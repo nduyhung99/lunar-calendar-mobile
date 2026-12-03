@@ -2,7 +2,7 @@
 
 import { equal, ok } from 'node:assert/strict';
 import { test } from 'node:test';
-import { contrastRatio, customPalette, normalizeHex } from '../src/ui/theme-colors.ts';
+import { contrastRatio, customPalette, hexToHsv, hsvToHex, normalizeHex } from '../src/ui/theme-colors.ts';
 
 test('custom color input accepts standard HEX lengths and rejects other formats', () => {
   equal(normalizeHex('  #1aF '), '#11AAFF');
@@ -21,4 +21,11 @@ test('custom palettes keep text readable for light, dark and saturated colors', 
     ok(contrastRatio('#FFFFFF', palette.last) >= 4.5, hex);
     ok(contrastRatio('#FFFFFF', palette.solid) >= 4.5, hex);
   }
+});
+
+test('visual picker color coordinates round-trip with the HEX input', () => {
+  for (const hex of ['#000000', '#FFFFFF', '#757575', '#FF0000', '#11AAFF', '#5B10A9', '#A3E635']) {
+    equal(hsvToHex(hexToHsv(hex)), hex);
+  }
+  equal(hsvToHex({ hue: 360, saturation: 1, value: 1 }), '#FF0000');
 });

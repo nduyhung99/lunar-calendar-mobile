@@ -54,3 +54,26 @@ export function customPalette(hex: string) {
     darkSoft,
   };
 }
+
+export type Hsv = { hue: number; saturation: number; value: number };
+
+export function hexToHsv(hex: string): Hsv {
+  const [red, green, blue] = rgb(hex).map((channel) => channel / 255);
+  const value = Math.max(red, green, blue);
+  const delta = value - Math.min(red, green, blue);
+  if (delta === 0) return { hue: 0, saturation: 0, value };
+  const sector = value === red ? (green - blue) / delta :
+    value === green ? (blue - red) / delta + 2 : (red - green) / delta + 4;
+  return { hue: (sector * 60 + 360) % 360, saturation: delta / value, value };
+}
+
+export function hsvToHex({ hue, saturation, value }: Hsv) {
+  const sector = hue / 60;
+  const chroma = value * saturation;
+  const mixed = chroma * (1 - Math.abs(sector % 2 - 1));
+  const fromBlack = value - chroma;
+  const wheel = [[chroma, mixed, 0], [mixed, chroma, 0], [0, chroma, mixed],
+    [0, mixed, chroma], [mixed, 0, chroma], [chroma, 0, mixed]];
+  return '#' + wheel[Math.floor(sector) % 6].map((channel) =>
+    Math.round((channel + fromBlack) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+}

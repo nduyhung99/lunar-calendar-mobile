@@ -1,23 +1,27 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { getSolarTermDetails, type DayAlmanac } from '../calendar/day-almanac';
+import { getSolarTermDetails, MAX_DAY_STARS, type DayAlmanac } from '../calendar/day-almanac';
 import { formatDate, type LunarDate, type SolarDate } from '../calendar/lunar';
 import { useAppTheme } from './theme';
 
 export function DayRating({ rating }: { rating: DayAlmanac['rating'] }) {
   const { colors } = useAppTheme();
-  const hue = rating.stars >= 2 ? colors.events.solar : colors.events.lunar;
+  const hue = rating.stars >= 3 ? colors.events.solar : colors.events.lunar;
+  const score = String(rating.stars).replace('.', ',');
   return (
     <View
       accessible
-      accessibilityLabel={`${rating.label}, ${rating.stars} trên 3 sao`}
+      accessibilityLabel={`${rating.label}, ${score} trên ${MAX_DAY_STARS} sao`}
       style={[styles.rating, { backgroundColor: hue.background, borderColor: hue.border }]}
     >
       <View style={styles.stars} aria-hidden>
-        {[1, 2, 3].map((level) => <Ionicons key={level} name={level <= rating.stars ? 'star' : 'star-outline'} size={14} color={hue.text} />)}
+        {Array.from({ length: MAX_DAY_STARS }, (_, index) => {
+          const fill = rating.stars - index;
+          return <Ionicons key={index} name={fill >= 1 ? 'star' : fill === 0.5 ? 'star-half' : 'star-outline'} size={12} color={hue.text} />;
+        })}
       </View>
-      <Text style={[styles.ratingText, { color: hue.text }]}>{rating.label}</Text>
+      <Text style={[styles.ratingText, { color: hue.text }]}>{score}/{MAX_DAY_STARS} · {rating.label}</Text>
     </View>
   );
 }
@@ -110,7 +114,7 @@ export function AlmanacRatingDetails({ almanac }: { almanac: DayAlmanac }) {
       <Text style={[styles.body, { color: colors.text }]}>{guardian.auspicious ? 'Hoàng đạo' : 'Hắc đạo'} · {guardian.name}</Text>
       <Text style={[styles.body, { color: colors.text }]}>Trực {truc.name} · {trucStatus}</Text>
       <Text style={[styles.body, { color: colors.text }]}>Nhị thập bát tú · Sao {mansion.name} · {mansion.auspicious ? 'Cát tú' : 'Hung tú'}</Text>
-      <Text style={[styles.body, { color: colors.muted }]}>Mỗi yếu tố thuận được tính một sao. Điểm và gợi ý dùng để tham khảo phong tục.</Text>
+      <Text style={[styles.body, { color: colors.muted }]}>Hoàng đạo được 2 điểm, Trực cát và cát tú mỗi yếu tố được 1,5 điểm. Trực Nguy được 1 điểm do các lịch có cách xếp khác nhau. Điểm dùng để tham khảo phong tục.</Text>
     </AlmanacSection>
   );
 }

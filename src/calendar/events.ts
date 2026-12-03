@@ -1,6 +1,5 @@
 import type { LunarDate, SolarDate } from './lunar';
 
-export const EVENT_PREVIEW_LIMIT = 2;
 export const EVENT_TITLE_LIMIT = 80;
 export const calendarLabels = { solar: 'Dương lịch', lunar: 'Âm lịch' } as const;
 export type CalendarType = keyof typeof calendarLabels;

@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ColorPicker } from '../ui/color-picker';
 import { ActionButton, BrandHeader, Screen, Surface, type IconName } from '../ui/primitives';
 import { accents, useAppTheme, type Accent, type Appearance } from '../ui/theme';
 import { customPalette, normalizeHex } from '../ui/theme-colors';
@@ -57,6 +58,7 @@ export default function SettingsScreen() {
           {(Object.keys(accents) as Accent[]).map((key) => {
             const active = key === accent;
             const option = accents[key];
+            const sample = 'sample' in option ? option.sample : null;
             return (
               <Pressable
                 key={key}
@@ -66,8 +68,8 @@ export default function SettingsScreen() {
                 onPress={() => update({ accent: key })}
                 style={[styles.swatchButton, { borderColor: active ? colors.accent : colors.border, backgroundColor: active ? colors.soft : colors.field }]}
               >
-                <View style={[styles.swatch, { backgroundColor: option.main }]}>
-                  {active && <Ionicons name="checkmark" color="#FFFFFF" size={15} />}
+                <View style={[styles.swatch, { backgroundColor: sample ?? option.main }]}>
+                  {active && <Ionicons name="checkmark" color={sample ? '#16223C' : '#FFFFFF'} size={15} />}
                 </View>
                 <Text style={[styles.swatchLabel, { color: colors.text }]}>{option.label}</Text>
               </Pressable>
@@ -80,6 +82,7 @@ export default function SettingsScreen() {
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Màu tự chọn</Text>
           {accent === 'custom' && <Text style={[styles.active, { color: colors.accent }]}>Đang dùng {customHex}</Text>}
         </View>
+        <ColorPicker value={candidate ?? customHex ?? accents.blue.main} onChange={setHex} />
         <View style={styles.customRow}>
           <View accessibilityLabel={candidate ? `Xem trước màu ${candidate}` : undefined}
             style={[styles.colorSample, { backgroundColor: candidate ?? colors.field, borderColor: colors.border }]} />
@@ -101,7 +104,7 @@ export default function SettingsScreen() {
         {invalid ? (
           <Text accessibilityRole="alert" style={[styles.helper, { color: colors.error }]}>Nhập mã HEX 3 hoặc 6 ký tự, ví dụ #5268D8.</Text>
         ) : (
-          <Text style={[styles.helper, { color: colors.muted }]}>Nhập mã HEX, ví dụ #5268D8. App điều chỉnh sắc độ để chữ dễ đọc.</Text>
+          <Text style={[styles.helper, { color: colors.muted }]}>Kéo để chọn màu hoặc nhập mã HEX. App điều chỉnh sắc độ để chữ dễ đọc.</Text>
         )}
         {preview && (
           <View accessibilityLabel="Xem trước màu trên giao diện" style={[styles.preview, { backgroundColor: preview.solid }]}>

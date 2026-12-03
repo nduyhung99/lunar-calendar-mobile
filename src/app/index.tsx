@@ -1,14 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { getDayAlmanac, type DayAlmanac } from '../calendar/day-almanac';
 import {
   MAX_YEAR, MIN_YEAR, WEEKDAYS, addDays, daysInMonth, formatDate, isSupportedSolar,
   sameDate, solarToLunar, todayInVietnam, weekday, type LunarDate, type SolarDate,
 } from '../calendar/lunar';
 import { useDayNotes } from '../calendar/day-notes';
-import { calendarLabels, EVENT_PREVIEW_LIMIT, eventsForDay, type CalendarEvent, type DayNote } from '../calendar/events';
+import { calendarLabels, eventsForDay, type CalendarEvent, type DayNote } from '../calendar/events';
 import { useCalendarSelection } from '../calendar/selection';
 import { DatePicker, DatePickerButton } from '../ui/date-picker';
 import { DayEvents } from '../ui/day-events';
@@ -35,6 +35,8 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
 }) {
   const { colors } = useAppTheme();
   const { canChi } = almanac;
+  const { width } = useWindowDimensions();
+  const narrow = width < 375;
 
   return (
     <LinearGradient colors={colors.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
@@ -42,17 +44,17 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
       <View style={styles.heroSummary}>
         <View style={styles.heroDateColumn}>
           <Text style={styles.heroLabelText}>{isToday ? 'HÔM NAY' : 'NGÀY ĐÃ CHỌN'}</Text>
-          <Text accessibilityRole="header" style={styles.heroDate}>
-            {pad(date.day)} <Text style={styles.heroMonth}>thg {pad(date.month)}</Text>
+          <Text accessibilityRole="header" style={[styles.heroDate, narrow && styles.narrowDate]}>
+            {pad(date.day)} <Text style={[styles.heroMonth, narrow && styles.narrowMonth]}>thg {pad(date.month)}</Text>
           </Text>
           <Text style={styles.heroSubtitle}>{WEEKDAYS[weekday(date)]} · {date.year}</Text>
-          <DayDetailsButton onPress={onDetails} compact />
         </View>
         <View style={styles.heroInfoColumn}>
           <Text style={styles.heroLunarText}>Âm lịch {pad(lunar.day)}/{pad(lunar.month)}{lunar.leap ? ' nhuận' : ''}</Text>
           <Text style={styles.heroCanChi}>Ngày {canChi.day} · Tháng {canChi.month} · Năm {canChi.year}</Text>
           <DayQuality almanac={almanac} />
         </View>
+        <DayDetailsButton onPress={onDetails} compact shortLabel={width < 500} />
       </View>
       <DayOverviewEvents events={events} onAddEvent={onAddEvent} compact />
     </LinearGradient>
@@ -67,7 +69,8 @@ function CalendarDay({ date, notes, outside, selected, today, onSelect }: {
   if (!lunar) return <View style={styles.daySlot} />;
 
   const events = eventsForDay(date, lunar, notes);
-  const remaining = events.length - EVENT_PREVIEW_LIMIT;
+  const firstEvent = events[0];
+  const remaining = events.length - 1;
   const solarColor = selected ? '#FFFFFF' : today ? colors.accent : outside ? colors.faint : colors.text;
   const lunarColor = selected ? '#FFFFFF' : outside ? colors.faint : lunar.day === 1 ? colors.accent : colors.muted;
   return (
@@ -88,11 +91,11 @@ function CalendarDay({ date, notes, outside, selected, today, onSelect }: {
         <Text maxFontSizeMultiplier={1.4} style={[styles.dayLunar, { color: lunarColor }]}>
           {lunar.day === 1 ? `1/${lunar.month}${lunar.leap ? '*' : ''}` : lunar.day}
         </Text>
-        {events.length > 0 && (
+        {firstEvent && (
           <View style={styles.dayEvents}>
-            {events.slice(0, EVENT_PREVIEW_LIMIT).map((event) => (
-              <EventChip key={event.id} title={event.shortTitle ?? event.title} calendar={event.calendar} compact />
-            ))}
+            <View style={styles.dayEventName}>
+              <EventChip title={firstEvent.shortTitle ?? firstEvent.title} calendar={firstEvent.calendar} compact />
+            </View>
             {remaining > 0 && <Text style={[styles.moreEvents, { color: selected ? '#FFFFFF' : colors.muted }]}>+{remaining}</Text>}
           </View>
         )}
@@ -243,12 +246,14 @@ const styles = StyleSheet.create({
   compactModeBar: { padding: 2 },
   compactModeButton: { minHeight: 40 },
   hero: { borderRadius: 18, paddingVertical: 9, paddingHorizontal: 11, gap: 6, overflow: 'hidden' },
-  heroSummary: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 4 },
-  heroDateColumn: { flexBasis: '38%', flexGrow: 1, minWidth: 96, alignItems: 'flex-start', justifyContent: 'center' },
-  heroInfoColumn: { flexBasis: '52%', flexGrow: 1, minWidth: 121, gap: 3, justifyContent: 'center' },
+  heroSummary: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  heroDateColumn: { flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center' },
+  heroInfoColumn: { flex: 1, minWidth: 0, gap: 3, justifyContent: 'center' },
   heroLabelText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800', letterSpacing: 0.9 },
-  heroDate: { color: '#FFFFFF', fontSize: 30, fontWeight: '800', letterSpacing: -1, lineHeight: 35 },
-  heroMonth: { fontSize: 17, letterSpacing: 0 },
+  heroDate: { color: '#FFFFFF', fontSize: 40, fontWeight: '800', letterSpacing: -1.3, lineHeight: 45 },
+  heroMonth: { fontSize: 20, letterSpacing: 0 },
+  narrowDate: { fontSize: 33, lineHeight: 39 },
+  narrowMonth: { fontSize: 15 },
   heroSubtitle: { color: '#FFFFFF', fontSize: 12, fontWeight: '500' },
   heroLunarText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   heroCanChi: { color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
@@ -262,7 +267,8 @@ const styles = StyleSheet.create({
   day: { flex: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 5, paddingBottom: 3, minHeight: 44 },
   daySolar: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dayLunar: { fontSize: 10, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  dayEvents: { marginTop: 2, alignSelf: 'stretch', paddingHorizontal: 1, gap: 2 },
+  dayEvents: { marginTop: 2, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 1, gap: 2 },
+  dayEventName: { flex: 1, minWidth: 0 },
   moreEvents: { fontSize: 9, fontWeight: '700', textAlign: 'center' },
   pressed: { opacity: 0.65 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5, borderTopWidth: 1, paddingTop: 5, paddingHorizontal: 5 },

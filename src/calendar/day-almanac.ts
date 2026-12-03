@@ -67,7 +67,7 @@ const observances = [
   { name: 'Bế', meaning: 'Tên gọi gợi việc khép lại hoặc che chắn, như lấp hố hoặc xây tường.', auspicious: false, favor: 'Xây tường, lấp hố', avoid: 'Khai trương, cưới hỏi, đi xa' },
 ] as const;
 
-const ratingLabels = ['Không thuận', 'Kém thuận', 'Khá thuận', 'Thuận lợi'] as const;
+export const MAX_DAY_STARS = 5;
 const hourText = (hour: number) => String(hour).padStart(2, '0') + ':00';
 const wrap = (value: number, modulus: number) => ((value % modulus) + modulus) % modulus;
 
@@ -113,7 +113,9 @@ export function getDayAlmanac(date: SolarDate, lunar: LunarDate) {
   const truc = observances[wrap(dayBranch - (monthOfTerm + 2), 12)];
   const mansionName = mansions[wrap(julian - mansionAnchor, mansions.length)];
   const auspiciousMansion = auspiciousMansions.has(mansionName);
-  const stars = Number(auspiciousDay) + Number(truc.auspicious === true) + Number(auspiciousMansion);
+  const trucStars = truc.auspicious === null ? 1 : truc.auspicious ? 1.5 : 0;
+  const stars = Number(auspiciousDay) * 2 + trucStars + Number(auspiciousMansion) * 1.5;
+  const label = stars >= 4.5 ? 'Thuận lợi' : stars >= 3 ? 'Khá thuận' : stars > 0 ? 'Kém thuận' : 'Không thuận';
 
   const taboos = [];
   if ([3, 7, 13, 18, 22, 27].includes(lunar.day)) taboos.push('Tam Nương');
@@ -132,7 +134,7 @@ export function getDayAlmanac(date: SolarDate, lunar: LunarDate) {
     mansion: { name: mansionName, auspicious: auspiciousMansion },
     taboos,
     monthlyVirtue: dayStem === [7, 5, 3, 1][(lunar.month - 1) % 4],
-    rating: { stars, label: ratingLabels[stars] },
+    rating: { stars, label },
   };
 }
 

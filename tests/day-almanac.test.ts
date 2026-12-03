@@ -35,7 +35,7 @@ test('July 12, 2023 matches Bích, Trực Kiến, Câu Trần and Nguyệt Đứ
   equal(day.truc.name, 'Kiến');
   equal(day.guardian.name, 'Câu Trần');
   equal(day.monthlyVirtue, true);
-  deepStrictEqual(day.rating, { label: 'Kém thuận', stars: 1 });
+  deepStrictEqual(day.rating, { label: 'Kém thuận', stars: 1.5 });
   deepStrictEqual(day.auspiciousHours.map(({ name }) => name), ['Dần', 'Mão', 'Tỵ', 'Thân', 'Tuất', 'Hợi']);
 });
 
@@ -66,4 +66,11 @@ test('the solar-term interval spans calendar years and advances on the next civi
   equal(minorCold.longitude, 285);
   deepStrictEqual(minorCold.startsOn, winter.nextStartsOn);
   deepStrictEqual(minorCold.nextStartsOn, { day: 20, month: 1, year: 2025 });
+});
+
+test('the five-star scale produces half-star ratings and has a maximum of five', () => {
+  const january = { month: 1, year: 2025 };
+  deepStrictEqual(almanacFor({ day: 3, ...january }).rating, { stars: 3.5, label: 'Khá thuận' });
+  deepStrictEqual(almanacFor({ day: 6, ...january }).rating, { stars: 5, label: 'Thuận lợi' });
+  deepStrictEqual(almanacFor({ day: 15, ...january }).rating, { stars: 4.5, label: 'Thuận lợi' });
 });
