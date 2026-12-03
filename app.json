@@ -25,6 +25,17 @@
     "plugins": [
       "expo-router"
     ],
-    "scheme": "lunar-calendar"
+    "scheme": "lunar-calendar",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "eda353d2-0fd3-4fd5-ad5b-94a4f1e7716b"
+      }
+    },
+    "owner": "nduyhung99"
   }
 }
