@@ -53,6 +53,18 @@ test('widget shows a lunar year and rating, changing at midnight in Vietnam', ()
   equal(widgetDate({ day: 6, month: 12, year: 2026 }, 'vi').rating, 'Xấu · ★ 0/5');
 });
 
+test('a widget uses its saved photo only when the photo background is selected', () => {
+  const photo = 'file:///calendar-backgrounds/widget-example.jpg';
+  const settings = restoreWidgetPreferences({ background: 'photo', transparency: 25 });
+  const chosen = widgetAppearance(settings, gradient, 'vi', photo);
+  equal(chosen.photoUri, photo);
+  equal(chosen.decorated, false);
+  equal(chosen.transparency, 25);
+  equal(widgetAppearance(settings, gradient, 'vi').decorated, true);
+  equal(widgetAppearance({ ...settings, background: 'black' }, gradient, 'vi', photo).photoUri, undefined);
+  equal(widgetTimeline(chosen)[1].props.photoUri, photo);
+});
+
 test('Android widget data matches lunar dates and ratings for the full supported calendar', () => {
   const table = readFileSync(new URL('../modules/lunar-android/android/src/main/res/raw/lunar_widget_days.bin', import.meta.url));
   const first = Date.UTC(MIN_YEAR, 0, 1) / 86_400_000;

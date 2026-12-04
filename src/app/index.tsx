@@ -1,5 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { BackdropPhoto } from '../backdrop/photo-layer';
+import { useBackdrops } from '../backdrop/provider';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { getDayAlmanac, type DayAlmanac } from '../calendar/day-almanac';
@@ -37,13 +39,15 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
   onAddEvent: () => void;
 }) {
   const { colors, t, language } = useAppTheme();
+  const { photos: { month: photo } } = useBackdrops();
   const { canChi } = almanac;
   const { width } = useWindowDimensions();
   const narrow = width < 375;
 
   return (
     <LinearGradient colors={colors.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-      <View pointerEvents="none" aria-hidden style={[styles.heroOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />
+      {photo ? <BackdropPhoto uri={photo} ink={colors.onCalendarHero} /> :
+        <View pointerEvents="none" aria-hidden style={[styles.heroOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />}
       <View style={styles.heroSummary}>
         <View style={styles.heroDateColumn}>
           <Text style={[styles.heroLabelText, { color: colors.onCalendarHero }]}>{isToday ? t('HÔM NAY', 'TODAY') : t('NGÀY ĐÃ CHỌN', 'SELECTED DATE')}</Text>

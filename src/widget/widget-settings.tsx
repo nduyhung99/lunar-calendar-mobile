@@ -2,6 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackdropPhoto } from '../backdrop/photo-layer';
+import { useBackdrops } from '../backdrop/provider';
+import { PhotoBackgroundControls } from '../backdrop/settings';
 import { useCalendarSelection } from '../calendar/selection';
 import { ColorPicker } from '../ui/color-picker';
 import { ActionButton, Surface } from '../ui/primitives';
@@ -16,6 +19,7 @@ const backgrounds: Record<WidgetBackground, readonly [string, string]> = {
   theme: ['Theo màu ứng dụng', 'App theme'],
   black: ['Đen', 'Black'],
   white: ['Trắng', 'White'],
+  photo: ['Ảnh trên máy', 'Device photo'],
 };
 
 const adjustments = [
@@ -27,6 +31,7 @@ const adjustments = [
 export function WidgetSettings() {
   const { colors, t, widget, update, language } = useAppTheme();
   const { today } = useCalendarSelection();
+  const { photos } = useBackdrops();
   const [size, setSize] = useState<'4×2' | '2×2'>('4×2');
   const [editingColor, setEditingColor] = useState(false);
   const [hex, setHex] = useState('');
@@ -36,7 +41,7 @@ export function WidgetSettings() {
     ...widget,
     ...(editingColor && candidate ? { themeHex: candidate } : {}),
     ...(draft ? { [draft.key]: draft.value } : {}),
-  }, colors.gradient, language);
+  }, colors.gradient, language, photos.widget);
   const date = widgetDate(today, language);
   const ink = { color: preview.textColor };
   const compact = size === '2×2';
@@ -83,6 +88,7 @@ export function WidgetSettings() {
             style={[StyleSheet.absoluteFill, styles.previewBackground, {
               opacity: 1 - preview.transparency / 100, transform: [{ scale: preview.frameSize / 100 }],
             }]}>
+            {preview.photoUri && <BackdropPhoto uri={preview.photoUri} ink={preview.textColor} />}
             {preview.decorated && (
               <>
                 <View style={[styles.orbit, styles.outerOrbit, { borderColor: orbitFill }]} />
@@ -146,6 +152,7 @@ export function WidgetSettings() {
           })}
         </View>
       </View>
+      {widget.background === 'photo' && <PhotoBackgroundControls scope="widget" />}
       {widget.background === 'theme' && (
         <>
           <View style={styles.buttons}>

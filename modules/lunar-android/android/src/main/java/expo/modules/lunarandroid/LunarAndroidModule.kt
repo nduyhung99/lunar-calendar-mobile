@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Environment
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -29,12 +30,9 @@ class LunarAndroidModule : Module() {
       Unit
     }
 
-    AsyncFunction("updateHomeWidget") {
-      text: String, first: String, last: String, decorated: Boolean, language: String,
-      transparency: Int, fontSize: Int, frameSize: Int ->
+    AsyncFunction("updateHomeWidget") { appearance: String ->
       LunarHomeWidget.updateAppearance(
-        checkNotNull(appContext.reactContext), text, first, last, decorated, language,
-        transparency, fontSize, frameSize,
+        checkNotNull(appContext.reactContext), appContext.persistentFilesDirectory, JSONObject(appearance),
       )
     }
 

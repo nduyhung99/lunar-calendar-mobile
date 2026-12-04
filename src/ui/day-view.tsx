@@ -1,5 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { BackdropPhoto } from '../backdrop/photo-layer';
+import { useBackdrops } from '../backdrop/provider';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { DayAlmanac } from '../calendar/day-almanac';
@@ -43,6 +45,7 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
   onPickDate: () => void;
 }) {
   const { colors, t, language } = useAppTheme();
+  const { photos: { day: photo } } = useBackdrops();
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 400;
   const stackDates = width < 480 && fontScale >= 1.4;
@@ -59,11 +62,13 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
       </View>
 
       <LinearGradient colors={colors.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        <View pointerEvents="none" aria-hidden style={styles.orbits}>
-          <View style={[styles.orbit, styles.outerOrbit, { borderColor: colors.heroBorder }]} />
-          <View style={[styles.orbit, styles.innerOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />
-          <Ionicons name="moon-outline" size={40} color={colors.onCalendarHero} style={styles.moon} />
-        </View>
+        {photo ? <BackdropPhoto uri={photo} ink={colors.onCalendarHero} /> : (
+          <View pointerEvents="none" aria-hidden style={styles.orbits}>
+            <View style={[styles.orbit, styles.outerOrbit, { borderColor: colors.heroBorder }]} />
+            <View style={[styles.orbit, styles.innerOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />
+            <Ionicons name="moon-outline" size={40} color={colors.onCalendarHero} style={styles.moon} />
+          </View>
+        )}
         <View style={styles.heroSummary}>
           <View style={[styles.heroDates, stackDates && styles.stackedDates]}>
             <View style={[styles.solarColumn, stackDates && styles.fullWidth, styles.solarDate]}>

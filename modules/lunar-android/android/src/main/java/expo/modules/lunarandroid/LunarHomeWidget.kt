@@ -8,14 +8,19 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.net.Uri
 import android.util.TypedValue
+import org.json.JSONObject
+import java.io.File
 import android.widget.RemoteViews
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -59,19 +64,23 @@ open class LunarHomeWidget : AppWidgetProvider() {
     private val weekdaysVI = listOf("Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy")
     private val weekdaysEN = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
-    fun updateAppearance(
-      context: Context, text: String, first: String, last: String, decorated: Boolean, language: String,
-      transparency: Int, fontSize: Int, frameSize: Int,
-    ) {
+    fun updateAppearance(context: Context, files: File, settings: JSONObject) {
+      val uri = Uri.parse(settings.optString("photoUri"))
+      val photoPath = uri.path?.takeIf { uri.scheme == "file" }?.let { path ->
+        val photo = File(path).canonicalFile
+        val directory = File(files, "calendar-backgrounds").canonicalFile
+        photo.path.takeIf { photo.parentFile == directory && photo.name.endsWith(".jpg") && photo.isFile }
+      }
       context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-        .putInt("text", Color.parseColor(text))
-        .putInt("first", Color.parseColor(first))
-        .putInt("last", Color.parseColor(last))
-        .putBoolean("decorated", decorated)
-        .putBoolean("english", language == "en")
-        .putInt("transparency", transparency.coerceIn(0, 100))
-        .putInt("fontSize", fontSize.coerceIn(75, 120))
-        .putInt("frameSize", frameSize.coerceIn(80, 100))
+        .putInt("text", Color.parseColor(settings.getString("textColor")))
+        .putInt("first", Color.parseColor(settings.getString("backgroundStart")))
+        .putInt("last", Color.parseColor(settings.getString("backgroundEnd")))
+        .putBoolean("decorated", settings.getBoolean("decorated"))
+        .putBoolean("english", settings.getString("language") == "en")
+        .putInt("transparency", settings.getInt("transparency").coerceIn(0, 100))
+        .putInt("fontSize", settings.getInt("fontSize").coerceIn(75, 120))
+        .putInt("frameSize", settings.getInt("frameSize").coerceIn(80, 100))
+        .putString("photo", photoPath)
         .apply()
       refresh(context)
     }
@@ -154,7 +163,11 @@ open class LunarHomeWidget : AppWidgetProvider() {
         bind(R.id.lunar_widget_rating, "")
       }
       views.setInt(R.id.lunar_widget_divider, "setBackgroundColor", (ink and 0x00ffffff) or 0x55000000)
-      views.setImageViewBitmap(R.id.lunar_widget_background, background(first, last, ink, decorated, compact, opacity, frameScale))
+      val photo = if (opacity > 0f) prefs.getString("photo", null)?.let(BitmapFactory::decodeFile) else null
+      views.setImageViewBitmap(
+        R.id.lunar_widget_background, background(first, last, ink, decorated, compact, opacity, frameScale, photo),
+      )
+      photo?.recycle()
       context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
         views.setOnClickPendingIntent(R.id.lunar_widget_root, PendingIntent.getActivity(
           context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -179,7 +192,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
     }
 
     private fun background(
-      first: Int, last: Int, ink: Int, decorated: Boolean, compact: Boolean, opacity: Float, frameScale: Float,
+      first: Int, last: Int, ink: Int, decorated: Boolean, compact: Boolean, opacity: Float, frameScale: Float, photo: Bitmap?,
     ): Bitmap {
       val width = if (compact) 168 else 320
       val height = 168
@@ -198,7 +211,18 @@ open class LunarHomeWidget : AppWidgetProvider() {
         paint.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), first, last, Shader.TileMode.CLAMP)
       }
       canvas.drawPath(bounds, paint)
-      if (decorated) {
+      if (photo != null) {
+        canvas.clipPath(bounds)
+        val scale = maxOf(width.toFloat() / photo.width, height.toFloat() / photo.height)
+        val horizontal = (width - photo.width * scale) / 2f
+        val vertical = (height - photo.height * scale) / 2f
+        paint.shader = null
+        paint.alpha = 255
+        paint.isFilterBitmap = true
+        canvas.drawBitmap(photo, null, RectF(horizontal, vertical, width - horizontal, height - vertical), paint)
+        paint.color = if (ink == Color.BLACK) 0x88ffffff.toInt() else 0x88000000.toInt()
+        canvas.drawPath(bounds, paint)
+      } else if (decorated) {
         canvas.clipPath(bounds)
         val x = width - 23f
         paint.shader = null

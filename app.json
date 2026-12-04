@@ -25,6 +25,14 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cho phép Lịch Âm chọn ảnh nền từ thư viện ảnh.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-widgets",
         {
           "widgets": [

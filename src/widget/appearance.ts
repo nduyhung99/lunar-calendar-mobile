@@ -1,7 +1,7 @@
 import { coloredSurfaces, customPalette, normalizeHex } from '../ui/theme-colors.ts';
 import type { Language } from '../ui/language';
 
-export const widgetBackgrounds = ['theme', 'black', 'white'] as const;
+export const widgetBackgrounds = ['theme', 'black', 'white', 'photo'] as const;
 export type WidgetBackground = (typeof widgetBackgrounds)[number];
 export const widgetAdjustments = {
   transparency: { min: 0, max: 100 },
@@ -46,18 +46,22 @@ export type WidgetAppearance = WidgetAdjustments & {
   backgroundEnd: string;
   language: Language;
   decorated: boolean;
+  photoUri?: string;
 };
 
 export function widgetAppearance(
-  settings: WidgetPreferences, appGradient: readonly [string, string], language: Language,
+  settings: WidgetPreferences, appGradient: readonly [string, string], language: Language, photo: string | null = null,
 ): WidgetAppearance {
   const { background, themeHex, transparency, fontSize, frameSize } = settings;
-  const pair = background === 'theme'
+  const photoUri = background === 'photo' ? photo : null;
+  const themed = background === 'photo' || background === 'theme';
+  const pair = themed
     ? themeHex ? coloredSurfaces(customPalette(themeHex), themeHex).gradient : appGradient
     : background === 'black' ? ['#000000', '#000000'] : ['#FFFFFF', '#FFFFFF'];
   return {
     textColor: settings.text === 'black' ? '#000000' : '#FFFFFF',
-    backgroundStart: pair[0], backgroundEnd: pair[1], language, decorated: background === 'theme',
+    backgroundStart: pair[0], backgroundEnd: pair[1], language, decorated: themed && !photoUri,
+    ...(photoUri ? { photoUri } : {}),
     transparency, fontSize, frameSize,
   };
 }

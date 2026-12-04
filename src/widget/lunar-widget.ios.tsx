@@ -1,7 +1,7 @@
-import { Circle, Divider, HStack, Image, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { Circle, Divider, HStack, Image, Rectangle, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
-  background, containerBackground, cornerRadius, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, offset,
-  opacity, padding, rotationEffect, scaleEffect, strokeBorder, widgetURL,
+  aspectRatio, background, clipped, containerBackground, cornerRadius, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, offset,
+  opacity, padding, resizable, rotationEffect, scaleEffect, strokeBorder, widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import type { WidgetProps } from './date';
@@ -32,6 +32,14 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
         frame({ maxWidth: Infinity, maxHeight: Infinity }), background(fill), cornerRadius(12),
         scaleEffect(frameScale), opacity(backgroundOpacity),
       ]}>
+        {props.photoUri && (
+          <>
+            <Image uiImage={props.photoUri} modifiers={[resizable(), aspectRatio({ contentMode: 'fill' }),
+              frame({ maxWidth: Infinity, maxHeight: Infinity }), clipped()]} />
+            <Rectangle modifiers={[foregroundStyle(ink === '#000000' ? '#FFFFFF88' : '#00000088'),
+              frame({ maxWidth: Infinity, maxHeight: Infinity })]} />
+          </>
+        )}
         {props.decorated && (
           <>
             <Circle modifiers={[strokeBorder({ content: ink, shape: 'circle' }), frame({ width: 136, height: 136 }), opacity(0.16), offset({ x: 45, y: -48 })]} />

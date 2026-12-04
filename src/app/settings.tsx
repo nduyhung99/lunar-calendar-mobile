@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { CalendarPhotoSettings } from '../backdrop/settings';
 import { CalendarTextSettings } from '../ui/calendar-text-settings';
 import { ColorPicker } from '../ui/color-picker';
 import { ActionButton, BrandHeader, IconButton, Screen, Surface, type IconName } from '../ui/primitives';
@@ -82,6 +83,7 @@ export default function SettingsScreen() {
         </View>
       </Surface>
       <CalendarTextSettings />
+      <CalendarPhotoSettings />
       <Surface style={styles.card}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Màu nhấn', 'Accent color')}</Text>
         <View style={styles.swatchGrid}>
