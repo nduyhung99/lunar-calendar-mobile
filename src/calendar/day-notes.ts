@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { type CalendarType, type DayNote } from './events';
+import { EVENT_TITLE_LIMIT, type CalendarType, type DayNote } from './events';
 
 const storageKey = 'lunar-calendar.day-notes.v1';
 const noNotes: readonly DayNote[] = [];
@@ -17,6 +17,7 @@ export function useDayNotes() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [saving, setSaving] = useState(false);
   const writing = useRef(false);
+  const latestNotes = useRef<DayNote[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -26,6 +27,7 @@ export function useDayNotes() {
         const parsed: unknown = stored ? JSON.parse(stored) : [];
         if (!Array.isArray(parsed) || !parsed.every(isDayNote)) throw new Error('Invalid day notes');
         if (active) {
+          latestNotes.current = parsed;
           setNotes(parsed);
           setStatus('ready');
         }
@@ -47,12 +49,15 @@ export function useDayNotes() {
     return index;
   }, [notes]);
 
-  async function save(next: DayNote[]) {
+  async function save(change: (current: DayNote[]) => DayNote[] | null) {
     if (status !== 'ready' || writing.current) return false;
+    const next = change(latestNotes.current);
+    if (!next) return false;
     writing.current = true;
     setSaving(true);
     try {
       await AsyncStorage.setItem(storageKey, JSON.stringify(next));
+      latestNotes.current = next;
       setNotes(next);
       return true;
     } catch {
@@ -67,10 +72,19 @@ export function useDayNotes() {
     status,
     saving,
     notesFor: (dateKey: string) => notesByDay.get(dateKey) ?? noNotes,
-    add: (dateKey: string, title: string, calendar: CalendarType) => save([
-      ...notes,
+    add: (dateKey: string, title: string, calendar: CalendarType) => save((current) => [
+      ...current,
       { id: `note-${Date.now()}-${Math.random().toString(36).slice(2)}`, dateKey, title, calendar, personal: true },
     ]),
-    remove: (id: string) => save(notes.filter((note) => note.id !== id)),
+    edit: (id: string, title: string, calendar: CalendarType) => save((current) => {
+      const name = title.trim();
+      if (!name || name.length > EVENT_TITLE_LIMIT) return null;
+      const index = current.findIndex((note) => note.id === id && note.personal);
+      if (index < 0) return null;
+      const next = current.slice();
+      next[index] = { ...next[index], title: name, calendar, shortTitle: undefined };
+      return next;
+    }),
+    remove: (id: string) => save((current) => current.filter((note) => note.id !== id)),
   };
 }

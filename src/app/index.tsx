@@ -173,6 +173,7 @@ export default function CalendarScreen() {
               events={selectedEvents}
               status={dayNotes.status}
               saving={dayNotes.saving}
+              onEdit={dayNotes.edit}
               onRemove={dayNotes.remove}
               action={<ActionButton label={t('Thêm sự kiện', 'Add event')} icon="add" onPress={openAddEvent}
                 disabled={dayNotes.status !== 'ready' || dayNotes.saving} />}
@@ -240,6 +241,7 @@ export default function CalendarScreen() {
           status={dayNotes.status}
           saving={dayNotes.saving}
           onAdd={(title, calendar) => dayNotes.add(selectedKey, title, calendar)}
+          onEdit={dayNotes.edit}
           onRemove={dayNotes.remove}
           onClose={() => setEventDialog(null)}
         />

@@ -11,7 +11,11 @@ import { ActionButton, IconButton } from './primitives';
 import { useAppTheme } from './theme';
 import { radius } from './shape';
 
-export function DayEvents({ mode, date, lunar, almanac, events, status, saving, onAdd, onRemove, onClose }: {
+type EventStatus = 'loading' | 'ready' | 'unavailable';
+type SaveEvent = (title: string, calendar: CalendarType) => Promise<boolean>;
+type EditEvent = (id: string, title: string, calendar: CalendarType) => Promise<boolean>;
+
+export function DayEvents({ mode, date, lunar, almanac, events, status, saving, onAdd, onEdit, onRemove, onClose }: {
   mode: 'details' | 'add';
   date: SolarDate;
   lunar: LunarDate;
@@ -19,41 +23,13 @@ export function DayEvents({ mode, date, lunar, almanac, events, status, saving, 
   events: readonly CalendarEvent[];
   status: EventStatus;
   saving: boolean;
-  onAdd: (title: string, calendar: CalendarType) => Promise<boolean>;
+  onAdd: SaveEvent;
+  onEdit: EditEvent;
   onRemove: (id: string) => Promise<boolean>;
   onClose: () => void;
 }) {
-  const { colors, t } = useAppTheme();
+  const { t } = useAppTheme();
   const quickAdd = mode === 'add';
-  const [adding, setAdding] = useState(quickAdd);
-  const [title, setTitle] = useState('');
-  const [calendar, setCalendar] = useState<CalendarType>('solar');
-  const [error, setError] = useState('');
-
-  async function submit() {
-    const trimmed = title.trim();
-    if (!trimmed || saving) return;
-    setError('');
-    if (await onAdd(trimmed, calendar)) {
-      Keyboard.dismiss();
-      if (quickAdd) onClose();
-      else {
-        setTitle('');
-        setCalendar('solar');
-        setAdding(false);
-      }
-    } else {
-      setError(t('Không thể lưu sự kiện. Vui lòng thử lại.', 'Could not save the event. Try again.'));
-    }
-  }
-
-  function cancelAdd() {
-    if (quickAdd) onClose();
-    else {
-      setAdding(false);
-      setError('');
-    }
-  }
 
   return (
     <CalendarDialog
@@ -65,65 +41,89 @@ export function DayEvents({ mode, date, lunar, almanac, events, status, saving, 
       busy={saving}
       onClose={onClose}
     >
-      {!quickAdd && (
+      {quickAdd ? (
+        status === 'ready' ? <EventForm saving={saving} onSave={onAdd} onClose={onClose} /> : <DayEventStatus status={status} />
+      ) : (
         <>
           <AlmanacRatingDetails almanac={almanac} />
-          <DayEventList events={events} status={status} saving={saving} onRemove={onRemove} />
+          <DayEventList events={events} status={status} saving={saving} onAdd={onAdd} onEdit={onEdit} onRemove={onRemove} />
+          <AlmanacFacts date={date} almanac={almanac} lunar={lunar} />
         </>
       )}
-      {quickAdd && <DayEventStatus status={status} />}
-      {status === 'ready' && !adding && (
-        <ActionButton label={t('Thêm sự kiện', 'Add event')} icon="add" onPress={() => { setAdding(true); setError(''); }} />
-      )}
-      {adding && status === 'ready' && (
-        <View style={[styles.form, !quickAdd && { borderTopColor: colors.border, borderTopWidth: 1, paddingTop: 10 }]}>
-          {!quickAdd && <Text accessibilityRole="header" style={[styles.eventTitle, { color: colors.text }]}>{t('Thêm sự kiện', 'Add event')}</Text>}
-          <TextInput
-            accessibilityLabel={t('Tên sự kiện', 'Event name')}
-            placeholder={t('Tên sự kiện', 'Event name')}
-            placeholderTextColor={colors.faint}
-            keyboardAppearance={colors.dark ? 'dark' : 'light'}
-            maxLength={EVENT_TITLE_LIMIT}
-            returnKeyType="done"
-            value={title}
-            editable={!saving}
-            onChangeText={setTitle}
-            onSubmitEditing={() => { void submit(); }}
-            style={[styles.input, { color: colors.text, backgroundColor: colors.field, borderColor: colors.border }]}
-          />
-          <View accessibilityLabel={t('Loại lịch', 'Calendar type')} role="radiogroup" style={styles.options}>
-            {(['solar', 'lunar'] as const).map((option) => (
-              <Pressable
-                key={option}
-                role="radio"
-                accessibilityLabel={calendarLabel(option, t)}
-                aria-checked={calendar === option}
-                disabled={saving}
-                onPress={() => setCalendar(option)}
-                style={[
-                  styles.option,
-                  { backgroundColor: colors.events[option].background, borderColor: calendar === option ? colors.events[option].text : colors.events[option].border },
-                ]}
-              >
-                <Text style={[styles.optionText, { color: colors.events[option].text }]}>
-                  {calendar === option ? '✓ ' : ''}{calendarLabel(option, t)}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.confirm}>
-            <ActionButton label={t('Hủy', 'Cancel')} disabled={saving} onPress={cancelAdd} />
-            <ActionButton label={t('Lưu sự kiện', 'Save event')} primary disabled={saving || !title.trim()} onPress={() => { void submit(); }} />
-          </View>
-        </View>
-      )}
-      {error !== '' && <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text>}
-      {!quickAdd && <AlmanacFacts date={date} almanac={almanac} lunar={lunar} />}
     </CalendarDialog>
   );
 }
 
-type EventStatus = 'loading' | 'ready' | 'unavailable';
+function EventForm({ initialEvent, heading, saving, onSave, onClose }: {
+  initialEvent?: CalendarEvent;
+  heading?: string;
+  saving: boolean;
+  onSave: SaveEvent;
+  onClose: () => void;
+}) {
+  const { colors, t } = useAppTheme();
+  const [title, setTitle] = useState(initialEvent?.title ?? '');
+  const [calendar, setCalendar] = useState<CalendarType>(initialEvent?.calendar ?? 'solar');
+  const [error, setError] = useState('');
+  const trimmed = title.trim();
+  const validTitle = trimmed.length > 0 && trimmed.length <= EVENT_TITLE_LIMIT;
+
+  function close() {
+    Keyboard.dismiss();
+    onClose();
+  }
+
+  async function submit() {
+    if (!validTitle || saving) return;
+    setError('');
+    if (await onSave(trimmed, calendar)) close();
+    else setError(t('Không thể lưu sự kiện. Vui lòng thử lại.', 'Could not save the event. Try again.'));
+  }
+
+  return (
+    <View style={styles.form}>
+      {heading && <Text accessibilityRole="header" style={[styles.eventTitle, { color: colors.text }]}>{heading}</Text>}
+      <TextInput
+        accessibilityLabel={t('Tên sự kiện', 'Event name')}
+        placeholder={t('Tên sự kiện', 'Event name')}
+        placeholderTextColor={colors.faint}
+        keyboardAppearance={colors.dark ? 'dark' : 'light'}
+        maxLength={EVENT_TITLE_LIMIT}
+        returnKeyType="done"
+        value={title}
+        editable={!saving}
+        onChangeText={setTitle}
+        onSubmitEditing={() => { void submit(); }}
+        style={[styles.input, { color: colors.text, backgroundColor: colors.field, borderColor: colors.border }]}
+      />
+      <View accessibilityLabel={t('Loại lịch', 'Calendar type')} role="radiogroup" style={styles.options}>
+        {(['solar', 'lunar'] as const).map((option) => (
+          <Pressable
+            key={option}
+            role="radio"
+            accessibilityLabel={calendarLabel(option, t)}
+            aria-checked={calendar === option}
+            disabled={saving}
+            onPress={() => setCalendar(option)}
+            style={[
+              styles.option,
+              { backgroundColor: colors.events[option].background, borderColor: calendar === option ? colors.events[option].text : colors.events[option].border },
+            ]}
+          >
+            <Text style={[styles.optionText, { color: colors.events[option].text }]}>
+              {calendar === option ? '✓ ' : ''}{calendarLabel(option, t)}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={styles.confirm}>
+        <ActionButton label={t('Hủy', 'Cancel')} disabled={saving} onPress={close} />
+        <ActionButton label={t('Lưu sự kiện', 'Save event')} primary disabled={saving || !validTitle} onPress={() => { void submit(); }} />
+      </View>
+      {error !== '' && <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text>}
+    </View>
+  );
+}
 
 function DayEventStatus({ status }: { status: EventStatus }) {
   const { colors, t } = useAppTheme();
@@ -137,20 +137,29 @@ function DayEventStatus({ status }: { status: EventStatus }) {
   );
 }
 
-export function DayEventList({ events, status, saving, onRemove, action }: {
+type EventAction = { kind: 'add' } | { kind: 'edit' | 'remove'; id: string };
+
+export function DayEventList({ events, status, saving, onAdd, onEdit, onRemove, action }: {
   events: readonly CalendarEvent[];
   status: EventStatus;
   saving: boolean;
+  onAdd?: SaveEvent;
+  onEdit: EditEvent;
   onRemove: (id: string) => Promise<boolean>;
   action?: ReactNode;
 }) {
   const { colors, t } = useAppTheme();
-  const [removing, setRemoving] = useState<string | null>(null);
+  const [active, setActive] = useState<EventAction | null>(null);
   const [error, setError] = useState('');
+
+  function choose(next: EventAction | null) {
+    setActive(next);
+    setError('');
+  }
 
   async function remove(id: string) {
     setError('');
-    if (await onRemove(id)) setRemoving(null);
+    if (await onRemove(id)) choose(null);
     else setError(t('Không thể xóa sự kiện. Vui lòng thử lại.', 'Could not delete the event. Try again.'));
   }
 
@@ -158,30 +167,46 @@ export function DayEventList({ events, status, saving, onRemove, action }: {
     <>
       <View style={styles.eventHeader}>
         <Text accessibilityRole="header" style={[styles.eventTitle, { color: colors.text }]}>{t('Sự kiện', 'Events')}</Text>
-        {action}
+        {!active && action}
       </View>
       {events.length === 0 && status !== 'loading' && (
         <Text style={[styles.subtitle, { color: colors.muted }]}>{t('Ngày này chưa có sự kiện.', 'No events on this date.')}</Text>
       )}
       {events.map((event) => (
         <View key={event.id} style={[styles.eventRow, { borderColor: colors.border, backgroundColor: colors.field }]}>
-          <View style={styles.eventText}>
-            <Text style={[styles.eventTitle, { color: colors.text }]}>{event.title}</Text>
-            <EventChip title={calendarLabel(event.calendar, t)} calendar={event.calendar} />
-          </View>
-          {event.personal && removing !== event.id && (
-            <IconButton icon="trash-outline" label={t(`Xóa ${event.title}`, `Delete ${event.title}`)} disabled={saving}
-              onPress={() => { setRemoving(event.id); setError(''); }} />
-          )}
-          {removing === event.id && (
-            <View style={styles.confirm}>
-              <ActionButton label={t('Hủy', 'Cancel')} disabled={saving} onPress={() => { setRemoving(null); setError(''); }} />
-              <ActionButton label={t('Xóa sự kiện', 'Delete event')} primary disabled={saving} onPress={() => { void remove(event.id); }} />
-            </View>
+          {active?.kind === 'edit' && active.id === event.id ? (
+            <EventForm initialEvent={event} heading={t('Sửa sự kiện', 'Edit event')} saving={saving}
+              onSave={(title, calendar) => onEdit(event.id, title, calendar)} onClose={() => choose(null)} />
+          ) : (
+            <>
+              <View style={styles.eventText}>
+                <Text style={[styles.eventTitle, { color: colors.text }]}>{event.title}</Text>
+                <EventChip title={calendarLabel(event.calendar, t)} calendar={event.calendar} />
+              </View>
+              {event.personal && !(active?.kind === 'remove' && active.id === event.id) && (
+                <View style={styles.rowActions}>
+                  <IconButton icon="create-outline" label={t(`Sửa ${event.title}`, `Edit ${event.title}`)} disabled={saving || !!active}
+                    onPress={() => choose({ kind: 'edit', id: event.id })} />
+                  <IconButton icon="trash-outline" label={t(`Xóa ${event.title}`, `Delete ${event.title}`)} disabled={saving || !!active}
+                    onPress={() => choose({ kind: 'remove', id: event.id })} />
+                </View>
+              )}
+              {active?.kind === 'remove' && active.id === event.id && (
+                <View style={styles.confirm}>
+                  <ActionButton label={t('Hủy', 'Cancel')} disabled={saving} onPress={() => choose(null)} />
+                  <ActionButton label={t('Xóa sự kiện', 'Delete event')} primary disabled={saving} onPress={() => { void remove(event.id); }} />
+                </View>
+              )}
+            </>
           )}
         </View>
       ))}
       <DayEventStatus status={status} />
+      {onAdd && status === 'ready' && (
+        active?.kind === 'add'
+          ? <EventForm heading={t('Thêm sự kiện', 'Add event')} saving={saving} onSave={onAdd} onClose={() => choose(null)} />
+          : !active && <ActionButton label={t('Thêm sự kiện', 'Add event')} icon="add" disabled={saving} onPress={() => choose({ kind: 'add' })} />
+      )}
       {error !== '' && <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text>}
     </>
   );
@@ -193,7 +218,8 @@ const styles = StyleSheet.create({
   eventRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.control, padding: 9 },
   eventText: { flex: 1, gap: 5 },
   eventTitle: { fontSize: 15, fontWeight: '700' },
-  form: { gap: 8 },
+  rowActions: { flexDirection: 'row', gap: 5 },
+  form: { width: '100%', gap: 8 },
   input: { minHeight: 44, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderRadius: radius.control, fontSize: 16 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: { flexGrow: 1, paddingHorizontal: 8, paddingVertical: 8, minHeight: 44, borderWidth: 1, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
