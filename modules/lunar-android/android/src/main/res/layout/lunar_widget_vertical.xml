@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@id/lunar_widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent">
+  <ImageView
+    android:id="@id/lunar_widget_background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY"
+    android:src="@drawable/lunar_widget_preview_background" />
+  <LinearLayout
+    android:id="@id/lunar_widget_contents"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical">
+    <TextView android:id="@id/lunar_widget_weekday" style="@style/LunarWidgetText" android:textStyle="bold" />
+    <TextView android:id="@id/lunar_widget_solar_day" style="@style/LunarWidgetText" android:textStyle="bold" android:textSize="34sp" android:text="@string/lunar_widget_empty" />
+    <TextView android:id="@id/lunar_widget_solar_month" style="@style/LunarWidgetText"  />
+    <TextView android:id="@id/lunar_widget_lunar_day" style="@style/LunarWidgetText" android:textStyle="bold" />
+    <TextView android:id="@id/lunar_widget_lunar_month" style="@style/LunarWidgetText" android:text="@string/lunar_widget_lunar" />
+  </LinearLayout>
+</FrameLayout>

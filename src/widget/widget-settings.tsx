@@ -15,6 +15,7 @@ import { useAppTheme } from '../ui/theme';
 import { AdjustmentSlider } from './adjustment-slider';
 import { widgetAdjustments, widgetAppearance, widgetBackgrounds, widgetContentLayout, type WidgetAdjustment, type WidgetBackground, type WidgetPreferences } from './appearance';
 import { widgetDate } from './date';
+import { SmallWidgetContent, WidgetClock } from './widget-preview-content';
 import { calendarWidgetIds, calendarWidgets, type CalendarWidget } from './variants';
 
 const backgrounds: Record<WidgetBackground, readonly [string, string]> = {
@@ -77,6 +78,12 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
   const { contentScale, spacingScale, stackLunar } = widgetContentLayout(preview);
   const ink = { color: preview.textColor };
   const compact = variant === 'calendarCompact';
+  const horizontal = variant === 'todayHorizontal';
+  const vertical = variant === 'todayVertical';
+  const clock = variant === 'lunarClock';
+  const short = horizontal || vertical;
+  const lunarLabel = t('Âm lịch', 'Lunar');
+  const previewSize = horizontal ? styles.shortBackdrop : vertical ? styles.tallBackdrop : compact && styles.compactBackdrop;
   const scale = preview.fontSize / 100;
   const font = (size: number, small: number) => ({ fontSize: (compact ? small : size) * scale });
   const dayFont = (size: number, small: number) => {
@@ -110,8 +117,8 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
   return (
     <>
       <Text style={[styles.label, { color: colors.muted }]}>{t('Xem trước', 'Preview')}</Text>
-      <View style={[styles.backdrop, compact && styles.compactBackdrop]}>
-        <View style={[styles.preview, compact && styles.compactPreview]}>
+      <View style={[styles.backdrop, previewSize]}>
+        <View style={[styles.preview, compact && styles.compactPreview, horizontal && styles.shortPreview, vertical && styles.tallPreview]}>
           <LinearGradient aria-hidden pointerEvents="none" colors={[preview.backgroundStart, preview.backgroundEnd]}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={[StyleSheet.absoluteFill, styles.previewBackground, {
@@ -129,22 +136,30 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
             )}
           </LinearGradient>
           <View style={{ gap: 4 * spacingScale, transform: [{ scale: contentScale }] }}>
-            <View style={[styles.dateRow, { gap: (compact ? 4 : 6) * spacingScale }]}>
-              <View style={[styles.dateColumn, { gap: spacingScale }]}>
-                <Text style={[styles.dateText, font(12, 10), ink]}>{date.solarMonth}</Text>
-                <Text style={[styles.day, dayFont(48, 36), ink]}>{date.solarDay}</Text>
-                <Text style={[styles.weekday, font(16, 12), ink]}>{date.weekday}</Text>
-                <Text style={[styles.dateText, font(12, 10), ink]}>{date.solarYear}</Text>
-              </View>
-              <View style={[styles.divider, { backgroundColor: divider }]} />
-              <View style={[styles.dateColumn, { gap: spacingScale }]}>
-                <Text style={[styles.dateText, font(12, 10), ink]}>{lunarMonth}</Text>
-                <Text style={[styles.day, dayFont(27, 23), ink]}>{date.lunarDay}</Text>
-                <Text style={[styles.dateText, font(12, 10), ink]}>{lunarYear}</Text>
-              </View>
-            </View>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
-              style={[styles.rating, font(12, 10), ink]}>{date.rating}</Text>
+            {clock ? (
+              <WidgetClock date={date} ink={ink.color} scale={scale} />
+            ) : short ? (
+              <SmallWidgetContent date={date} vertical={vertical} lunarLabel={lunarLabel} ink={ink.color} scale={scale} />
+            ) : (
+              <>
+                <View style={[styles.dateRow, { gap: (compact ? 4 : 6) * spacingScale }]}>
+                  <View style={[styles.dateColumn, { gap: spacingScale }]}>
+                    <Text style={[styles.dateText, font(12, 10), ink]}>{date.solarMonth}</Text>
+                    <Text style={[styles.day, dayFont(48, 36), ink]}>{date.solarDay}</Text>
+                    <Text style={[styles.weekday, font(16, 12), ink]}>{date.weekday}</Text>
+                    <Text style={[styles.dateText, font(12, 10), ink]}>{date.solarYear}</Text>
+                  </View>
+                  <View style={[styles.divider, { backgroundColor: divider }]} />
+                  <View style={[styles.dateColumn, { gap: spacingScale }]}>
+                    <Text style={[styles.dateText, font(12, 10), ink]}>{lunarMonth}</Text>
+                    <Text style={[styles.day, dayFont(27, 23), ink]}>{date.lunarDay}</Text>
+                    <Text style={[styles.dateText, font(12, 10), ink]}>{lunarYear}</Text>
+                  </View>
+                </View>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+                  style={[styles.rating, font(12, 10), ink]}>{date.rating}</Text>
+              </>
+            )}
           </View>
         </View>
       </View>
@@ -249,8 +264,12 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '800' },
   backdrop: { backgroundColor: '#73839C', borderRadius: radius.panel, alignSelf: 'center', width: '100%', maxWidth: 360, overflow: 'hidden' },
   compactBackdrop: { maxWidth: 156 },
+  shortBackdrop: { maxWidth: 168 },
+  tallBackdrop: { maxWidth: 84 },
   preview: { justifyContent: 'center', minHeight: 140, paddingHorizontal: 8, paddingVertical: 8 },
   compactPreview: { minHeight: 156, paddingHorizontal: 5 },
+  shortPreview: { minHeight: 75, paddingHorizontal: 6, paddingVertical: 3 },
+  tallPreview: { minHeight: 156, paddingHorizontal: 4, paddingVertical: 4 },
   previewBackground: { borderRadius: radius.panel, overflow: 'hidden' },
   dateRow: { flexDirection: 'row', alignItems: 'center' },
   orbit: { position: 'absolute', borderWidth: 1, borderRadius: 999 },

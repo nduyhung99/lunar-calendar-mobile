@@ -38,7 +38,7 @@ export async function syncHomeWidget(appearances: CalendarWidgetAppearances) {
     const { photoUri, ...settings } = appearances[id];
     const shared = await sharePhoto(directory, photoUri);
     if (shared) usedPhotos.add(shared.name);
-    widgets[id].updateTimeline(widgetTimeline(shared ? { ...settings, photoUri: shared.uri } : settings, now));
+    widgets[id].updateTimeline(widgetTimeline(shared ? { ...settings, photoUri: shared.uri } : settings, now, id));
   }
   if (directory?.exists) {
     for (const file of directory.list()) {

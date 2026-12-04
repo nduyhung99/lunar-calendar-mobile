@@ -7,4 +7,10 @@
   <string name="lunar_widget_gregorian">Dương lịch</string>
   <string name="lunar_widget_lunar">Âm lịch</string>
   <string name="lunar_widget_empty">—</string>
+  <string name="lunar_widget_clock_title">Đồng hồ âm lịch · 4×2</string>
+  <string name="lunar_widget_clock_description">Giờ Việt Nam, ngày dương, ngày âm và đánh giá ngày.</string>
+  <string name="lunar_widget_horizontal_title">Hôm nay · Ngang 2×1</string>
+  <string name="lunar_widget_horizontal_description">Ngày dương, thứ và ngày âm trong một hàng.</string>
+  <string name="lunar_widget_vertical_title">Hôm nay · Dọc 1×2</string>
+  <string name="lunar_widget_vertical_description">Thứ, ngày tháng dương và ngày âm trong một cột.</string>
 </resources>

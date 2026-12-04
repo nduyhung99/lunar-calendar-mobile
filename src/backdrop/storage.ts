@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createPhoto, discardPhoto, resolvePhoto } from './files';
-import { backdropStorageKey, isWidgetBackdrop, restoreBackdrop, type Backdrop, type BackdropChange, type BackdropRecord, type BackdropScope } from './scopes';
+import { backdropStorageKey, restoreBackdrop, type Backdrop, type BackdropChange, type BackdropRecord, type BackdropScope } from './scopes';
 
 async function storedRecord(scope: BackdropScope) {
   const own = await AsyncStorage.getItem(backdropStorageKey(scope));
-  const inherited = own === null && isWidgetBackdrop(scope);
+  const inherited = own === null && (scope === 'calendarWide' || scope === 'calendarCompact');
   const raw = inherited ? await AsyncStorage.getItem(backdropStorageKey('widget')) : own;
   return { raw, inherited };
 }

@@ -55,6 +55,36 @@
                 "contentMarginsDisabled": true,
                 "initialLayout": "src/widget/lunar-widget.ios.tsx"
               }
+            },
+            {
+              "name": "LunarClockWidget",
+              "displayName": "Đồng hồ âm lịch · 4×2",
+              "description": "Giờ Việt Nam, ngày dương, ngày âm và đánh giá ngày.",
+              "ios": {
+                "supportedFamilies": ["systemMedium"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "src/widget/lunar-widget.ios.tsx"
+              }
+            },
+            {
+              "name": "TodayHorizontalWidget",
+              "displayName": "Hôm nay · Ngang 2×1",
+              "description": "Ngày dương, thứ và ngày âm trong một hàng.",
+              "ios": {
+                "supportedFamilies": ["systemSmall"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "src/widget/lunar-widget.ios.tsx"
+              }
+            },
+            {
+              "name": "TodayVerticalWidget",
+              "displayName": "Hôm nay · Dọc 1×2",
+              "description": "Thứ, ngày tháng dương và ngày âm trong một cột.",
+              "ios": {
+                "supportedFamilies": ["systemSmall"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "src/widget/lunar-widget.ios.tsx"
+              }
             }
           ]
         }

@@ -30,20 +30,40 @@ import java.util.GregorianCalendar
 import java.util.TimeZone
 import kotlin.math.roundToInt
 
+enum class LunarWidgetKind(val key: String, val width: Int, val height: Int, val layout: Int) {
+  WIDE("calendarWide", 236, 130, R.layout.lunar_home_widget),
+  SQUARE("calendarCompact", 110, 110, R.layout.lunar_home_widget),
+  CLOCK("lunarClock", 236, 130, R.layout.lunar_widget_clock),
+  HORIZONTAL("todayHorizontal", 110, 48, R.layout.lunar_widget_horizontal),
+  VERTICAL("todayVertical", 48, 110, R.layout.lunar_widget_vertical),
+}
+
 class LunarSmallHomeWidget : LunarHomeWidget() {
-  override val compact = true
+  override val kind = LunarWidgetKind.SQUARE
+}
+
+class LunarClockHomeWidget : LunarHomeWidget() {
+  override val kind = LunarWidgetKind.CLOCK
+}
+
+class TodayHorizontalHomeWidget : LunarHomeWidget() {
+  override val kind = LunarWidgetKind.HORIZONTAL
+}
+
+class TodayVerticalHomeWidget : LunarHomeWidget() {
+  override val kind = LunarWidgetKind.VERTICAL
 }
 
 open class LunarHomeWidget : AppWidgetProvider() {
-  protected open val compact = false
+  protected open val kind = LunarWidgetKind.WIDE
 
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-    updateWidgets(context, manager, ids, compact)
+    updateWidgets(context, manager, ids, kind)
     scheduleNextDay(context)
   }
 
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-    updateWidget(context, manager, id, compact, options)
+    updateWidget(context, manager, id, kind, options)
   }
 
   override fun onReceive(context: Context, intent: Intent) {
@@ -55,7 +75,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
 
   override fun onDisabled(context: Context) {
     val manager = AppWidgetManager.getInstance(context)
-    if (widgetIds(context, manager, false).isNotEmpty() || widgetIds(context, manager, true).isNotEmpty()) return
+    if (LunarWidgetKind.entries.any { widgetIds(context, manager, it).isNotEmpty() }) return
     val alarms = context.getSystemService(AlarmManager::class.java)
     alarms?.cancel(dayChangedIntent(context))
   }
@@ -70,15 +90,17 @@ open class LunarHomeWidget : AppWidgetProvider() {
     private val weekdaysVI = listOf("Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy")
     private val weekdaysEN = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
-    private fun variantName(compact: Boolean) = if (compact) "calendarCompact" else "calendarWide"
-
     fun updateAppearance(context: Context, files: File, settings: JSONObject) {
-      saveAppearance(context, files, settings.optJSONObject(variantName(false)) ?: settings, false)
-      saveAppearance(context, files, settings.optJSONObject(variantName(true)) ?: settings, true)
+      for (kind in LunarWidgetKind.entries) {
+        val appearance = settings.optJSONObject(kind.key)
+          ?: settings.takeIf { kind.layout == R.layout.lunar_home_widget && it.has("textColor") }
+          ?: continue
+        saveAppearance(context, files, appearance, kind)
+      }
       refresh(context)
     }
 
-    private fun saveAppearance(context: Context, files: File, settings: JSONObject, compact: Boolean) {
+    private fun saveAppearance(context: Context, files: File, settings: JSONObject, kind: LunarWidgetKind) {
       val uri = Uri.parse(settings.optString("photoUri"))
       val photoPath = uri.path?.takeIf { uri.scheme == "file" }?.let { path ->
         val photo = File(path).canonicalFile
@@ -86,7 +108,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
         photo.path.takeIf { photo.parentFile == directory && photo.name.endsWith(".jpg") && photo.isFile }
       }
       val legacyFrameSize = settings.optInt("frameSize", 100).coerceIn(80, 100)
-      context.getSharedPreferences("$PREFS.${variantName(compact)}", Context.MODE_PRIVATE).edit()
+      context.getSharedPreferences("$PREFS.${kind.key}", Context.MODE_PRIVATE).edit()
         .putInt("text", Color.parseColor(settings.getString("textColor")))
         .putInt("first", Color.parseColor(settings.getString("backgroundStart")))
         .putInt("last", Color.parseColor(settings.getString("backgroundEnd")))
@@ -104,26 +126,36 @@ open class LunarHomeWidget : AppWidgetProvider() {
 
     private fun refresh(context: Context) {
       val manager = AppWidgetManager.getInstance(context)
-      val wideIds = widgetIds(context, manager, false)
-      val smallIds = widgetIds(context, manager, true)
-      if (wideIds.isEmpty() && smallIds.isEmpty()) return
-      updateWidgets(context, manager, wideIds, false)
-      updateWidgets(context, manager, smallIds, true)
-      scheduleNextDay(context)
+      var installed = false
+      for (kind in LunarWidgetKind.entries) {
+        val ids = widgetIds(context, manager, kind)
+        if (ids.isEmpty()) continue
+        installed = true
+        updateWidgets(context, manager, ids, kind)
+      }
+      if (installed) scheduleNextDay(context)
     }
 
-    private fun widgetIds(context: Context, manager: AppWidgetManager, compact: Boolean): IntArray {
-      val provider = if (compact) LunarSmallHomeWidget::class.java else LunarHomeWidget::class.java
+    private fun widgetIds(context: Context, manager: AppWidgetManager, kind: LunarWidgetKind): IntArray {
+      val provider = when (kind) {
+        LunarWidgetKind.WIDE -> LunarHomeWidget::class.java
+        LunarWidgetKind.SQUARE -> LunarSmallHomeWidget::class.java
+        LunarWidgetKind.CLOCK -> LunarClockHomeWidget::class.java
+        LunarWidgetKind.HORIZONTAL -> TodayHorizontalHomeWidget::class.java
+        LunarWidgetKind.VERTICAL -> TodayVerticalHomeWidget::class.java
+      }
       return manager.getAppWidgetIds(ComponentName(context, provider))
     }
 
-    private fun updateWidgets(context: Context, manager: AppWidgetManager, ids: IntArray, compact: Boolean) {
-      for (id in ids) updateWidget(context, manager, id, compact, manager.getAppWidgetOptions(id))
+    private fun updateWidgets(context: Context, manager: AppWidgetManager, ids: IntArray, kind: LunarWidgetKind) {
+      for (id in ids) updateWidget(context, manager, id, kind, manager.getAppWidgetOptions(id))
     }
 
-    private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int, compact: Boolean, options: Bundle) {
-      val own = context.getSharedPreferences("$PREFS.${variantName(compact)}", Context.MODE_PRIVATE)
-      val prefs = if (own.contains("text")) own else context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int, kind: LunarWidgetKind, options: Bundle) {
+      val columns = kind.layout == R.layout.lunar_home_widget
+      val compact = kind == LunarWidgetKind.SQUARE
+      val own = context.getSharedPreferences("$PREFS.${kind.key}", Context.MODE_PRIVATE)
+      val prefs = if (columns && !own.contains("text")) context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) else own
       val english = prefs.getBoolean("english", false)
       val ink = prefs.getInt("text", Color.WHITE)
       val first = prefs.getInt("first", Color.rgb(23, 66, 205))
@@ -148,79 +180,123 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val yearLabel = if (english) "Year" else "Năm"
       val lunarLabel = if (english) "Lunar" else "Âm lịch"
       val encoded = lunarData(context, now.timeInMillis)
-      val views = RemoteViews(context.packageName, R.layout.lunar_home_widget)
+      val views = RemoteViews(context.packageName, kind.layout)
       val screen = context.resources.displayMetrics
       val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 18 }
-        ?: if (compact) 110 else 236
+        ?: kind.width
       val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).takeIf { it > 18 }
-        ?: if (compact) 110 else 130
+        ?: kind.height
       val density = screen.density
       val horizontalInset = (((1f - contentScale) * width / 2f + 7f * contentScale) * density).roundToInt()
       val verticalInset = (((1f - contentScale) * height / 2f + 4f * contentScale) * density).roundToInt()
       val spacing = contentScale * fontScale.coerceAtMost(1f) * density
       val columnGap = (4f * spacing).roundToInt()
       views.setViewPadding(R.id.lunar_widget_contents, horizontalInset, verticalInset, horizontalInset, verticalInset)
-      views.setViewPadding(R.id.lunar_widget_solar_column, 0, 0, columnGap, 0)
-      views.setViewPadding(R.id.lunar_widget_lunar_column, columnGap, 0, 0, 0)
-      views.setViewPadding(R.id.lunar_widget_rating, 0, (3f * spacing).roundToInt(), 0, 0)
+      if (columns) {
+        views.setViewPadding(R.id.lunar_widget_solar_column, 0, 0, columnGap, 0)
+        views.setViewPadding(R.id.lunar_widget_lunar_column, columnGap, 0, 0, 0)
+        views.setViewPadding(R.id.lunar_widget_rating, 0, (3f * spacing).roundToInt(), 0, 0)
+      }
 
       val contentWidth = width * density - 2 * horizontalInset
       val columnWidth = (contentWidth - 2 * columnGap - density) / 2f
       val contentHeight = height * density - 2 * verticalInset
       val preferredScale = fontScale * contentScale
-      val referenceHeight = if (compact) 88f else 112f
+      val referenceHeight = when (kind) {
+        LunarWidgetKind.SQUARE -> 88f
+        LunarWidgetKind.CLOCK -> 97f
+        LunarWidgetKind.HORIZONTAL -> 36f
+        LunarWidgetKind.VERTICAL -> 92f
+        LunarWidgetKind.WIDE -> 112f
+      }
       val preferredHeight = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, referenceHeight * preferredScale, screen)
       val heightFit = (contentHeight / preferredHeight).coerceIn(0.1f, 1f)
       val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
 
       fun bind(viewId: Int, value: String, wideSize: Float = 12f, compactSize: Float = 10f) {
-        views.setTextViewText(viewId, value)
+        if (viewId != R.id.lunar_widget_clock_value) views.setTextViewText(viewId, value)
         views.setTextColor(viewId, ink)
         val size = (if (compact) compactSize else wideSize) * preferredScale * heightFit
         textPaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, screen)
-        val available = if (viewId == R.id.lunar_widget_rating) contentWidth else columnWidth
+        val available = when {
+          columns && viewId != R.id.lunar_widget_rating -> columnWidth
+          kind == LunarWidgetKind.HORIZONTAL && viewId != R.id.lunar_widget_solar_day ->
+            contentWidth - TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 38f * preferredScale * heightFit, screen)
+          else -> contentWidth
+        }
         val longestLine = value.lineSequence().maxOf { textPaint.measureText(it) }.coerceAtLeast(1f)
         val widthFit = (available / longestLine).coerceIn(0.1f, 1f)
         views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_PX, textPaint.textSize * widthFit)
       }
-      bind(R.id.lunar_widget_solar_month, "$monthLabel $solarMonth")
-      bind(R.id.lunar_widget_solar_day, now.get(Calendar.DAY_OF_MONTH).toString(), 43f, 34f)
-      bind(R.id.lunar_widget_weekday, weekdays[now.get(Calendar.DAY_OF_WEEK) - 1], 16f, 12f)
-      bind(R.id.lunar_widget_solar_year, solarYear.toString())
-      if (encoded != null) {
-        val lunarDay = encoded and 31
-        val lunarMonth = (encoded shr 5) and 15
-        val leap = if ((encoded and (1 shl 9)) == 0) "" else if (english) " leap" else " nhuận"
-        val lunarYear = solarYear - ((encoded shr 10) and 1)
-        val yearName = stems[(lunarYear + 6) % 10] + " " + branches[(lunarYear + 8) % 12]
-        val halfStars = (encoded shr 11) and 15
-        val half = if (halfStars % 2 == 0) "" else if (english) ".5" else ",5"
-        val lunarHeader = when {
-          stackLunar -> "$lunarLabel\n$monthLabel $lunarMonth$leap"
-          compact -> "${if (english) "Lunar" else "Âm"} · $lunarMonth$leap"
-          else -> "$lunarLabel · $monthLabel $lunarMonth$leap"
+      val day = now.get(Calendar.DAY_OF_MONTH)
+      val weekdayIndex = now.get(Calendar.DAY_OF_WEEK) - 1
+      val lunarDay = (encoded ?: 0) and 31
+      val lunarMonth = ((encoded ?: 0) shr 5) and 15
+      val isLeap = ((encoded ?: 0) and (1 shl 9)) != 0
+      val lunarYear = solarYear - (((encoded ?: 0) shr 10) and 1)
+      val yearName = stems[(lunarYear + 6) % 10] + " " + branches[(lunarYear + 8) % 12]
+      val halfStars = ((encoded ?: 0) shr 11) and 15
+      val half = if (halfStars % 2 == 0) "" else if (english) ".5" else ",5"
+      val rating = if (encoded == null) "" else "${ratingLabel(halfStars, english)} · ★ ${halfStars / 2}$half/5"
+      val shortLunar = if (encoded == null) "—" else "$lunarDay/$lunarMonth" + if (isLeap) "*" else ""
+      val leap = if (!isLeap) "" else if (english) " leap" else " nhuận"
+      if (columns) {
+        bind(R.id.lunar_widget_solar_month, "$monthLabel $solarMonth")
+        bind(R.id.lunar_widget_solar_day, now.get(Calendar.DAY_OF_MONTH).toString(), 43f, 34f)
+        bind(R.id.lunar_widget_weekday, weekdays[now.get(Calendar.DAY_OF_WEEK) - 1], 16f, 12f)
+        bind(R.id.lunar_widget_solar_year, solarYear.toString())
+        if (encoded != null) {
+          val lunarHeader = when {
+            stackLunar -> "$lunarLabel\n$monthLabel $lunarMonth$leap"
+            compact -> "${if (english) "Lunar" else "Âm"} · $lunarMonth$leap"
+            else -> "$lunarLabel · $monthLabel $lunarMonth$leap"
+          }
+          val lunarYearText = when {
+            stackLunar -> "$yearLabel $yearName\n$lunarYear"
+            compact -> "$yearName · $lunarYear"
+            else -> "$yearLabel $yearName · $lunarYear"
+          }
+          bind(R.id.lunar_widget_lunar_month, lunarHeader, 11f)
+          bind(R.id.lunar_widget_lunar_day, lunarDay.toString(), 24f, 23f)
+          bind(R.id.lunar_widget_lunar_year, lunarYearText)
+          bind(R.id.lunar_widget_rating, rating)
+        } else {
+          bind(R.id.lunar_widget_lunar_month, lunarLabel)
+          bind(R.id.lunar_widget_lunar_day, "—")
+          bind(R.id.lunar_widget_lunar_year, "")
+          bind(R.id.lunar_widget_rating, "")
         }
-        val lunarYearText = when {
-          stackLunar -> "$yearLabel $yearName\n$lunarYear"
-          compact -> "$yearName · $lunarYear"
-          else -> "$yearLabel $yearName · $lunarYear"
-        }
-        bind(R.id.lunar_widget_lunar_month, lunarHeader, 11f)
-        bind(R.id.lunar_widget_lunar_day, lunarDay.toString(), 24f, 23f)
-        bind(R.id.lunar_widget_lunar_year, lunarYearText)
-        bind(R.id.lunar_widget_rating, "${ratingLabel(halfStars, english)} · ★ ${halfStars / 2}$half/5")
+        views.setInt(R.id.lunar_widget_divider, "setBackgroundColor", (ink and 0x00ffffff) or 0x55000000)
       } else {
-        bind(R.id.lunar_widget_lunar_month, lunarLabel)
-        bind(R.id.lunar_widget_lunar_day, "—")
-        bind(R.id.lunar_widget_lunar_year, "")
-        bind(R.id.lunar_widget_rating, "")
+        when (kind) {
+          LunarWidgetKind.CLOCK -> {
+            bind(R.id.lunar_widget_clock_value, "88:88", 47f)
+            bind(R.id.lunar_widget_solar_month, "${weekdays[weekdayIndex]} · $day/$solarMonth/$solarYear")
+            val lunarDate = if (encoded == null) "—" else "$shortLunar/$lunarYear · $yearName"
+            bind(R.id.lunar_widget_lunar_month, "$lunarLabel · $lunarDate")
+            bind(R.id.lunar_widget_rating, rating)
+          }
+          LunarWidgetKind.HORIZONTAL -> {
+            bind(R.id.lunar_widget_solar_day, day.toString(), 32f)
+            bind(R.id.lunar_widget_weekday, weekdays[weekdayIndex], 11f)
+            bind(R.id.lunar_widget_lunar_day, "$shortLunar $lunarLabel", 10f)
+          }
+          LunarWidgetKind.VERTICAL -> {
+            val shortWeekday = if (english) weekdays[weekdayIndex].take(3) else if (weekdayIndex == 0) "CN" else "T${weekdayIndex + 1}"
+            bind(R.id.lunar_widget_weekday, shortWeekday, 11f)
+            bind(R.id.lunar_widget_solar_day, day.toString(), 35f)
+            bind(R.id.lunar_widget_solar_month, "${if (english) "Month" else "thg"} $solarMonth", 10f)
+            bind(R.id.lunar_widget_lunar_day, shortLunar, 16f)
+            bind(R.id.lunar_widget_lunar_month, lunarLabel, 10f)
+          }
+          else -> Unit
+        }
       }
-      views.setInt(R.id.lunar_widget_divider, "setBackgroundColor", (ink and 0x00ffffff) or 0x55000000)
       val photo = if (opacity > 0f) prefs.getString("photo", null)?.let(BitmapFactory::decodeFile) else null
       val photoOverlayOpacity = prefs.getFloat("photoOverlayOpacity", 0f)
       views.setImageViewBitmap(
         R.id.lunar_widget_background,
-        background(first, last, ink, decorated, compact, opacity, frameWidth, frameHeight, photo, photoOverlayOpacity),
+        background(first, last, ink, decorated, kind, opacity, frameWidth, frameHeight, photo, photoOverlayOpacity),
       )
       photo?.recycle()
       context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
@@ -247,11 +323,15 @@ open class LunarHomeWidget : AppWidgetProvider() {
     }
 
     private fun background(
-      first: Int, last: Int, ink: Int, decorated: Boolean, compact: Boolean, opacity: Float, frameWidth: Float, frameHeight: Float,
+      first: Int, last: Int, ink: Int, decorated: Boolean, kind: LunarWidgetKind, opacity: Float, frameWidth: Float, frameHeight: Float,
       photo: Bitmap?, photoOverlayOpacity: Float,
     ): Bitmap {
-      val width = if (compact) 168 else 320
-      val height = 168
+      val width = when (kind) {
+        LunarWidgetKind.WIDE, LunarWidgetKind.CLOCK -> 320
+        LunarWidgetKind.VERTICAL -> 84
+        else -> 168
+      }
+      val height = if (kind == LunarWidgetKind.HORIZONTAL) 84 else 168
       val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
       if (opacity == 0f) return bitmap
       val canvas = Canvas(bitmap)

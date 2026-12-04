@@ -14,6 +14,9 @@ test('calendar widgets inherit old settings and retain independent appearance af
   const migrated = restoreCalendarWidgets(legacy);
   deepStrictEqual(migrated.calendarWide, restoreWidgetPreferences(legacy));
   deepStrictEqual(migrated.calendarCompact, migrated.calendarWide);
+  equal(migrated.lunarClock.frameWidth, 100);
+  equal(migrated.todayHorizontal.text, 'white');
+  equal(migrated.todayVertical.transparency, 0);
   const updated = {
     ...migrated,
     calendarWide: { ...migrated.calendarWide, text: 'white' as const, frameWidth: 61 },
@@ -91,8 +94,28 @@ test('widget shows a lunar year and rating, changing at midnight in Vietnam', ()
   equal(reference.lunarYear, 'Năm Bính Ngọ · 2026');
   equal(reference.compactLunarMonth, 'Âm · 10');
   equal(reference.compactLunarYear, 'Bính Ngọ · 2026');
+  equal(reference.shortWeekday, 'T6');
+  equal(reference.shortSolarMonth, 'thg 12');
+  equal(reference.shortLunarDate, '26/10');
+  equal(reference.solarDateLine, 'Thứ sáu · 4/12/2026');
+  equal(reference.lunarDateLine, 'Âm lịch · 26/10/2026 · Bính Ngọ');
   equal(reference.rating, 'Khá xấu · ★ 1,5/5');
   equal(widgetDate({ day: 6, month: 12, year: 2026 }, 'vi').rating, 'Xấu · ★ 0/5');
+});
+
+test('the iOS clock starts a new native timer at midnight in Vietnam', () => {
+  const appearance = widgetAppearance(restoreWidgetPreferences(null), gradient, 'vi');
+  const timeline = widgetTimeline(appearance, new Date('2026-12-03T17:10:00Z'), 'lunarClock');
+  const [opening, firstHour, nextDay] = timeline;
+  equal(opening.date.toISOString(), '2026-12-03T17:10:00.000Z');
+  equal(opening.props.clockStart, Date.parse('2026-12-03T17:00:00Z'));
+  equal(opening.props.clockPrefix, '00:');
+  equal(firstHour.date.toISOString(), '2026-12-03T18:00:00.000Z');
+  equal(firstHour.props.clockPrefix, '');
+  equal(nextDay.date.toISOString(), '2026-12-04T17:00:00.000Z');
+  equal(nextDay.props.clockStart, nextDay.date.getTime());
+  equal(nextDay.props.clockPrefix, '00:0');
+  equal(nextDay.props.solarDay, '5');
 });
 
 test('legacy photos keep their enabled state and can use the original colors', () => {

@@ -9,7 +9,7 @@ type Backdrops = {
   loaded: boolean;
   updateBackdrop: (scope: BackdropScope, change: BackdropChange) => Promise<void>;
 };
-const empty: Backdrops['backdrops'] = { month: emptyBackdrop, day: emptyBackdrop, calendarWide: emptyBackdrop, calendarCompact: emptyBackdrop };
+const empty = Object.fromEntries(backdropScopes.map((scope) => [scope, emptyBackdrop])) as Backdrops['backdrops'];
 
 const BackdropContext = createContext<Backdrops | null>(null);
 

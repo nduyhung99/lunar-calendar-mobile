@@ -14,5 +14,23 @@
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/lunar_small_home_widget_info" />
     </receiver>
+    <receiver android:name="expo.modules.lunarandroid.LunarClockHomeWidget" android:exported="false" android:label="@string/lunar_widget_clock_title">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/lunar_widget_clock_info" />
+    </receiver>
+    <receiver android:name="expo.modules.lunarandroid.TodayHorizontalHomeWidget" android:exported="false" android:label="@string/lunar_widget_horizontal_title">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/lunar_widget_horizontal_info" />
+    </receiver>
+    <receiver android:name="expo.modules.lunarandroid.TodayVerticalHomeWidget" android:exported="false" android:label="@string/lunar_widget_vertical_title">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/lunar_widget_vertical_info" />
+    </receiver>
   </application>
 </manifest>

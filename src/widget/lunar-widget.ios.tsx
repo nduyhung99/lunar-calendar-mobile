@@ -9,7 +9,14 @@ import type { WidgetProps } from './date';
 function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
   'widget';
 
+  const clock = props.variant === 'lunarClock';
+  const horizontal = props.variant === 'todayHorizontal';
+  const vertical = props.variant === 'todayVertical';
   const compact = environment.widgetFamily === 'systemSmall';
+  const shape = horizontal ? frame({ width: 134, height: 68 })
+    : vertical ? frame({ width: 70, height: 132 })
+      : frame({ maxWidth: Infinity, maxHeight: Infinity });
+  const lunarLabel = props.language === 'en' ? 'Lunar' : 'Âm lịch';
   const ink = props.textColor;
   const fontScale = (props.fontSize ?? 100) / 100;
   const frameWidth = (props.frameWidth ?? props.frameSize ?? 100) / 100;
@@ -29,6 +36,12 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
   };
   const text = (size: number, weight: 'medium' | 'semibold' | 'bold' | 'heavy', lines = 1) =>
     [font({ size: size * fontScale, weight }), foregroundStyle(ink), lineLimit(lines), minimumScaleFactor(0.7)];
+  const clockText = [font({ size: 43 * fontScale, weight: 'medium', design: 'monospaced' }), foregroundStyle(ink),
+    lineLimit(1), minimumScaleFactor(0.7)];
+  const clockStart = props.clockStart;
+  const timerInterval = clockStart === undefined ? null : {
+    lower: new Date(clockStart), upper: new Date(clockStart + 86_400_000),
+  };
 
   return (
     <ZStack modifiers={[
@@ -36,7 +49,7 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
       containerBackground('#00000000', 'widget'), widgetURL('lunar-calendar:///'),
     ]}>
       <ZStack alignment="topTrailing" modifiers={[
-        frame({ maxWidth: Infinity, maxHeight: Infinity }), background(fill), cornerRadius(12),
+        shape, background(fill), cornerRadius(12),
         scaleEffect({ x: frameWidth, y: frameHeight }), opacity(backgroundOpacity),
       ]}>
         {props.photoUri && (
@@ -58,25 +71,55 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
           </>
         )}
       </ZStack>
-      <VStack spacing={3 * spacingScale} modifiers={[
-        padding({ horizontal: compact ? 7 : 12, vertical: 6 }), scaleEffect(contentScale),
-      ]}>
-        <HStack alignment="center" spacing={(compact ? 4 : 9) * spacingScale}>
-          <VStack spacing={1} modifiers={[frame({ maxWidth: Infinity })]}>
-            <Text modifiers={text(compact ? 10 : 12, 'semibold')}>{props.solarMonth}</Text>
-            <Text modifiers={text(compact ? 35 : 46, 'heavy')}>{props.solarDay}</Text>
-            <Text modifiers={text(compact ? 12 : 16, 'bold')}>{props.weekday}</Text>
-            <Text modifiers={text(compact ? 10 : 12, 'medium')}>{props.solarYear}</Text>
-          </VStack>
-          <Divider modifiers={[frame({ height: (compact ? 68 : 80) * spacingScale }), opacity(0.45)]} />
-          <VStack spacing={(compact ? 1 : 3) * spacingScale} modifiers={[frame({ maxWidth: Infinity })]}>
-            <Text modifiers={text(compact ? 10 : 11, 'semibold', compact || stackLunar ? 2 : 1)}>{lunarMonth}</Text>
-            <Text modifiers={text(compact ? 23 : 27, 'heavy')}>{props.lunarDay}</Text>
-            <Text modifiers={text(compact ? 10 : 12, 'semibold', compact || stackLunar ? 2 : 1)}>{lunarYear}</Text>
+      {clock ? (
+        <VStack spacing={2 * spacingScale} modifiers={[padding({ horizontal: 12, vertical: 6 }), scaleEffect(contentScale)]}>
+          <HStack spacing={0}>
+            {!!props.clockPrefix && <Text modifiers={clockText}>{props.clockPrefix}</Text>}
+            {timerInterval
+              ? <Text timerInterval={timerInterval} countsDown={false} modifiers={clockText} />
+              : <Text modifiers={clockText}>—:—</Text>}
+          </HStack>
+          <Text modifiers={text(12, 'semibold')}>{props.solarDateLine}</Text>
+          <Text modifiers={text(12, 'medium')}>{props.lunarDateLine}</Text>
+          <Text modifiers={text(12, 'bold')}>{props.rating}</Text>
+        </VStack>
+      ) : horizontal ? (
+        <HStack spacing={6 * spacingScale} modifiers={[frame({ width: 122 }), scaleEffect(contentScale)]}>
+          <Text modifiers={text(31, 'heavy')}>{props.solarDay}</Text>
+          <VStack alignment="leading" spacing={1}>
+            <Text modifiers={text(11, 'bold')}>{props.weekday}</Text>
+            <Text modifiers={text(10, 'medium')}>{props.shortLunarDate} {lunarLabel}</Text>
           </VStack>
         </HStack>
-        <Text modifiers={text(compact ? 10 : 12, 'bold')}>{props.rating}</Text>
-      </VStack>
+      ) : vertical ? (
+        <VStack spacing={spacingScale} modifiers={[frame({ width: 62 }), scaleEffect(contentScale)]}>
+          <Text modifiers={text(11, 'bold')}>{props.shortWeekday}</Text>
+          <Text modifiers={text(33, 'heavy')}>{props.solarDay}</Text>
+          <Text modifiers={text(10, 'medium')}>{props.shortSolarMonth}</Text>
+          <Text modifiers={text(15, 'bold')}>{props.shortLunarDate}</Text>
+          <Text modifiers={text(10, 'medium')}>{lunarLabel}</Text>
+        </VStack>
+      ) : (
+        <VStack spacing={3 * spacingScale} modifiers={[
+          padding({ horizontal: compact ? 7 : 12, vertical: 6 }), scaleEffect(contentScale),
+        ]}>
+          <HStack alignment="center" spacing={(compact ? 4 : 9) * spacingScale}>
+            <VStack spacing={1} modifiers={[frame({ maxWidth: Infinity })]}>
+              <Text modifiers={text(compact ? 10 : 12, 'semibold')}>{props.solarMonth}</Text>
+              <Text modifiers={text(compact ? 35 : 46, 'heavy')}>{props.solarDay}</Text>
+              <Text modifiers={text(compact ? 12 : 16, 'bold')}>{props.weekday}</Text>
+              <Text modifiers={text(compact ? 10 : 12, 'medium')}>{props.solarYear}</Text>
+            </VStack>
+            <Divider modifiers={[frame({ height: (compact ? 68 : 80) * spacingScale }), opacity(0.45)]} />
+            <VStack spacing={(compact ? 1 : 3) * spacingScale} modifiers={[frame({ maxWidth: Infinity })]}>
+              <Text modifiers={text(compact ? 10 : 11, 'semibold', compact || stackLunar ? 2 : 1)}>{lunarMonth}</Text>
+              <Text modifiers={text(compact ? 23 : 27, 'heavy')}>{props.lunarDay}</Text>
+              <Text modifiers={text(compact ? 10 : 12, 'semibold', compact || stackLunar ? 2 : 1)}>{lunarYear}</Text>
+            </VStack>
+          </HStack>
+          <Text modifiers={text(compact ? 10 : 12, 'bold')}>{props.rating}</Text>
+        </VStack>
+      )}
     </ZStack>
   );
 }
@@ -84,6 +127,7 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
 const initialProps: WidgetProps = {
   solarMonth: 'Dương lịch', solarDay: '—', weekday: '', solarYear: '',
   lunarMonth: 'Âm lịch', lunarDay: '—', lunarYear: '', compactLunarMonth: 'Âm lịch', compactLunarYear: '', stackedLunarMonth: 'Âm lịch', stackedLunarYear: '',
+  shortWeekday: '', shortSolarMonth: '', shortLunarDate: '—', solarDateLine: '', lunarDateLine: '',
   rating: 'Mở Lịch Âm', decorated: true, transparency: 0, fontSize: 100,
   frameWidth: 100, frameHeight: 100, contentSize: 100,
   textColor: '#FFFFFF', backgroundStart: '#1742CD', backgroundEnd: '#235DE8', language: 'vi',
@@ -91,3 +135,7 @@ const initialProps: WidgetProps = {
 
 export const calendarWide = createWidget('LunarCalendarWidget', LunarWidget, initialProps);
 export const calendarCompact = createWidget('LunarCompactCalendarWidget', LunarWidget, initialProps);
+
+export const lunarClock = createWidget<WidgetProps>('LunarClockWidget', LunarWidget, { ...initialProps, variant: 'lunarClock' });
+export const todayHorizontal = createWidget<WidgetProps>('TodayHorizontalWidget', LunarWidget, { ...initialProps, variant: 'todayHorizontal' });
+export const todayVertical = createWidget<WidgetProps>('TodayVerticalWidget', LunarWidget, { ...initialProps, variant: 'todayVertical' });

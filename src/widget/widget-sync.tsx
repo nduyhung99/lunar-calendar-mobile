@@ -3,23 +3,22 @@ import { AppState, Platform } from 'react-native';
 import { useBackdrops } from '../backdrop/provider';
 import { activeBackdrop } from '../backdrop/scopes';
 import { useAppTheme } from '../ui/theme';
-import { widgetAppearance } from './appearance';
+import { widgetAppearance, type CalendarWidgetAppearances } from './appearance';
+import { calendarWidgetIds } from './variants';
 import { syncHomeWidget } from './platform';
 
 export function WidgetSync() {
   const { loaded, widget, colors, language } = useAppTheme();
   const { backdrops, loaded: photosLoaded } = useBackdrops();
-  const { calendarWide, calendarCompact } = backdrops;
   const [gradientStart, gradientEnd] = colors.gradient;
   const pending = useRef(Promise.resolve());
   useEffect(() => {
     if (!loaded || !photosLoaded || Platform.OS === 'web') return;
     let active = true;
     const gradient = [gradientStart, gradientEnd] as const;
-    const appearances = {
-      calendarWide: widgetAppearance(widget.calendarWide, gradient, language, activeBackdrop(calendarWide)),
-      calendarCompact: widgetAppearance(widget.calendarCompact, gradient, language, activeBackdrop(calendarCompact)),
-    };
+    const appearances = Object.fromEntries(calendarWidgetIds.map((id) => [
+      id, widgetAppearance(widget[id], gradient, language, activeBackdrop(backdrops[id])),
+    ])) as CalendarWidgetAppearances;
     function sync() {
       pending.current = pending.current.then(async () => {
         if (active) await syncHomeWidget(appearances);
@@ -33,6 +32,6 @@ export function WidgetSync() {
       active = false;
       subscription.remove();
     };
-  }, [loaded, photosLoaded, widget, calendarWide, calendarCompact, gradientStart, gradientEnd, language]);
+  }, [loaded, photosLoaded, widget, backdrops, gradientStart, gradientEnd, language]);
   return null;
 }
