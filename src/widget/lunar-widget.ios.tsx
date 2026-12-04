@@ -13,6 +13,11 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
   const ink = props.textColor;
   const fontScale = (props.fontSize ?? 100) / 100;
   const frameScale = (props.frameSize ?? 100) / 100;
+  const contentScale = props.contentScale ?? frameScale;
+  const spacingScale = props.spacingScale ?? Math.min(1, fontScale);
+  const stackLunar = props.stackLunar ?? false;
+  const lunarMonth = stackLunar ? props.stackedLunarMonth : compact ? props.compactLunarMonth : props.lunarMonth;
+  const lunarYear = stackLunar ? props.stackedLunarYear : compact ? props.compactLunarYear : props.lunarYear;
   const backgroundOpacity = 1 - (props.transparency ?? 0) / 100;
   const fill = props.backgroundStart === props.backgroundEnd ? props.backgroundStart : {
     type: 'linearGradient' as const,
@@ -51,19 +56,21 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
           </>
         )}
       </ZStack>
-      <VStack spacing={3} modifiers={[padding({ horizontal: compact ? 7 : 12, vertical: 6 })]}>
-        <HStack alignment="center" spacing={compact ? 4 : 9}>
+      <VStack spacing={3 * spacingScale} modifiers={[
+        padding({ horizontal: compact ? 7 : 12, vertical: 6 }), scaleEffect(contentScale),
+      ]}>
+        <HStack alignment="center" spacing={(compact ? 4 : 9) * spacingScale}>
           <VStack spacing={1} modifiers={[frame({ maxWidth: Infinity })]}>
             <Text modifiers={text(compact ? 10 : 12, 'semibold')}>{props.solarMonth}</Text>
             <Text modifiers={text(compact ? 35 : 46, 'heavy')}>{props.solarDay}</Text>
             <Text modifiers={text(compact ? 12 : 16, 'bold')}>{props.weekday}</Text>
             <Text modifiers={text(compact ? 10 : 12, 'medium')}>{props.solarYear}</Text>
           </VStack>
-          <Divider modifiers={[frame({ height: compact ? 68 : 80 }), opacity(0.45)]} />
-          <VStack spacing={compact ? 1 : 3} modifiers={[frame({ maxWidth: Infinity })]}>
-            <Text modifiers={text(compact ? 10 : 11, 'semibold', compact ? 2 : 1)}>{compact ? props.compactLunarMonth : props.lunarMonth}</Text>
+          <Divider modifiers={[frame({ height: (compact ? 68 : 80) * spacingScale }), opacity(0.45)]} />
+          <VStack spacing={(compact ? 1 : 3) * spacingScale} modifiers={[frame({ maxWidth: Infinity })]}>
+            <Text modifiers={text(compact ? 10 : 11, 'semibold', compact || stackLunar ? 2 : 1)}>{lunarMonth}</Text>
             <Text modifiers={text(compact ? 23 : 27, 'heavy')}>{props.lunarDay}</Text>
-            <Text modifiers={text(compact ? 10 : 12, 'semibold', compact ? 2 : 1)}>{compact ? props.compactLunarYear : props.lunarYear}</Text>
+            <Text modifiers={text(compact ? 10 : 12, 'semibold', compact || stackLunar ? 2 : 1)}>{lunarYear}</Text>
           </VStack>
         </HStack>
         <Text modifiers={text(compact ? 10 : 12, 'bold')}>{props.rating}</Text>
@@ -74,7 +81,8 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
 
 export default createWidget('LunarCalendarWidget', LunarWidget, {
   solarMonth: 'Dương lịch', solarDay: '—', weekday: '', solarYear: '',
-  lunarMonth: 'Âm lịch', lunarDay: '—', lunarYear: '', compactLunarMonth: 'Âm lịch', compactLunarYear: '',
-  rating: 'Mở Lịch Âm', decorated: true, transparency: 0, fontSize: 100, frameSize: 100,
+  lunarMonth: 'Âm lịch', lunarDay: '—', lunarYear: '', compactLunarMonth: 'Âm lịch', compactLunarYear: '', stackedLunarMonth: 'Âm lịch', stackedLunarYear: '',
+  rating: 'Mở Lịch Âm', decorated: true, transparency: 0, fontSize: 100, frameSize: 100, contentSize: 100,
+  contentScale: 1, spacingScale: 1, stackLunar: false,
   textColor: '#FFFFFF', backgroundStart: '#1742CD', backgroundEnd: '#235DE8', language: 'vi',
 });

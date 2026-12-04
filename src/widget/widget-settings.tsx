@@ -13,7 +13,7 @@ import { radius } from '../ui/shape';
 import { normalizeHex } from '../ui/theme-colors';
 import { useAppTheme } from '../ui/theme';
 import { AdjustmentSlider } from './adjustment-slider';
-import { widgetAdjustments, widgetAppearance, widgetBackgrounds, type WidgetAdjustment, type WidgetBackground } from './appearance';
+import { widgetAdjustments, widgetAppearance, widgetBackgrounds, widgetContentLayout, type WidgetAdjustment, type WidgetBackground } from './appearance';
 import { widgetDate } from './date';
 
 const backgrounds: Record<WidgetBackground, readonly [string, string]> = {
@@ -26,6 +26,7 @@ const adjustments = [
   { key: 'transparency', vi: 'Độ trong suốt của nền', en: 'Background transparency' },
   { key: 'fontSize', vi: 'Cỡ chữ widget', en: 'Widget text size' },
   { key: 'frameSize', vi: 'Kích cỡ khung nền', en: 'Background frame size' },
+  { key: 'contentSize', vi: 'Kích cỡ bố cục chữ', en: 'Content layout size' },
 ] as const;
 
 export function WidgetSettings() {
@@ -43,6 +44,7 @@ export function WidgetSettings() {
     ...(draft ? { [draft.key]: draft.value } : {}),
   }, colors.gradient, language, activeBackdrop(backdrops.widget));
   const date = widgetDate(today, language);
+  const { contentScale, spacingScale, stackLunar } = widgetContentLayout(preview);
   const ink = { color: preview.textColor };
   const compact = size === '2×2';
   const scale = preview.fontSize / 100;
@@ -51,6 +53,8 @@ export function WidgetSettings() {
     const { fontSize } = font(size, small);
     return { fontSize, lineHeight: fontSize * 1.1 };
   };
+  const lunarMonth = stackLunar ? date.stackedLunarMonth : compact ? date.compactLunarMonth : date.lunarMonth;
+  const lunarYear = stackLunar ? date.stackedLunarYear : compact ? date.compactLunarYear : date.lunarYear;
   const divider = preview.textColor === '#FFFFFF' ? '#FFFFFF65' : '#00000060';
   const orbitFill = preview.textColor === '#FFFFFF' ? '#FFFFFF24' : '#00000012';
   const guide = Platform.OS === 'ios'
@@ -98,22 +102,24 @@ export function WidgetSettings() {
               </>
             )}
           </LinearGradient>
-          <View style={[styles.dateRow, compact && styles.compactDateRow]}>
-            <View style={styles.dateColumn}>
-              <Text style={[styles.dateText, font(12, 10), ink]}>{date.solarMonth}</Text>
-              <Text style={[styles.day, dayFont(48, 36), ink]}>{date.solarDay}</Text>
-              <Text style={[styles.weekday, font(16, 12), ink]}>{date.weekday}</Text>
-              <Text style={[styles.dateText, font(12, 10), ink]}>{date.solarYear}</Text>
+          <View style={{ gap: 4 * spacingScale, transform: [{ scale: contentScale }] }}>
+            <View style={[styles.dateRow, { gap: (compact ? 4 : 6) * spacingScale }]}>
+              <View style={[styles.dateColumn, { gap: spacingScale }]}>
+                <Text style={[styles.dateText, font(12, 10), ink]}>{date.solarMonth}</Text>
+                <Text style={[styles.day, dayFont(48, 36), ink]}>{date.solarDay}</Text>
+                <Text style={[styles.weekday, font(16, 12), ink]}>{date.weekday}</Text>
+                <Text style={[styles.dateText, font(12, 10), ink]}>{date.solarYear}</Text>
+              </View>
+              <View style={[styles.divider, { backgroundColor: divider }]} />
+              <View style={[styles.dateColumn, { gap: spacingScale }]}>
+                <Text style={[styles.dateText, font(12, 10), ink]}>{lunarMonth}</Text>
+                <Text style={[styles.day, dayFont(27, 23), ink]}>{date.lunarDay}</Text>
+                <Text style={[styles.dateText, font(12, 10), ink]}>{lunarYear}</Text>
+              </View>
             </View>
-            <View style={[styles.divider, { backgroundColor: divider }]} />
-            <View style={styles.dateColumn}>
-              <Text style={[styles.dateText, font(12, 10), ink]}>{compact ? date.compactLunarMonth : date.lunarMonth}</Text>
-              <Text style={[styles.day, dayFont(27, 23), ink]}>{date.lunarDay}</Text>
-              <Text style={[styles.dateText, font(12, 10), ink]}>{compact ? date.compactLunarYear : date.lunarYear}</Text>
-            </View>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+              style={[styles.rating, font(12, 10), ink]}>{date.rating}</Text>
           </View>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
-            style={[styles.rating, font(12, 10), ink]}>{date.rating}</Text>
         </View>
       </View>
       <View>
@@ -219,17 +225,16 @@ const styles = StyleSheet.create({
   sizeOptions: { flexDirection: 'row', gap: 6 },
   backdrop: { backgroundColor: '#73839C', borderRadius: radius.panel, alignSelf: 'center', width: '100%', maxWidth: 360, overflow: 'hidden' },
   compactBackdrop: { maxWidth: 156 },
-  preview: { justifyContent: 'center', minHeight: 140, paddingHorizontal: 8, paddingVertical: 8, gap: 4 },
+  preview: { justifyContent: 'center', minHeight: 140, paddingHorizontal: 8, paddingVertical: 8 },
   compactPreview: { minHeight: 156, paddingHorizontal: 5 },
   previewBackground: { borderRadius: radius.panel, overflow: 'hidden' },
-  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  compactDateRow: { gap: 4 },
+  dateRow: { flexDirection: 'row', alignItems: 'center' },
   orbit: { position: 'absolute', borderWidth: 1, borderRadius: 999 },
   outerOrbit: { width: 160, height: 160, top: -57, right: -54 },
   innerOrbit: { width: 110, height: 110, top: -32, right: -29 },
   moon: { position: 'absolute', top: 11, right: 14, opacity: 0.3, transform: [{ rotate: '-17deg' }] },
-  dateColumn: { flex: 1, minWidth: 0, alignItems: 'center', gap: 1 },
-  divider: { width: 1, height: 86 },
+  dateColumn: { flex: 1, minWidth: 0, alignItems: 'center' },
+  divider: { width: 1, alignSelf: 'stretch' },
   dateText: { fontWeight: '600', textAlign: 'center' },
   day: { fontWeight: '900', fontVariant: ['tabular-nums'] },
   weekday: { fontWeight: '800', textAlign: 'center' },

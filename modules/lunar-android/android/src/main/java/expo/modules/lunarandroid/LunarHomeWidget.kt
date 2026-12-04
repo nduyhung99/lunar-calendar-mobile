@@ -18,6 +18,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.Bundle
 import android.util.TypedValue
 import org.json.JSONObject
 import java.io.File
@@ -27,6 +28,7 @@ import java.nio.ByteOrder
 import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.TimeZone
+import kotlin.math.roundToInt
 
 class LunarSmallHomeWidget : LunarHomeWidget() {
   override val compact = true
@@ -38,6 +40,10 @@ open class LunarHomeWidget : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     updateWidgets(context, manager, ids, compact)
     scheduleNextDay(context)
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
+    updateWidget(context, manager, id, compact, options)
   }
 
   override fun onReceive(context: Context, intent: Intent) {
@@ -80,6 +86,8 @@ open class LunarHomeWidget : AppWidgetProvider() {
         .putInt("transparency", settings.getInt("transparency").coerceIn(0, 100))
         .putInt("fontSize", settings.getInt("fontSize").coerceIn(75, 120))
         .putInt("frameSize", settings.getInt("frameSize").coerceIn(80, 100))
+        .putFloat("contentScale", settings.optDouble("contentScale", 1.0).coerceIn(0.52, 1.0).toFloat())
+        .putBoolean("stackLunar", settings.optBoolean("stackLunar"))
         .putString("photo", photoPath)
         .putFloat("photoOverlayOpacity", settings.optDouble("photoOverlayOpacity", 0.0).coerceIn(0.0, 1.0).toFloat())
         .apply()
@@ -102,7 +110,10 @@ open class LunarHomeWidget : AppWidgetProvider() {
     }
 
     private fun updateWidgets(context: Context, manager: AppWidgetManager, ids: IntArray, compact: Boolean) {
-      if (ids.isEmpty()) return
+      for (id in ids) updateWidget(context, manager, id, compact, manager.getAppWidgetOptions(id))
+    }
+
+    private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int, compact: Boolean, options: Bundle) {
       val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
       val english = prefs.getBoolean("english", false)
       val ink = prefs.getInt("text", Color.WHITE)
@@ -112,6 +123,8 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val opacity = (100 - prefs.getInt("transparency", 0)) / 100f
       val fontScale = prefs.getInt("fontSize", 100) / 100f
       val frameScale = prefs.getInt("frameSize", 100) / 100f
+      val contentScale = prefs.getFloat("contentScale", frameScale).coerceAtMost(frameScale)
+      val stackLunar = prefs.getBoolean("stackLunar", frameScale < 0.9f)
       val now = GregorianCalendar(vietnam)
       val solarYear = now.get(Calendar.YEAR)
       val solarMonth = now.get(Calendar.MONTH) + 1
@@ -122,22 +135,38 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val encoded = lunarData(context, now.timeInMillis)
       val views = RemoteViews(context.packageName, R.layout.lunar_home_widget)
       val screen = context.resources.displayMetrics
-      val width = ids.asSequence().mapNotNull { id ->
-        manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 18 }
-      }.minOrNull() ?: if (compact) 110 else 236
-      val ratingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
-      fun bind(id: Int, value: String, wideSize: Float = 12f, compactSize: Float = 10f) {
-        views.setTextViewText(id, value)
-        views.setTextColor(id, ink)
-        val size = (if (compact) compactSize else wideSize) * fontScale
-        if (id == R.id.lunar_widget_rating) {
-          ratingPaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, screen)
-          val available = (width - 18) * screen.density
-          val fit = (available / ratingPaint.measureText(value).coerceAtLeast(1f)).coerceAtMost(1f)
-          views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, ratingPaint.textSize * fit)
-        } else {
-          views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, size)
-        }
+      val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 18 }
+        ?: if (compact) 110 else 236
+      val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).takeIf { it > 18 }
+        ?: if (compact) 110 else 130
+      val density = screen.density
+      val horizontalInset = (((1f - contentScale) * width / 2f + 7f * contentScale) * density).roundToInt()
+      val verticalInset = (((1f - contentScale) * height / 2f + 4f * contentScale) * density).roundToInt()
+      val spacing = contentScale * fontScale.coerceAtMost(1f) * density
+      val columnGap = (4f * spacing).roundToInt()
+      views.setViewPadding(R.id.lunar_widget_contents, horizontalInset, verticalInset, horizontalInset, verticalInset)
+      views.setViewPadding(R.id.lunar_widget_solar_column, 0, 0, columnGap, 0)
+      views.setViewPadding(R.id.lunar_widget_lunar_column, columnGap, 0, 0, 0)
+      views.setViewPadding(R.id.lunar_widget_rating, 0, (3f * spacing).roundToInt(), 0, 0)
+
+      val contentWidth = width * density - 2 * horizontalInset
+      val columnWidth = (contentWidth - 2 * columnGap - density) / 2f
+      val contentHeight = height * density - 2 * verticalInset
+      val preferredScale = fontScale * contentScale
+      val referenceHeight = if (compact) 88f else 112f
+      val preferredHeight = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, referenceHeight * preferredScale, screen)
+      val heightFit = (contentHeight / preferredHeight).coerceIn(0.1f, 1f)
+      val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
+
+      fun bind(viewId: Int, value: String, wideSize: Float = 12f, compactSize: Float = 10f) {
+        views.setTextViewText(viewId, value)
+        views.setTextColor(viewId, ink)
+        val size = (if (compact) compactSize else wideSize) * preferredScale * heightFit
+        textPaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, screen)
+        val available = if (viewId == R.id.lunar_widget_rating) contentWidth else columnWidth
+        val longestLine = value.lineSequence().maxOf { textPaint.measureText(it) }.coerceAtLeast(1f)
+        val widthFit = (available / longestLine).coerceIn(0.1f, 1f)
+        views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_PX, textPaint.textSize * widthFit)
       }
       bind(R.id.lunar_widget_solar_month, "$monthLabel $solarMonth")
       bind(R.id.lunar_widget_solar_day, now.get(Calendar.DAY_OF_MONTH).toString(), 43f, 34f)
@@ -151,11 +180,19 @@ open class LunarHomeWidget : AppWidgetProvider() {
         val yearName = stems[(lunarYear + 6) % 10] + " " + branches[(lunarYear + 8) % 12]
         val halfStars = (encoded shr 11) and 15
         val half = if (halfStars % 2 == 0) "" else if (english) ".5" else ",5"
-        val lunarHeader = if (compact) "${if (english) "Lunar" else "Âm"} · $lunarMonth$leap"
-          else "$lunarLabel · $monthLabel $lunarMonth$leap"
+        val lunarHeader = when {
+          stackLunar -> "$lunarLabel\n$monthLabel $lunarMonth$leap"
+          compact -> "${if (english) "Lunar" else "Âm"} · $lunarMonth$leap"
+          else -> "$lunarLabel · $monthLabel $lunarMonth$leap"
+        }
+        val lunarYearText = when {
+          stackLunar -> "$yearLabel $yearName\n$lunarYear"
+          compact -> "$yearName · $lunarYear"
+          else -> "$yearLabel $yearName · $lunarYear"
+        }
         bind(R.id.lunar_widget_lunar_month, lunarHeader, 11f)
         bind(R.id.lunar_widget_lunar_day, lunarDay.toString(), 24f, 23f)
-        bind(R.id.lunar_widget_lunar_year, if (compact) "$yearName · $lunarYear" else "$yearLabel $yearName · $lunarYear")
+        bind(R.id.lunar_widget_lunar_year, lunarYearText)
         bind(R.id.lunar_widget_rating, "${ratingLabel(halfStars, english)} · ★ ${halfStars / 2}$half/5")
       } else {
         bind(R.id.lunar_widget_lunar_month, lunarLabel)
@@ -176,7 +213,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
           context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         ))
       }
-      manager.updateAppWidget(ids, views)
+      manager.updateAppWidget(id, views)
     }
 
     private fun lunarData(context: Context, now: Long): Int? {

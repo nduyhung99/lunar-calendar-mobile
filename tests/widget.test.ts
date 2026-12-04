@@ -4,17 +4,17 @@ import { test } from 'node:test';
 import { activeBackdrop, restoreBackdrop } from '../src/backdrop/scopes.ts';
 import { getDayAlmanac } from '../src/calendar/day-almanac.ts';
 import { MAX_YEAR, MIN_YEAR, addDays, solarToLunar } from '../src/calendar/lunar.ts';
-import { restoreWidgetPreferences, widgetAppearance } from '../src/widget/appearance.ts';
+import { restoreWidgetPreferences, widgetAppearance, widgetContentLayout } from '../src/widget/appearance.ts';
 import { widgetDate, widgetTimeline } from '../src/widget/date.ts';
 
 const gradient = ['#1742CD', '#235DE8'] as const;
 
 test('saved widget options are independent of the app theme and restore old defaults', () => {
   const defaults = restoreWidgetPreferences(undefined);
-  deepStrictEqual(defaults, { background: 'theme', text: 'white', themeHex: null, transparency: 0, fontSize: 100, frameSize: 100 });
+  deepStrictEqual(defaults, { background: 'theme', text: 'white', themeHex: null, transparency: 0, fontSize: 100, frameSize: 100, contentSize: 100 });
   deepStrictEqual(widgetAppearance(defaults, gradient, 'vi'), {
     backgroundStart: gradient[0], backgroundEnd: gradient[1], textColor: '#FFFFFF', language: 'vi', decorated: true,
-    transparency: 0, fontSize: 100, frameSize: 100,
+    transparency: 0, fontSize: 100, frameSize: 100, contentSize: 100,
   });
   const custom = restoreWidgetPreferences({ background: 'theme', text: 'black', themeHex: '#7c4' });
   const customAppearance = widgetAppearance(custom, gradient, 'en');
@@ -36,6 +36,22 @@ test('saved widget options are independent of the app theme and restore old defa
   equal(legacy.transparency, 100);
   equal(legacy.fontSize, 80);
   equal(legacy.frameSize, 80);
+});
+
+test('widget content stays inside the frame and stacks lunar labels when narrowed', () => {
+  const defaults = restoreWidgetPreferences(null);
+  deepStrictEqual(widgetContentLayout(defaults), { contentScale: 1, spacingScale: 1, stackLunar: false });
+  const adjusted = restoreWidgetPreferences({ frameSize: 80, contentSize: 75, fontSize: 80 });
+  const layout = widgetContentLayout(adjusted);
+  equal(layout.contentScale.toFixed(2), '0.60');
+  equal(layout.spacingScale, 0.8);
+  equal(layout.stackLunar, true);
+  equal(widgetContentLayout({ ...defaults, frameSize: 85 }).stackLunar, true);
+  equal(widgetContentLayout({ ...defaults, contentSize: 85 }).stackLunar, true);
+  equal(restoreWidgetPreferences({ contentSize: 35 }).contentSize, 65);
+  const date = widgetDate({ day: 4, month: 12, year: 2026 }, 'vi');
+  equal(date.stackedLunarMonth, 'Âm lịch\nTháng 10');
+  equal(date.stackedLunarYear, 'Năm Bính Ngọ\n2026');
 });
 
 test('widget shows a lunar year and rating, changing at midnight in Vietnam', () => {

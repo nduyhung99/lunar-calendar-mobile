@@ -9,14 +9,14 @@ import { syncHomeWidget } from './platform';
 export function WidgetSync() {
   const { loaded, widget, colors, language } = useAppTheme();
   const { backdrops, loaded: photosLoaded } = useBackdrops();
-  const { photoUri, photoOverlayOpacity, textColor, backgroundStart, backgroundEnd, decorated, transparency, fontSize, frameSize } = widgetAppearance(widget, colors.gradient, language, activeBackdrop(backdrops.widget));
+  const { photoUri, photoOverlayOpacity, textColor, backgroundStart, backgroundEnd, decorated, transparency, fontSize, frameSize, contentSize } = widgetAppearance(widget, colors.gradient, language, activeBackdrop(backdrops.widget));
   const pending = useRef(Promise.resolve());
   useEffect(() => {
     if (!loaded || !photosLoaded || Platform.OS === 'web') return;
     let active = true;
     function sync() {
       pending.current = pending.current.then(async () => {
-        if (active) await syncHomeWidget({ textColor, backgroundStart, backgroundEnd, decorated, transparency, fontSize, frameSize, language, photoUri, photoOverlayOpacity });
+        if (active) await syncHomeWidget({ textColor, backgroundStart, backgroundEnd, decorated, transparency, fontSize, frameSize, contentSize, language, photoUri, photoOverlayOpacity });
       }).catch((error: unknown) => {
         console.warn('Could not refresh the home screen widget', error);
       });
@@ -27,6 +27,6 @@ export function WidgetSync() {
       active = false;
       subscription.remove();
     };
-  }, [loaded, photosLoaded, photoUri, photoOverlayOpacity, textColor, backgroundStart, backgroundEnd, decorated, transparency, fontSize, frameSize, language]);
+  }, [loaded, photosLoaded, photoUri, photoOverlayOpacity, textColor, backgroundStart, backgroundEnd, decorated, transparency, fontSize, frameSize, contentSize, language]);
   return null;
 }
