@@ -117,7 +117,7 @@ export function getDayAlmanac(date: SolarDate, lunar: LunarDate) {
   const auspiciousMansion = auspiciousMansions.has(mansionName);
   const trucStars = truc.auspicious === null ? 1 : truc.auspicious ? 1.5 : 0;
   const stars = Number(auspiciousDay) * 2 + trucStars + Number(auspiciousMansion) * 1.5;
-  const label = stars >= 4.5 ? 'Rất tốt' : stars >= 3 ? 'Khá tốt' : stars > 0 ? 'Kém tốt' : 'Không tốt';
+  const label = stars >= 4.5 ? 'Rất tốt' : stars >= 3 ? 'Khá tốt' : stars > 0 ? 'Khá xấu' : 'Xấu';
 
   const taboos = [];
   if ([3, 7, 13, 18, 22, 27].includes(lunar.day)) taboos.push('Tam Nương');

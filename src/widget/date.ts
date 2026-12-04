@@ -15,7 +15,6 @@ export type WidgetDate = {
   compactLunarMonth: string;
   compactLunarYear: string;
   rating: string;
-  ratingScore: string;
 };
 
 export function widgetDate(date: SolarDate, language: Language): WidgetDate {
@@ -33,8 +32,9 @@ export function widgetDate(date: SolarDate, language: Language): WidgetDate {
     lunarYear: almanac && lunar ? `${vi ? 'Năm' : 'Year'} ${almanac.canChi.year} · ${lunar.year}` : '—',
     compactLunarMonth: lunar ? `${vi ? 'Âm' : 'Lunar'} · ${lunar.month}${lunar.leap ? vi ? ' nhuận' : ' leap' : ''}` : '—',
     compactLunarYear: almanac && lunar ? `${almanac.canChi.year} · ${lunar.year}` : '—',
-    rating: almanac ? vi ? almanac.rating.label : ratingEnglish[almanac.rating.label] : '—',
-    ratingScore: almanac ? `★ ${vi ? String(almanac.rating.stars).replace('.', ',') : almanac.rating.stars}/5` : '—',
+    rating: almanac
+      ? `${vi ? almanac.rating.label : ratingEnglish[almanac.rating.label]} · ★ ${vi ? String(almanac.rating.stars).replace('.', ',') : almanac.rating.stars}/5`
+      : '—',
   };
 }
 

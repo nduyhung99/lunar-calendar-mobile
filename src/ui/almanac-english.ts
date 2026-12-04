@@ -43,5 +43,5 @@ export const observanceEnglish: Record<string, { meaning: string; favor: string;
 };
 
 export const ratingEnglish: Record<string, string> = {
-  'Không tốt': 'Unfavorable', 'Kém tốt': 'Less favorable', 'Khá tốt': 'Fairly favorable', 'Rất tốt': 'Very favorable',
+  'Xấu': 'Unfavorable', 'Khá xấu': 'Less favorable', 'Khá tốt': 'Fairly favorable', 'Rất tốt': 'Very favorable',
 };

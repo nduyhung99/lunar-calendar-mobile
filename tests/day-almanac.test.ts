@@ -35,7 +35,7 @@ test('July 12, 2023 matches Bích, Trực Kiến, Câu Trần and Nguyệt Đứ
   equal(day.truc.name, 'Kiến');
   equal(day.guardian.name, 'Câu Trần');
   equal(day.monthlyVirtue, true);
-  deepStrictEqual(day.rating, { label: 'Kém tốt', stars: 1.5 });
+  deepStrictEqual(day.rating, { label: 'Khá xấu', stars: 1.5 });
   deepStrictEqual(day.auspiciousHours.map(({ name }) => name), ['Dần', 'Mão', 'Tỵ', 'Thân', 'Tuất', 'Hợi']);
 });
 

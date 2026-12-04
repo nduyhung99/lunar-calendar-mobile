@@ -19,13 +19,13 @@ export function DayRating({ rating, centered = false }: { rating: DayAlmanac['ra
       accessibilityLabel={t(`${ratingLabel}, ${score} trên ${MAX_DAY_STARS} sao`, `${ratingLabel}, ${score} out of ${MAX_DAY_STARS} stars`)}
       style={[styles.rating, centered && styles.centeredRating, { backgroundColor: hue.background, borderColor: hue.border }]}
     >
+      <Text style={[styles.ratingText, centered && styles.centeredRatingText, { color: hue.text }]}>{ratingLabel} · {score}/{MAX_DAY_STARS}</Text>
       <View style={styles.stars} aria-hidden>
         {Array.from({ length: MAX_DAY_STARS }, (_, index) => {
           const fill = rating.stars - index;
           return <Ionicons key={index} name={fill >= 1 ? 'star' : fill === 0.5 ? 'star-half' : 'star-outline'} size={12} color={hue.text} />;
         })}
       </View>
-      <Text style={[styles.ratingText, centered && styles.centeredRatingText, { color: hue.text }]}>{score}/{MAX_DAY_STARS} · {ratingLabel}</Text>
     </View>
   );
 }

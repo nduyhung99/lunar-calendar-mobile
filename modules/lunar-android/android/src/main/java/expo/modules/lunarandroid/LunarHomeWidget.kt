@@ -14,6 +14,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.util.TypedValue
 import android.widget.RemoteViews
 import java.nio.ByteBuffer
@@ -58,13 +59,19 @@ open class LunarHomeWidget : AppWidgetProvider() {
     private val weekdaysVI = listOf("Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy")
     private val weekdaysEN = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
-    fun updateAppearance(context: Context, text: String, first: String, last: String, decorated: Boolean, language: String) {
+    fun updateAppearance(
+      context: Context, text: String, first: String, last: String, decorated: Boolean, language: String,
+      transparency: Int, fontSize: Int, frameSize: Int,
+    ) {
       context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         .putInt("text", Color.parseColor(text))
         .putInt("first", Color.parseColor(first))
         .putInt("last", Color.parseColor(last))
         .putBoolean("decorated", decorated)
         .putBoolean("english", language == "en")
+        .putInt("transparency", transparency.coerceIn(0, 100))
+        .putInt("fontSize", fontSize.coerceIn(75, 120))
+        .putInt("frameSize", frameSize.coerceIn(80, 100))
         .apply()
       refresh(context)
     }
@@ -92,6 +99,9 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val first = prefs.getInt("first", Color.rgb(23, 66, 205))
       val last = prefs.getInt("last", Color.rgb(35, 93, 232))
       val decorated = prefs.getBoolean("decorated", first != last)
+      val opacity = (100 - prefs.getInt("transparency", 0)) / 100f
+      val fontScale = prefs.getInt("fontSize", 100) / 100f
+      val frameScale = prefs.getInt("frameSize", 100) / 100f
       val now = GregorianCalendar(vietnam)
       val solarYear = now.get(Calendar.YEAR)
       val solarMonth = now.get(Calendar.MONTH) + 1
@@ -101,14 +111,27 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val lunarLabel = if (english) "Lunar" else "Âm lịch"
       val encoded = lunarData(context, now.timeInMillis)
       val views = RemoteViews(context.packageName, R.layout.lunar_home_widget)
-      fun bind(id: Int, value: String, compactSize: Float = 10f) {
+      val screen = context.resources.displayMetrics
+      val width = ids.asSequence().mapNotNull { id ->
+        manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 18 }
+      }.minOrNull() ?: if (compact) 110 else 236
+      val ratingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
+      fun bind(id: Int, value: String, wideSize: Float = 12f, compactSize: Float = 10f) {
         views.setTextViewText(id, value)
         views.setTextColor(id, ink)
-        if (compact) views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, compactSize)
+        val size = (if (compact) compactSize else wideSize) * fontScale
+        if (id == R.id.lunar_widget_rating) {
+          ratingPaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, screen)
+          val available = (width - 18) * screen.density
+          val fit = (available / ratingPaint.measureText(value).coerceAtLeast(1f)).coerceAtMost(1f)
+          views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, ratingPaint.textSize * fit)
+        } else {
+          views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, size)
+        }
       }
       bind(R.id.lunar_widget_solar_month, "$monthLabel $solarMonth")
-      bind(R.id.lunar_widget_solar_day, now.get(Calendar.DAY_OF_MONTH).toString(), 34f)
-      bind(R.id.lunar_widget_weekday, weekdays[now.get(Calendar.DAY_OF_WEEK) - 1], 12f)
+      bind(R.id.lunar_widget_solar_day, now.get(Calendar.DAY_OF_MONTH).toString(), 43f, 34f)
+      bind(R.id.lunar_widget_weekday, weekdays[now.get(Calendar.DAY_OF_WEEK) - 1], 16f, 12f)
       bind(R.id.lunar_widget_solar_year, solarYear.toString())
       if (encoded != null) {
         val lunarDay = encoded and 31
@@ -120,20 +143,18 @@ open class LunarHomeWidget : AppWidgetProvider() {
         val half = if (halfStars % 2 == 0) "" else if (english) ".5" else ",5"
         val lunarHeader = if (compact) "${if (english) "Lunar" else "Âm"} · $lunarMonth$leap"
           else "$lunarLabel · $monthLabel $lunarMonth$leap"
-        bind(R.id.lunar_widget_lunar_month, lunarHeader)
-        bind(R.id.lunar_widget_lunar_day, lunarDay.toString(), 23f)
+        bind(R.id.lunar_widget_lunar_month, lunarHeader, 11f)
+        bind(R.id.lunar_widget_lunar_day, lunarDay.toString(), 24f, 23f)
         bind(R.id.lunar_widget_lunar_year, if (compact) "$yearName · $lunarYear" else "$yearLabel $yearName · $lunarYear")
-        bind(R.id.lunar_widget_rating, ratingLabel(halfStars, english))
-        bind(R.id.lunar_widget_score, "★ ${halfStars / 2}$half/5")
+        bind(R.id.lunar_widget_rating, "${ratingLabel(halfStars, english)} · ★ ${halfStars / 2}$half/5")
       } else {
         bind(R.id.lunar_widget_lunar_month, lunarLabel)
         bind(R.id.lunar_widget_lunar_day, "—")
         bind(R.id.lunar_widget_lunar_year, "")
         bind(R.id.lunar_widget_rating, "")
-        bind(R.id.lunar_widget_score, "")
       }
       views.setInt(R.id.lunar_widget_divider, "setBackgroundColor", (ink and 0x00ffffff) or 0x55000000)
-      views.setImageViewBitmap(R.id.lunar_widget_background, background(first, last, ink, decorated, compact))
+      views.setImageViewBitmap(R.id.lunar_widget_background, background(first, last, ink, decorated, compact, opacity, frameScale))
       context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
         views.setOnClickPendingIntent(R.id.lunar_widget_root, PendingIntent.getActivity(
           context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -153,15 +174,20 @@ open class LunarHomeWidget : AppWidgetProvider() {
     private fun ratingLabel(halfStars: Int, english: Boolean) = when {
       halfStars >= 9 -> if (english) "Very favorable" else "Rất tốt"
       halfStars >= 6 -> if (english) "Fairly favorable" else "Khá tốt"
-      halfStars > 0 -> if (english) "Less favorable" else "Kém tốt"
-      else -> if (english) "Unfavorable" else "Không tốt"
+      halfStars > 0 -> if (english) "Less favorable" else "Khá xấu"
+      else -> if (english) "Unfavorable" else "Xấu"
     }
 
-    private fun background(first: Int, last: Int, ink: Int, decorated: Boolean, compact: Boolean): Bitmap {
+    private fun background(
+      first: Int, last: Int, ink: Int, decorated: Boolean, compact: Boolean, opacity: Float, frameScale: Float,
+    ): Bitmap {
       val width = if (compact) 168 else 320
       val height = 168
       val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+      if (opacity == 0f) return bitmap
       val canvas = Canvas(bitmap)
+      canvas.scale(frameScale, frameScale, width / 2f, height / 2f)
+      canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (opacity * 255).toInt())
       val paint = Paint(Paint.ANTI_ALIAS_FLAG)
       val bounds = Path().apply {
         addRoundRect(0f, 0f, width.toFloat(), height.toFloat(), 18f, 18f, Path.Direction.CW)
@@ -189,6 +215,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
         paint.strokeWidth = 2f
         canvas.drawPath(moon, paint)
       }
+      canvas.restore()
       return bitmap
     }
 

@@ -1,7 +1,7 @@
 import { Circle, Divider, HStack, Image, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
-  background, containerBackground, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, offset,
-  opacity, padding, rotationEffect, strokeBorder, widgetURL,
+  background, containerBackground, cornerRadius, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, offset,
+  opacity, padding, rotationEffect, scaleEffect, strokeBorder, widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import type { WidgetProps } from './date';
@@ -11,6 +11,9 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
 
   const compact = environment.widgetFamily === 'systemSmall';
   const ink = props.textColor;
+  const fontScale = (props.fontSize ?? 100) / 100;
+  const frameScale = (props.frameSize ?? 100) / 100;
+  const backgroundOpacity = 1 - (props.transparency ?? 0) / 100;
   const fill = props.backgroundStart === props.backgroundEnd ? props.backgroundStart : {
     type: 'linearGradient' as const,
     colors: [props.backgroundStart, props.backgroundEnd],
@@ -18,39 +21,43 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
     endPoint: { x: 1, y: 1 },
   };
   const text = (size: number, weight: 'medium' | 'semibold' | 'bold' | 'heavy', lines = 1) =>
-    [font({ size, weight }), foregroundStyle(ink), lineLimit(lines), minimumScaleFactor(0.7)];
+    [font({ size: size * fontScale, weight }), foregroundStyle(ink), lineLimit(lines), minimumScaleFactor(0.7)];
 
   return (
-    <ZStack alignment="topTrailing" modifiers={[
+    <ZStack modifiers={[
       frame({ maxWidth: Infinity, maxHeight: Infinity }),
-      background(fill), containerBackground(fill, 'widget'), widgetURL('lunar-calendar:///'),
+      containerBackground('#00000000', 'widget'), widgetURL('lunar-calendar:///'),
     ]}>
-      {props.decorated && (
-        <>
-          <Circle modifiers={[strokeBorder({ content: ink, shape: 'circle' }), frame({ width: 136, height: 136 }), opacity(0.16), offset({ x: 45, y: -48 })]} />
-          <Circle modifiers={[foregroundStyle(ink), frame({ width: 93, height: 93 }), opacity(0.13), offset({ x: 23, y: -26 })]} />
-          <Image systemName="moon" modifiers={[font({ size: 22 }), foregroundStyle(ink), opacity(0.3),
-            rotationEffect(-17), offset({ x: -11, y: 9 })]} />
-        </>
-      )}
-      <HStack alignment="center" spacing={compact ? 4 : 9} modifiers={[
-        padding({ horizontal: compact ? 7 : 12, vertical: 8 }), frame({ maxWidth: Infinity, maxHeight: Infinity }),
+      <ZStack alignment="topTrailing" modifiers={[
+        frame({ maxWidth: Infinity, maxHeight: Infinity }), background(fill), cornerRadius(12),
+        scaleEffect(frameScale), opacity(backgroundOpacity),
       ]}>
-        <VStack spacing={1} modifiers={[frame({ maxWidth: Infinity })]}>
-          <Text modifiers={text(compact ? 10 : 12, 'semibold')}>{props.solarMonth}</Text>
-          <Text modifiers={text(compact ? 35 : 46, 'heavy')}>{props.solarDay}</Text>
-          <Text modifiers={text(compact ? 12 : 16, 'bold')}>{props.weekday}</Text>
-          <Text modifiers={text(compact ? 10 : 12, 'medium')}>{props.solarYear}</Text>
-        </VStack>
-        <Divider modifiers={[frame({ height: compact ? 76 : 88 }), opacity(0.45)]} />
-        <VStack spacing={compact ? 1 : 3} modifiers={[frame({ maxWidth: Infinity })]}>
-          <Text modifiers={text(compact ? 10 : 11, 'semibold', compact ? 2 : 1)}>{compact ? props.compactLunarMonth : props.lunarMonth}</Text>
-          <Text modifiers={text(compact ? 23 : 27, 'heavy')}>{props.lunarDay}</Text>
-          <Text modifiers={text(compact ? 10 : 12, 'semibold', compact ? 2 : 1)}>{compact ? props.compactLunarYear : props.lunarYear}</Text>
-          <Text modifiers={text(compact ? 10 : 12, 'bold', compact ? 2 : 1)}>{props.rating}</Text>
-          <Text modifiers={text(compact ? 10 : 11, 'semibold')}>{props.ratingScore}</Text>
-        </VStack>
-      </HStack>
+        {props.decorated && (
+          <>
+            <Circle modifiers={[strokeBorder({ content: ink, shape: 'circle' }), frame({ width: 136, height: 136 }), opacity(0.16), offset({ x: 45, y: -48 })]} />
+            <Circle modifiers={[foregroundStyle(ink), frame({ width: 93, height: 93 }), opacity(0.13), offset({ x: 23, y: -26 })]} />
+            <Image systemName="moon" modifiers={[font({ size: 22 }), foregroundStyle(ink), opacity(0.3),
+              rotationEffect(-17), offset({ x: -11, y: 9 })]} />
+          </>
+        )}
+      </ZStack>
+      <VStack spacing={3} modifiers={[padding({ horizontal: compact ? 7 : 12, vertical: 6 })]}>
+        <HStack alignment="center" spacing={compact ? 4 : 9}>
+          <VStack spacing={1} modifiers={[frame({ maxWidth: Infinity })]}>
+            <Text modifiers={text(compact ? 10 : 12, 'semibold')}>{props.solarMonth}</Text>
+            <Text modifiers={text(compact ? 35 : 46, 'heavy')}>{props.solarDay}</Text>
+            <Text modifiers={text(compact ? 12 : 16, 'bold')}>{props.weekday}</Text>
+            <Text modifiers={text(compact ? 10 : 12, 'medium')}>{props.solarYear}</Text>
+          </VStack>
+          <Divider modifiers={[frame({ height: compact ? 68 : 80 }), opacity(0.45)]} />
+          <VStack spacing={compact ? 1 : 3} modifiers={[frame({ maxWidth: Infinity })]}>
+            <Text modifiers={text(compact ? 10 : 11, 'semibold', compact ? 2 : 1)}>{compact ? props.compactLunarMonth : props.lunarMonth}</Text>
+            <Text modifiers={text(compact ? 23 : 27, 'heavy')}>{props.lunarDay}</Text>
+            <Text modifiers={text(compact ? 10 : 12, 'semibold', compact ? 2 : 1)}>{compact ? props.compactLunarYear : props.lunarYear}</Text>
+          </VStack>
+        </HStack>
+        <Text modifiers={text(compact ? 10 : 12, 'bold')}>{props.rating}</Text>
+      </VStack>
     </ZStack>
   );
 }
@@ -58,6 +65,6 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
 export default createWidget('LunarCalendarWidget', LunarWidget, {
   solarMonth: 'Dương lịch', solarDay: '—', weekday: '', solarYear: '',
   lunarMonth: 'Âm lịch', lunarDay: '—', lunarYear: '', compactLunarMonth: 'Âm lịch', compactLunarYear: '',
-  rating: 'Mở Lịch Âm', ratingScore: '', decorated: true,
+  rating: 'Mở Lịch Âm', decorated: true, transparency: 0, fontSize: 100, frameSize: 100,
   textColor: '#FFFFFF', backgroundStart: '#1742CD', backgroundEnd: '#235DE8', language: 'vi',
 });

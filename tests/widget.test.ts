@@ -10,20 +10,31 @@ const gradient = ['#1742CD', '#235DE8'] as const;
 
 test('saved widget options are independent of the app theme and restore old defaults', () => {
   const defaults = restoreWidgetPreferences(undefined);
-  deepStrictEqual(defaults, { background: 'theme', text: 'white', themeHex: null });
+  deepStrictEqual(defaults, { background: 'theme', text: 'white', themeHex: null, transparency: 0, fontSize: 100, frameSize: 100 });
   deepStrictEqual(widgetAppearance(defaults, gradient, 'vi'), {
     backgroundStart: gradient[0], backgroundEnd: gradient[1], textColor: '#FFFFFF', language: 'vi', decorated: true,
+    transparency: 0, fontSize: 100, frameSize: 100,
   });
   const custom = restoreWidgetPreferences({ background: 'theme', text: 'black', themeHex: '#7c4' });
   const customAppearance = widgetAppearance(custom, gradient, 'en');
   equal(custom.themeHex, '#77CC44');
   equal(customAppearance.textColor, '#000000');
   equal(customAppearance.decorated, true);
-  equal(widgetAppearance({ ...custom, background: 'transparent' }, gradient, 'en').decorated, false);
   ok(customAppearance.backgroundStart !== gradient[0]);
-  equal(widgetAppearance({ ...custom, background: 'transparent' }, gradient, 'en').backgroundStart, '#00000000');
-  equal(widgetAppearance({ ...custom, background: 'white' }, gradient, 'en').backgroundStart, '#FFFFFF');
-  equal(widgetAppearance({ ...custom, background: 'black' }, gradient, 'en').backgroundStart, '#000000');
+  const adjusted = restoreWidgetPreferences({ background: 'white', transparency: 54, fontSize: 115, frameSize: 85 });
+  for (const [background, color] of [['white', '#FFFFFF'], ['black', '#000000'], ['theme', gradient[0]]] as const) {
+    const appearance = widgetAppearance({ ...adjusted, background }, gradient, 'en');
+    equal(appearance.backgroundStart, color);
+    equal(appearance.transparency, 54);
+    equal(appearance.fontSize, 115);
+    equal(appearance.frameSize, 85);
+    equal(appearance.decorated, background === 'theme');
+  }
+  const legacy = restoreWidgetPreferences({ background: 'transparent', fontSize: 80, frameSize: 10 });
+  equal(legacy.background, 'theme');
+  equal(legacy.transparency, 100);
+  equal(legacy.fontSize, 80);
+  equal(legacy.frameSize, 80);
 });
 
 test('widget shows a lunar year and rating, changing at midnight in Vietnam', () => {
@@ -38,8 +49,8 @@ test('widget shows a lunar year and rating, changing at midnight in Vietnam', ()
   equal(reference.lunarYear, 'Năm Bính Ngọ · 2026');
   equal(reference.compactLunarMonth, 'Âm · 10');
   equal(reference.compactLunarYear, 'Bính Ngọ · 2026');
-  equal(reference.rating, 'Kém tốt');
-  equal(reference.ratingScore, '★ 1,5/5');
+  equal(reference.rating, 'Khá xấu · ★ 1,5/5');
+  equal(widgetDate({ day: 6, month: 12, year: 2026 }, 'vi').rating, 'Xấu · ★ 0/5');
 });
 
 test('Android widget data matches lunar dates and ratings for the full supported calendar', () => {

@@ -8,15 +8,21 @@ import { ActionButton, Surface } from '../ui/primitives';
 import { radius } from '../ui/shape';
 import { normalizeHex } from '../ui/theme-colors';
 import { useAppTheme } from '../ui/theme';
-import { widgetAppearance, widgetBackgrounds, type WidgetBackground } from './appearance';
+import { AdjustmentSlider } from './adjustment-slider';
+import { widgetAdjustments, widgetAppearance, widgetBackgrounds, type WidgetAdjustment, type WidgetBackground } from './appearance';
 import { widgetDate } from './date';
 
 const backgrounds: Record<WidgetBackground, readonly [string, string]> = {
   theme: ['Theo màu ứng dụng', 'App theme'],
   black: ['Đen', 'Black'],
   white: ['Trắng', 'White'],
-  transparent: ['Trong suốt', 'Transparent'],
 };
+
+const adjustments = [
+  { key: 'transparency', vi: 'Độ trong suốt của nền', en: 'Background transparency' },
+  { key: 'fontSize', vi: 'Cỡ chữ widget', en: 'Widget text size' },
+  { key: 'frameSize', vi: 'Kích cỡ khung nền', en: 'Background frame size' },
+] as const;
 
 export function WidgetSettings() {
   const { colors, t, widget, update, language } = useAppTheme();
@@ -24,11 +30,22 @@ export function WidgetSettings() {
   const [size, setSize] = useState<'4×2' | '2×2'>('4×2');
   const [editingColor, setEditingColor] = useState(false);
   const [hex, setHex] = useState('');
+  const [draft, setDraft] = useState<{ key: WidgetAdjustment; value: number } | null>(null);
   const candidate = normalizeHex(hex);
-  const preview = widgetAppearance(editingColor && candidate ? { ...widget, themeHex: candidate } : widget, colors.gradient, language);
+  const preview = widgetAppearance({
+    ...widget,
+    ...(editingColor && candidate ? { themeHex: candidate } : {}),
+    ...(draft ? { [draft.key]: draft.value } : {}),
+  }, colors.gradient, language);
   const date = widgetDate(today, language);
   const ink = { color: preview.textColor };
   const compact = size === '2×2';
+  const scale = preview.fontSize / 100;
+  const font = (size: number, small: number) => ({ fontSize: (compact ? small : size) * scale });
+  const dayFont = (size: number, small: number) => {
+    const { fontSize } = font(size, small);
+    return { fontSize, lineHeight: fontSize * 1.1 };
+  };
   const divider = preview.textColor === '#FFFFFF' ? '#FFFFFF65' : '#00000060';
   const orbitFill = preview.textColor === '#FFFFFF' ? '#FFFFFF24' : '#00000012';
   const guide = Platform.OS === 'ios'
@@ -60,30 +77,37 @@ export function WidgetSettings() {
         </View>
       </View>
       <View style={[styles.backdrop, compact && styles.compactBackdrop]}>
-        <LinearGradient colors={[preview.backgroundStart, preview.backgroundEnd]}
-          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preview, compact && styles.compactPreview]}>
-          {preview.decorated && (
-            <View aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill}>
-              <View style={[styles.orbit, styles.outerOrbit, { borderColor: orbitFill }]} />
-              <View style={[styles.orbit, styles.innerOrbit, { borderColor: orbitFill, backgroundColor: orbitFill }]} />
-              <Ionicons name="moon-outline" color={preview.textColor} size={26} style={styles.moon} />
+        <View style={[styles.preview, compact && styles.compactPreview]}>
+          <LinearGradient aria-hidden pointerEvents="none" colors={[preview.backgroundStart, preview.backgroundEnd]}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            style={[StyleSheet.absoluteFill, styles.previewBackground, {
+              opacity: 1 - preview.transparency / 100, transform: [{ scale: preview.frameSize / 100 }],
+            }]}>
+            {preview.decorated && (
+              <>
+                <View style={[styles.orbit, styles.outerOrbit, { borderColor: orbitFill }]} />
+                <View style={[styles.orbit, styles.innerOrbit, { borderColor: orbitFill, backgroundColor: orbitFill }]} />
+                <Ionicons name="moon-outline" color={preview.textColor} size={26} style={styles.moon} />
+              </>
+            )}
+          </LinearGradient>
+          <View style={[styles.dateRow, compact && styles.compactDateRow]}>
+            <View style={styles.dateColumn}>
+              <Text style={[styles.dateText, font(12, 10), ink]}>{date.solarMonth}</Text>
+              <Text style={[styles.day, dayFont(48, 36), ink]}>{date.solarDay}</Text>
+              <Text style={[styles.weekday, font(16, 12), ink]}>{date.weekday}</Text>
+              <Text style={[styles.dateText, font(12, 10), ink]}>{date.solarYear}</Text>
             </View>
-          )}
-          <View style={styles.dateColumn}>
-            <Text style={[styles.dateText, compact && styles.compactText, ink]}>{date.solarMonth}</Text>
-            <Text style={[styles.solarDay, compact && styles.compactSolarDay, ink]}>{date.solarDay}</Text>
-            <Text style={[styles.weekday, compact && styles.compactWeekday, ink]}>{date.weekday}</Text>
-            <Text style={[styles.dateText, compact && styles.compactText, ink]}>{date.solarYear}</Text>
+            <View style={[styles.divider, { backgroundColor: divider }]} />
+            <View style={styles.dateColumn}>
+              <Text style={[styles.dateText, font(12, 10), ink]}>{compact ? date.compactLunarMonth : date.lunarMonth}</Text>
+              <Text style={[styles.day, dayFont(27, 23), ink]}>{date.lunarDay}</Text>
+              <Text style={[styles.dateText, font(12, 10), ink]}>{compact ? date.compactLunarYear : date.lunarYear}</Text>
+            </View>
           </View>
-          <View style={[styles.divider, { backgroundColor: divider }]} />
-          <View style={styles.dateColumn}>
-            <Text style={[styles.dateText, compact && styles.compactText, ink]}>{compact ? date.compactLunarMonth : date.lunarMonth}</Text>
-            <Text style={[styles.lunarDay, compact && styles.compactLunarDay, ink]}>{date.lunarDay}</Text>
-            <Text style={[styles.dateText, compact && styles.compactText, ink]}>{compact ? date.compactLunarYear : date.lunarYear}</Text>
-            <Text style={[styles.rating, compact && styles.compactText, ink]}>{date.rating}</Text>
-            <Text style={[styles.dateText, compact && styles.compactText, ink]}>{date.ratingScore}</Text>
-          </View>
-        </LinearGradient>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+            style={[styles.rating, font(12, 10), ink]}>{date.rating}</Text>
+        </View>
       </View>
       <View>
         <Text style={[styles.label, { color: colors.text }]}>{t('Màu chữ widget', 'Widget text color')}</Text>
@@ -151,7 +175,25 @@ export function WidgetSettings() {
           )}
         </>
       )}
-      {preview.backgroundStart === preview.textColor && preview.backgroundEnd === preview.textColor && (
+      {adjustments.map(({ key, vi, en }) => {
+        const label = t(vi, en);
+        const value = draft?.key === key ? draft.value : widget[key];
+        return (
+          <View key={key}>
+            <View style={styles.adjustmentHeader}>
+              <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+              <Text style={[styles.percent, { color: colors.accent }]}>{value}%</Text>
+            </View>
+            <AdjustmentSlider label={label} {...widgetAdjustments[key]} value={widget[key]}
+              onPreview={(next) => setDraft({ key, value: next })}
+              onCommit={(next) => {
+                setDraft(null);
+                update((previous) => ({ widget: { ...previous.widget, [key]: next } }));
+              }} />
+          </View>
+        );
+      })}
+      {preview.transparency === 0 && preview.backgroundStart === preview.textColor && preview.backgroundEnd === preview.textColor && (
         <Text style={[styles.guide, { color: colors.error }]}>{t('Chữ đang trùng màu nền. Chọn màu chữ còn lại để dễ đọc.', 'The text matches the background. Choose the other text color for readability.')}</Text>
       )}
       <Text style={[styles.guide, { color: colors.muted }]}>{guide}</Text>
@@ -169,23 +211,23 @@ const styles = StyleSheet.create({
   sizeOptions: { flexDirection: 'row', gap: 6 },
   backdrop: { backgroundColor: '#73839C', borderRadius: radius.panel, alignSelf: 'center', width: '100%', maxWidth: 360, overflow: 'hidden' },
   compactBackdrop: { maxWidth: 156 },
-  preview: { flexDirection: 'row', alignItems: 'center', minHeight: 140, paddingHorizontal: 8, paddingVertical: 8, gap: 6 },
-  compactPreview: { minHeight: 156, paddingHorizontal: 5, gap: 4 },
+  preview: { justifyContent: 'center', minHeight: 140, paddingHorizontal: 8, paddingVertical: 8, gap: 4 },
+  compactPreview: { minHeight: 156, paddingHorizontal: 5 },
+  previewBackground: { borderRadius: radius.panel, overflow: 'hidden' },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  compactDateRow: { gap: 4 },
   orbit: { position: 'absolute', borderWidth: 1, borderRadius: 999 },
   outerOrbit: { width: 160, height: 160, top: -57, right: -54 },
   innerOrbit: { width: 110, height: 110, top: -32, right: -29 },
   moon: { position: 'absolute', top: 11, right: 14, opacity: 0.3, transform: [{ rotate: '-17deg' }] },
   dateColumn: { flex: 1, minWidth: 0, alignItems: 'center', gap: 1 },
   divider: { width: 1, height: 86 },
-  dateText: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
-  solarDay: { fontSize: 48, lineHeight: 52, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  weekday: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
-  lunarDay: { fontSize: 27, lineHeight: 31, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  rating: { fontSize: 12, fontWeight: '800', marginTop: 2, textAlign: 'center' },
-  compactText: { fontSize: 10 },
-  compactSolarDay: { fontSize: 36, lineHeight: 40 },
-  compactWeekday: { fontSize: 12 },
-  compactLunarDay: { fontSize: 23, lineHeight: 26 },
+  dateText: { fontWeight: '600', textAlign: 'center' },
+  day: { fontWeight: '900', fontVariant: ['tabular-nums'] },
+  weekday: { fontWeight: '800', textAlign: 'center' },
+  rating: { fontWeight: '800', textAlign: 'center' },
+  adjustmentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  percent: { fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
   label: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 8, paddingVertical: 4 },
