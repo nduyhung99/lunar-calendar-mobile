@@ -1,3 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+  <application>
+    <receiver android:name="expo.modules.lunarandroid.LunarHomeWidget" android:exported="false" android:label="@string/lunar_home_widget_title">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.TIME_SET" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/lunar_home_widget_info" />
+    </receiver>
+  </application>
 </manifest>

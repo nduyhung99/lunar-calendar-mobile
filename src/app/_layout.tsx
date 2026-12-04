@@ -8,6 +8,7 @@ import type { IconName } from '../ui/primitives';
 import { AppThemeProvider, useAppTheme } from '../ui/theme';
 import { useTabBarBottomInset } from '../ui/android-platform';
 import { radius } from '../ui/shape';
+import { WidgetSync } from '../widget/widget-sync';
 
 function tabIcon(active: IconName, inactive: IconName) {
   return function TabIcon({ focused }: { focused: boolean }) {
@@ -36,6 +37,7 @@ function Navigation() {
 
   return (
     <CalendarSelectionProvider>
+      <WidgetSync />
       <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <Tabs safeAreaInsets={{ bottom: bottomInset }} screenOptions={{
         headerShown: false,

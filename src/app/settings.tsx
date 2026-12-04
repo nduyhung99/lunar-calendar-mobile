@@ -7,6 +7,7 @@ import { ActionButton, BrandHeader, IconButton, Screen, Surface, type IconName }
 import { accents, DEFAULT_ACCENT, useAppTheme, type Accent, type Appearance } from '../ui/theme';
 import { addSavedColor, COLOR_NAME_LIMIT, MAX_SAVED_COLORS } from '../ui/saved-colors';
 import { coloredSurfaces, contrastRatio, customPalette, normalizeHex } from '../ui/theme-colors';
+import { WidgetSettings } from '../widget/widget-settings';
 import { radius } from '../ui/shape';
 
 const appearances: { key: Appearance; vi: string; en: string; icon: IconName }[] = [
@@ -81,6 +82,7 @@ export default function SettingsScreen() {
         </View>
       </Surface>
       <CalendarTextSettings />
+      <WidgetSettings />
       <Surface style={styles.card}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Màu nhấn', 'Accent color')}</Text>
         <View style={styles.swatchGrid}>

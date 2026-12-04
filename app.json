@@ -23,7 +23,26 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "LunarCalendarWidget",
+              "displayName": "Lịch Âm",
+              "description": "Ngày dương, ngày âm và đánh giá ngày.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium"
+                ],
+                "contentMarginsDisabled": true,
+                "initialLayout": "src/widget/lunar-widget.ios.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "scheme": "lunar-calendar",
     "extra": {

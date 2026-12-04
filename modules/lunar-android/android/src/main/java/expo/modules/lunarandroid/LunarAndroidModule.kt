@@ -29,6 +29,10 @@ class LunarAndroidModule : Module() {
       Unit
     }
 
+    AsyncFunction("updateHomeWidget") { text: String, first: String, last: String, language: String ->
+      LunarHomeWidget.updateAppearance(checkNotNull(appContext.reactContext), text, first, last, language)
+    }
+
     AsyncFunction("navigationBarInset") {
       val activity = appContext.currentActivity ?: return@AsyncFunction null
       val root = activity.window.decorView

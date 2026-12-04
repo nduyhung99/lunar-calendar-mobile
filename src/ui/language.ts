@@ -1,5 +1,5 @@
 import type { CalendarType } from '../calendar/events';
-import { WEEKDAYS } from '../calendar/lunar';
+import { WEEKDAYS } from '../calendar/lunar.ts';
 
 export type Language = 'vi' | 'en';
 export type Translate = (vi: string, en: string) => string;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="lunar_home_widget_title">Lịch Âm</string>
+  <string name="lunar_home_widget_description">Ngày dương, ngày âm và đánh giá ngày.</string>
+  <string name="lunar_widget_gregorian">Dương lịch</string>
+  <string name="lunar_widget_lunar">Âm lịch</string>
+  <string name="lunar_widget_empty">—</string>
+</resources>

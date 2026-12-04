@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
+import { defaultWidgetPreferences, restoreWidgetPreferences, type WidgetPreferences } from '../widget/appearance';
 import type { Language } from './language';
 import { restoreSavedColors, type SavedColor } from './saved-colors';
 import { coloredSurfaces, customPalette, normalizeHex } from './theme-colors';
@@ -74,6 +75,7 @@ type Preferences = {
   savedColors: SavedColor[];
   calendarTextMode: CalendarTextMode;
   calendarTextHex: string;
+  widget: WidgetPreferences;
 };
 type Theme = Preferences & {
   colors: Colors;
@@ -83,7 +85,7 @@ type Theme = Preferences & {
   t: (vi: string, en: string) => string;
 };
 
-const defaults: Preferences = { appearance: 'system', accent: DEFAULT_ACCENT, customHex: null, savedColorName: null, language: 'vi', savedColors: [], calendarTextMode: 'auto', calendarTextHex: '#FFFFFF' };
+const defaults: Preferences = { appearance: 'system', accent: DEFAULT_ACCENT, customHex: null, savedColorName: null, language: 'vi', savedColors: [], calendarTextMode: 'auto', calendarTextHex: '#FFFFFF', widget: defaultWidgetPreferences };
 const storageKey = 'lunar-calendar.preferences.v1';
 const ThemeContext = createContext<Theme | null>(null);
 
@@ -121,6 +123,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
           savedColors,
           calendarTextMode: value.calendarTextMode === 'white' || value.calendarTextMode === 'black' || value.calendarTextMode === 'custom'
             ? value.calendarTextMode : defaults.calendarTextMode,
+          widget: restoreWidgetPreferences(value.widget),
           calendarTextHex: typeof value.calendarTextHex === 'string'
             ? normalizeHex(value.calendarTextHex) ?? defaults.calendarTextHex : defaults.calendarTextHex,
         };
