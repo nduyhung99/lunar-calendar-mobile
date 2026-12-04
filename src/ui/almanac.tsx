@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { getSolarTermDetails, MAX_DAY_STARS, type DayAlmanac } from '../calendar/day-almanac';
 import { formatDate, type LunarDate, type SolarDate } from '../calendar/lunar';
 import { englishSeasons, observanceEnglish, ratingEnglish, solarTermEnglish } from './almanac-english';
+import { DayHours } from './day-hours';
 import { useAppTheme } from './theme';
 import { radius } from './shape';
 
@@ -60,16 +61,7 @@ export function AlmanacFacts({ date, almanac, lunar }: { date: SolarDate; almana
           ))}
         </View>
       </AlmanacSection>
-      <AlmanacSection title={t('Giờ hoàng đạo', 'Auspicious hours')}>
-        <View style={styles.facts}>
-          {auspiciousHours.map(({ name, range }) => (
-            <View key={name} style={[styles.fact, styles.hour, { backgroundColor: colors.surface }]}>
-              <Text style={[styles.factLabel, { color: colors.text }]}>{name}</Text>
-              <Text style={[styles.body, { color: colors.muted }]}>{range}</Text>
-            </View>
-          ))}
-        </View>
-      </AlmanacSection>
+      <DayHours date={date} hours={auspiciousHours} />
       <AlmanacGuidance date={date} almanac={almanac} />
     </>
   );
@@ -151,7 +143,6 @@ const styles = StyleSheet.create({
   advice: { borderLeftWidth: 3, borderRadius: 3, paddingLeft: 8, gap: 2 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   fact: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 3, paddingVertical: 5, borderRadius: radius.small },
-  hour: { flexBasis: '30%' },
   factLabel: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
   value: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
 });
