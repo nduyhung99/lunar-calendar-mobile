@@ -1,5 +1,8 @@
-export const backdropScopes = ['month', 'day', 'widget'] as const;
+import { calendarWidgetIds } from '../widget/variants.ts';
+
+export const backdropScopes = ['month', 'day', ...calendarWidgetIds] as const;
 export type BackdropScope = (typeof backdropScopes)[number];
+export const isWidgetBackdrop = (scope: BackdropScope) => scope !== 'month' && scope !== 'day';
 
 export type BackdropOptions = { enabled: boolean; primary: boolean };
 export type ActiveBackdrop = { uri: string; primary: boolean };
@@ -9,7 +12,7 @@ export type BackdropRecord = BackdropOptions & { photo: string | null };
 export type BackdropChange = Partial<BackdropOptions> | { asset: BackdropAsset | null };
 
 export const emptyBackdrop: Backdrop = { uri: null, enabled: false, primary: true };
-export const backdropStorageKey = (scope: BackdropScope) => `lunar-calendar.backdrop.${scope}.v1`;
+export const backdropStorageKey = (scope: BackdropScope | 'widget') => `lunar-calendar.backdrop.${scope}.v1`;
 export const backdropDirectory = 'calendar-backgrounds';
 export const backdropLayerOpacity = 0.55;
 

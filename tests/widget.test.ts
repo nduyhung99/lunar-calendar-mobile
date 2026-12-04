@@ -4,10 +4,26 @@ import { test } from 'node:test';
 import { activeBackdrop, restoreBackdrop } from '../src/backdrop/scopes.ts';
 import { getDayAlmanac } from '../src/calendar/day-almanac.ts';
 import { MAX_YEAR, MIN_YEAR, addDays, solarToLunar } from '../src/calendar/lunar.ts';
-import { restoreWidgetPreferences, widgetAppearance, widgetContentLayout } from '../src/widget/appearance.ts';
+import { restoreCalendarWidgets, restoreWidgetPreferences, widgetAppearance, widgetContentLayout } from '../src/widget/appearance.ts';
 import { widgetDate, widgetTimeline } from '../src/widget/date.ts';
 
 const gradient = ['#1742CD', '#235DE8'] as const;
+
+test('calendar widgets inherit old settings and retain independent appearance after a reload', () => {
+  const legacy = { text: 'black', frameSize: 84, transparency: 23 };
+  const migrated = restoreCalendarWidgets(legacy);
+  deepStrictEqual(migrated.calendarWide, restoreWidgetPreferences(legacy));
+  deepStrictEqual(migrated.calendarCompact, migrated.calendarWide);
+  const updated = {
+    ...migrated,
+    calendarWide: { ...migrated.calendarWide, text: 'white' as const, frameWidth: 61 },
+  };
+  const restored = restoreCalendarWidgets(JSON.parse(JSON.stringify(updated)));
+  equal(restored.calendarCompact.text, 'black');
+  equal(restored.calendarCompact.frameWidth, 84);
+  equal(restored.calendarWide.text, 'white');
+  equal(restored.calendarWide.frameWidth, 61);
+});
 
 test('saved widget options are independent of the app theme and restore old defaults', () => {
   const defaults = restoreWidgetPreferences(undefined);

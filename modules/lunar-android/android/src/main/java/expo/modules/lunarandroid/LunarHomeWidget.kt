@@ -70,7 +70,15 @@ open class LunarHomeWidget : AppWidgetProvider() {
     private val weekdaysVI = listOf("Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy")
     private val weekdaysEN = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
+    private fun variantName(compact: Boolean) = if (compact) "calendarCompact" else "calendarWide"
+
     fun updateAppearance(context: Context, files: File, settings: JSONObject) {
+      saveAppearance(context, files, settings.optJSONObject(variantName(false)) ?: settings, false)
+      saveAppearance(context, files, settings.optJSONObject(variantName(true)) ?: settings, true)
+      refresh(context)
+    }
+
+    private fun saveAppearance(context: Context, files: File, settings: JSONObject, compact: Boolean) {
       val uri = Uri.parse(settings.optString("photoUri"))
       val photoPath = uri.path?.takeIf { uri.scheme == "file" }?.let { path ->
         val photo = File(path).canonicalFile
@@ -78,7 +86,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
         photo.path.takeIf { photo.parentFile == directory && photo.name.endsWith(".jpg") && photo.isFile }
       }
       val legacyFrameSize = settings.optInt("frameSize", 100).coerceIn(80, 100)
-      context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+      context.getSharedPreferences("$PREFS.${variantName(compact)}", Context.MODE_PRIVATE).edit()
         .putInt("text", Color.parseColor(settings.getString("textColor")))
         .putInt("first", Color.parseColor(settings.getString("backgroundStart")))
         .putInt("last", Color.parseColor(settings.getString("backgroundEnd")))
@@ -92,7 +100,6 @@ open class LunarHomeWidget : AppWidgetProvider() {
         .putString("photo", photoPath)
         .putFloat("photoOverlayOpacity", settings.optDouble("photoOverlayOpacity", 0.0).coerceIn(0.0, 1.0).toFloat())
         .apply()
-      refresh(context)
     }
 
     private fun refresh(context: Context) {
@@ -115,7 +122,8 @@ open class LunarHomeWidget : AppWidgetProvider() {
     }
 
     private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int, compact: Boolean, options: Bundle) {
-      val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      val own = context.getSharedPreferences("$PREFS.${variantName(compact)}", Context.MODE_PRIVATE)
+      val prefs = if (own.contains("text")) own else context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
       val english = prefs.getBoolean("english", false)
       val ink = prefs.getInt("text", Color.WHITE)
       val first = prefs.getInt("first", Color.rgb(23, 66, 205))

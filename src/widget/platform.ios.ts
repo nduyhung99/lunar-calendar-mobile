@@ -1,41 +1,48 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Directory, File } from 'expo-file-system';
 import { backdropDirectory } from '../backdrop/scopes';
-import type { WidgetAppearance } from './appearance';
+import type { CalendarWidgetAppearances } from './appearance';
 import { widgetTimeline } from './date';
+import { calendarWidgetIds } from './variants';
 
-export async function syncHomeWidget(appearance: WidgetAppearance) {
+async function sharePhoto(directory: Directory | null, photoUri: string | undefined) {
+  if (!directory || !photoUri) return;
+  const source = new File(photoUri);
+  if (!source.exists) return;
+  directory.create({ intermediates: true, idempotent: true });
+  const shared = new File(directory, source.name);
+  if (!shared.exists) {
+    const temporary = new File(directory, `${source.name}.incoming`);
+    try {
+      if (temporary.exists) temporary.delete();
+      await source.copy(temporary);
+      await temporary.move(shared);
+    } catch (error) {
+      if (temporary.exists) temporary.delete();
+      throw error;
+    }
+  }
+  return shared;
+}
+
+export async function syncHomeWidget(appearances: CalendarWidgetAppearances) {
   if (!requireOptionalNativeModule('ExpoWidgets')) return;
-  const [{ default: widget }, { widgetsDirectory }] = await Promise.all([
+  const [widgets, { widgetsDirectory }] = await Promise.all([
     import('./lunar-widget.ios'),
     import('expo-widgets'),
   ]);
   const directory = widgetsDirectory ? new Directory(widgetsDirectory, backdropDirectory) : null;
-  const { photoUri, ...settings } = appearance;
-  let sharedPhoto: File | undefined;
-  if (directory && photoUri) {
-    const source = new File(photoUri);
-    if (source.exists) {
-      directory.create({ intermediates: true, idempotent: true });
-      sharedPhoto = new File(directory, source.name);
-      if (!sharedPhoto.exists) {
-        const temporary = new File(directory, `${source.name}.incoming`);
-        try {
-          if (temporary.exists) temporary.delete();
-          await source.copy(temporary);
-          await temporary.move(sharedPhoto);
-        } catch (error) {
-          if (temporary.exists) temporary.delete();
-          throw error;
-        }
-      }
-    }
+  const usedPhotos = new Set<string>();
+  const now = new Date();
+  for (const id of calendarWidgetIds) {
+    const { photoUri, ...settings } = appearances[id];
+    const shared = await sharePhoto(directory, photoUri);
+    if (shared) usedPhotos.add(shared.name);
+    widgets[id].updateTimeline(widgetTimeline(shared ? { ...settings, photoUri: shared.uri } : settings, now));
   }
-
-  widget.updateTimeline(widgetTimeline(sharedPhoto ? { ...settings, photoUri: sharedPhoto.uri } : settings));
   if (directory?.exists) {
     for (const file of directory.list()) {
-      if (file instanceof File && file.name !== sharedPhoto?.name) {
+      if (file instanceof File && !usedPhotos.has(file.name)) {
         try {
           file.delete();
         } catch (error) {

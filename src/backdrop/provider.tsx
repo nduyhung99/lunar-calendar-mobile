@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { APP_PREFERENCES_KEY } from '../ui/theme';
-import { backdropScopes, emptyBackdrop, type Backdrop, type BackdropChange, type BackdropScope } from './scopes';
+import { backdropScopes, emptyBackdrop, isWidgetBackdrop, type Backdrop, type BackdropChange, type BackdropScope } from './scopes';
 import { readBackdrop, writeBackdrop } from './storage';
 
 type Backdrops = {
@@ -9,7 +9,7 @@ type Backdrops = {
   loaded: boolean;
   updateBackdrop: (scope: BackdropScope, change: BackdropChange) => Promise<void>;
 };
-const empty: Backdrops['backdrops'] = { month: emptyBackdrop, day: emptyBackdrop, widget: emptyBackdrop };
+const empty: Backdrops['backdrops'] = { month: emptyBackdrop, day: emptyBackdrop, calendarWide: emptyBackdrop, calendarCompact: emptyBackdrop };
 
 const BackdropContext = createContext<Backdrops | null>(null);
 
@@ -31,7 +31,7 @@ export function BackdropProvider({ children }: { children: ReactNode }) {
       const next = { ...empty };
       await Promise.all(backdropScopes.map(async (scope) => {
         try {
-          next[scope] = await readBackdrop(scope, scope !== 'widget' || legacyWidgetEnabled.current);
+          next[scope] = await readBackdrop(scope, !isWidgetBackdrop(scope) || legacyWidgetEnabled.current);
         } catch (error) {
           console.warn('Could not restore calendar background', error);
         }
@@ -49,7 +49,7 @@ export function BackdropProvider({ children }: { children: ReactNode }) {
     if (!loaded || writing.current.has(scope)) throw new Error('Calendar background storage is busy');
     writing.current.add(scope);
     try {
-      const backdrop = await writeBackdrop(scope, change, scope !== 'widget' || legacyWidgetEnabled.current);
+      const backdrop = await writeBackdrop(scope, change, !isWidgetBackdrop(scope) || legacyWidgetEnabled.current);
       setBackdrops((previous) => ({ ...previous, [scope]: backdrop }));
     } finally {
       writing.current.delete(scope);

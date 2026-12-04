@@ -9,16 +9,22 @@ import { syncHomeWidget } from './platform';
 export function WidgetSync() {
   const { loaded, widget, colors, language } = useAppTheme();
   const { backdrops, loaded: photosLoaded } = useBackdrops();
-  const { photoUri, photoOverlayOpacity, textColor, backgroundStart, backgroundEnd, decorated, transparency, fontSize, frameWidth, frameHeight, contentSize } = widgetAppearance(widget, colors.gradient, language, activeBackdrop(backdrops.widget));
+  const { calendarWide, calendarCompact } = backdrops;
+  const [gradientStart, gradientEnd] = colors.gradient;
   const pending = useRef(Promise.resolve());
   useEffect(() => {
     if (!loaded || !photosLoaded || Platform.OS === 'web') return;
     let active = true;
+    const gradient = [gradientStart, gradientEnd] as const;
+    const appearances = {
+      calendarWide: widgetAppearance(widget.calendarWide, gradient, language, activeBackdrop(calendarWide)),
+      calendarCompact: widgetAppearance(widget.calendarCompact, gradient, language, activeBackdrop(calendarCompact)),
+    };
     function sync() {
       pending.current = pending.current.then(async () => {
-        if (active) await syncHomeWidget({ textColor, backgroundStart, backgroundEnd, decorated, transparency, fontSize, frameWidth, frameHeight, contentSize, language, photoUri, photoOverlayOpacity });
+        if (active) await syncHomeWidget(appearances);
       }).catch((error: unknown) => {
-        console.warn('Could not refresh the home screen widget', error);
+        console.warn('Could not refresh the home screen widgets', error);
       });
     }
     sync();
@@ -27,6 +33,6 @@ export function WidgetSync() {
       active = false;
       subscription.remove();
     };
-  }, [loaded, photosLoaded, photoUri, photoOverlayOpacity, textColor, backgroundStart, backgroundEnd, decorated, transparency, fontSize, frameWidth, frameHeight, contentSize, language]);
+  }, [loaded, photosLoaded, widget, calendarWide, calendarCompact, gradientStart, gradientEnd, language]);
   return null;
 }

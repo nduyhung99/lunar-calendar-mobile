@@ -1,6 +1,7 @@
 import { backdropLayerOpacity, type ActiveBackdrop } from '../backdrop/scopes.ts';
 import { coloredSurfaces, customPalette, normalizeHex } from '../ui/theme-colors.ts';
 import type { Language } from '../ui/language';
+import type { CalendarWidget } from './variants';
 
 export const widgetBackgrounds = ['theme', 'black', 'white'] as const;
 export type WidgetBackground = (typeof widgetBackgrounds)[number];
@@ -49,6 +50,14 @@ export function restoreWidgetPreferences(value: unknown): WidgetPreferences {
   };
 }
 
+export function restoreCalendarWidgets(value: unknown): Record<CalendarWidget, WidgetPreferences> {
+  const saved = value as Partial<Record<CalendarWidget, unknown>> | null;
+  return {
+    calendarWide: restoreWidgetPreferences(saved?.calendarWide ?? value),
+    calendarCompact: restoreWidgetPreferences(saved?.calendarCompact ?? value),
+  };
+}
+
 export type WidgetAppearance = WidgetAdjustments & {
   textColor: string;
   backgroundStart: string;
@@ -58,6 +67,8 @@ export type WidgetAppearance = WidgetAdjustments & {
   photoUri?: string;
   photoOverlayOpacity?: number;
 };
+
+export type CalendarWidgetAppearances = Record<CalendarWidget, WidgetAppearance>;
 
 export function widgetAppearance(
   settings: WidgetPreferences, appGradient: readonly [string, string], language: Language, photo: ActiveBackdrop | null = null,

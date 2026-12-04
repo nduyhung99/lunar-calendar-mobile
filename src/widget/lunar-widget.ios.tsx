@@ -81,10 +81,13 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
   );
 }
 
-export default createWidget('LunarCalendarWidget', LunarWidget, {
+const initialProps: WidgetProps = {
   solarMonth: 'Dương lịch', solarDay: '—', weekday: '', solarYear: '',
   lunarMonth: 'Âm lịch', lunarDay: '—', lunarYear: '', compactLunarMonth: 'Âm lịch', compactLunarYear: '', stackedLunarMonth: 'Âm lịch', stackedLunarYear: '',
   rating: 'Mở Lịch Âm', decorated: true, transparency: 0, fontSize: 100,
   frameWidth: 100, frameHeight: 100, contentSize: 100,
   textColor: '#FFFFFF', backgroundStart: '#1742CD', backgroundEnd: '#235DE8', language: 'vi',
-});
+};
+
+export const calendarWide = createWidget('LunarCalendarWidget', LunarWidget, initialProps);
+export const calendarCompact = createWidget('LunarCompactCalendarWidget', LunarWidget, initialProps);

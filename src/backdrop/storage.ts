@@ -1,10 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createPhoto, discardPhoto, resolvePhoto } from './files';
-import { backdropStorageKey, restoreBackdrop, type Backdrop, type BackdropChange, type BackdropRecord, type BackdropScope } from './scopes';
+import { backdropStorageKey, isWidgetBackdrop, restoreBackdrop, type Backdrop, type BackdropChange, type BackdropRecord, type BackdropScope } from './scopes';
 
-async function readRecord(scope: BackdropScope, legacyEnabled: boolean) {
-  const raw = await AsyncStorage.getItem(backdropStorageKey(scope));
-  return restoreBackdrop(raw, legacyEnabled);
+async function storedRecord(scope: BackdropScope) {
+  const own = await AsyncStorage.getItem(backdropStorageKey(scope));
+  const inherited = own === null && isWidgetBackdrop(scope);
+  const raw = inherited ? await AsyncStorage.getItem(backdropStorageKey('widget')) : own;
+  return { raw, inherited };
 }
 
 function renderedBackdrop(scope: BackdropScope, { photo, enabled, primary }: BackdropRecord): Backdrop {
@@ -14,9 +16,9 @@ function renderedBackdrop(scope: BackdropScope, { photo, enabled, primary }: Bac
 
 export async function readBackdrop(scope: BackdropScope, legacyEnabled: boolean) {
   const key = backdropStorageKey(scope);
-  const raw = await AsyncStorage.getItem(key);
+  const { raw, inherited } = await storedRecord(scope);
   const record = restoreBackdrop(raw, legacyEnabled);
-  if (raw && !raw.startsWith('{')) {
+  if (raw && (inherited || !raw.startsWith('{'))) {
     try {
       await AsyncStorage.setItem(key, JSON.stringify(record));
     } catch (error) {
@@ -27,7 +29,8 @@ export async function readBackdrop(scope: BackdropScope, legacyEnabled: boolean)
 }
 
 export async function writeBackdrop(scope: BackdropScope, change: BackdropChange, legacyEnabled: boolean) {
-  const previous = await readRecord(scope, legacyEnabled);
+  const { raw } = await storedRecord(scope);
+  const previous = restoreBackdrop(raw, legacyEnabled);
   const next = { ...previous };
   if ('asset' in change) {
     next.photo = change.asset ? await createPhoto(scope, change.asset) : null;

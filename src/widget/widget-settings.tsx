@@ -13,8 +13,9 @@ import { radius } from '../ui/shape';
 import { normalizeHex } from '../ui/theme-colors';
 import { useAppTheme } from '../ui/theme';
 import { AdjustmentSlider } from './adjustment-slider';
-import { widgetAdjustments, widgetAppearance, widgetBackgrounds, widgetContentLayout, type WidgetAdjustment, type WidgetBackground } from './appearance';
+import { widgetAdjustments, widgetAppearance, widgetBackgrounds, widgetContentLayout, type WidgetAdjustment, type WidgetBackground, type WidgetPreferences } from './appearance';
 import { widgetDate } from './date';
+import { calendarWidgetIds, calendarWidgets, type CalendarWidget } from './variants';
 
 const backgrounds: Record<WidgetBackground, readonly [string, string]> = {
   theme: ['Theo màu ứng dụng', 'App theme'],
@@ -31,10 +32,38 @@ const adjustments = [
 ] as const;
 
 export function WidgetSettings() {
-  const { colors, t, widget, update, language } = useAppTheme();
+  const { colors, t } = useAppTheme();
+  const [variant, setVariant] = useState<CalendarWidget>('calendarWide');
+
+  return (
+    <Surface style={styles.card}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Widget màn hình chính', 'Home screen widgets')}</Text>
+      <View role="radiogroup" accessibilityLabel={t('Chọn widget để chỉnh', 'Choose a widget to configure')} style={styles.options}>
+        {calendarWidgetIds.map((option) => {
+          const { vi, en } = calendarWidgets[option];
+          const label = t(vi, en);
+          const selected = option === variant;
+          return (
+            <Pressable key={option} role="radio" accessibilityLabel={label} aria-checked={selected}
+              onPress={() => setVariant(option)} style={[styles.option, {
+                backgroundColor: selected ? colors.soft : colors.field,
+                borderColor: selected ? colors.accent : colors.border,
+              }]}>
+              <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <CalendarWidgetSettings key={variant} variant={variant} />
+    </Surface>
+  );
+}
+
+function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
+  const { colors, t, widget: widgets, update, language, loaded } = useAppTheme();
   const { today } = useCalendarSelection();
   const { backdrops } = useBackdrops();
-  const [size, setSize] = useState<'4×2' | '2×2'>('4×2');
+  const widget = widgets[variant];
   const [editingColor, setEditingColor] = useState(false);
   const [hex, setHex] = useState('');
   const [draft, setDraft] = useState<{ key: WidgetAdjustment; value: number } | null>(null);
@@ -43,11 +72,11 @@ export function WidgetSettings() {
     ...widget,
     ...(editingColor && candidate ? { themeHex: candidate } : {}),
     ...(draft ? { [draft.key]: draft.value } : {}),
-  }, colors.gradient, language, activeBackdrop(backdrops.widget));
+  }, colors.gradient, language, activeBackdrop(backdrops[variant]));
   const date = widgetDate(today, language);
   const { contentScale, spacingScale, stackLunar } = widgetContentLayout(preview);
   const ink = { color: preview.textColor };
-  const compact = size === '2×2';
+  const compact = variant === 'calendarCompact';
   const scale = preview.fontSize / 100;
   const font = (size: number, small: number) => ({ fontSize: (compact ? small : size) * scale });
   const dayFont = (size: number, small: number) => {
@@ -64,28 +93,23 @@ export function WidgetSettings() {
     : t('Trên Android, nhấn giữ màn hình chính, mở Tiện ích rồi tìm Lịch Âm.',
       'On Android, touch and hold the home screen, open Widgets, then find Lunar Calendar.');
 
+  function updateWidget(settings: Partial<WidgetPreferences>) {
+    if (!loaded) return;
+    update((previous) => ({
+      widget: { ...previous.widget, [variant]: { ...previous.widget[variant], ...settings } },
+    }));
+  }
+
   function applyColor() {
     if (!candidate) return;
-    update((previous) => ({ widget: { ...previous.widget, themeHex: candidate } }));
+    updateWidget({ themeHex: candidate });
     Keyboard.dismiss();
     setEditingColor(false);
   }
 
   return (
-    <Surface style={styles.card}>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Widget màn hình chính', 'Home screen widget')}</Text>
-      <View style={styles.previewHeader}>
-        <Text style={[styles.label, { color: colors.muted }]}>{t('Xem trước', 'Preview')}</Text>
-        <View role="radiogroup" accessibilityLabel={t('Kích thước xem trước', 'Preview size')} style={styles.sizeOptions}>
-          {(['4×2', '2×2'] as const).map((option) => (
-            <Pressable key={option} role="radio" accessibilityLabel={option} aria-checked={option === size}
-              onPress={() => setSize(option)} style={[styles.option, { backgroundColor: option === size ? colors.soft : colors.field,
-                borderColor: option === size ? colors.accent : colors.border }]}>
-              <Text style={[styles.label, { color: colors.text }]}>{option}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
+    <>
+      <Text style={[styles.label, { color: colors.muted }]}>{t('Xem trước', 'Preview')}</Text>
       <View style={[styles.backdrop, compact && styles.compactBackdrop]}>
         <View style={[styles.preview, compact && styles.compactPreview]}>
           <LinearGradient aria-hidden pointerEvents="none" colors={[preview.backgroundStart, preview.backgroundEnd]}
@@ -132,7 +156,7 @@ export function WidgetSettings() {
             const label = text === 'black' ? t('Chữ đen', 'Black text') : t('Chữ trắng', 'White text');
             return (
               <Pressable key={text} role="radio" accessibilityLabel={label} aria-checked={checked}
-                onPress={() => update((previous) => ({ widget: { ...previous.widget, text } }))}
+                onPress={() => updateWidget({ text })}
                 style={[styles.option, { backgroundColor: checked ? colors.soft : colors.field, borderColor: checked ? colors.accent : colors.border }]}>
                 <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
                 {checked && <Ionicons aria-hidden name="checkmark" size={15} color={colors.accent} />}
@@ -151,7 +175,7 @@ export function WidgetSettings() {
               <Pressable key={background} role="radio" accessibilityLabel={label} aria-checked={checked}
                 onPress={() => {
                   setEditingColor(false);
-                  update((previous) => ({ widget: { ...previous.widget, background } }));
+                  updateWidget({ background });
                 }}
                 style={[styles.option, { backgroundColor: checked ? colors.soft : colors.field, borderColor: checked ? colors.accent : colors.border }]}>
                 <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
@@ -161,7 +185,7 @@ export function WidgetSettings() {
           })}
         </View>
       </View>
-      <PhotoBackgroundControls scope="widget" />
+      <PhotoBackgroundControls scope={variant} />
       {widget.background === 'theme' && (
         <>
           <View style={styles.buttons}>
@@ -172,7 +196,7 @@ export function WidgetSettings() {
             {widget.themeHex && (
               <ActionButton label={t('Dùng màu ứng dụng', 'Use app color')} onPress={() => {
                 setEditingColor(false);
-                update((previous) => ({ widget: { ...previous.widget, themeHex: null } }));
+                updateWidget({ themeHex: null });
               }} />
             )}
           </View>
@@ -204,7 +228,7 @@ export function WidgetSettings() {
               onPreview={(next) => setDraft({ key, value: next })}
               onCommit={(next) => {
                 setDraft(null);
-                update((previous) => ({ widget: { ...previous.widget, [key]: next } }));
+                updateWidget({ [key]: next });
               }} />
           </View>
         );
@@ -216,15 +240,13 @@ export function WidgetSettings() {
       {Platform.OS === 'web' && (
         <Text style={[styles.guide, { color: colors.muted }]}>{t('Widget màn hình chính dùng bản cài trên điện thoại.', 'The home screen widget is available in the installed mobile app.')}</Text>
       )}
-    </Surface>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 12 },
   title: { fontSize: 20, fontWeight: '800' },
-  previewHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
-  sizeOptions: { flexDirection: 'row', gap: 6 },
   backdrop: { backgroundColor: '#73839C', borderRadius: radius.panel, alignSelf: 'center', width: '100%', maxWidth: 360, overflow: 'hidden' },
   compactBackdrop: { maxWidth: 156 },
   preview: { justifyContent: 'center', minHeight: 140, paddingHorizontal: 8, paddingVertical: 8 },

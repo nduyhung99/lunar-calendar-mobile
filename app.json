@@ -38,13 +38,20 @@
           "widgets": [
             {
               "name": "LunarCalendarWidget",
-              "displayName": "Lịch Âm",
+              "displayName": "Lịch ngày · Ngang 4×2",
               "description": "Ngày dương, ngày âm và đánh giá ngày.",
               "ios": {
-                "supportedFamilies": [
-                  "systemSmall",
-                  "systemMedium"
-                ],
+                "supportedFamilies": ["systemMedium"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "src/widget/lunar-widget.ios.tsx"
+              }
+            },
+            {
+              "name": "LunarCompactCalendarWidget",
+              "displayName": "Lịch ngày · Vuông 2×2",
+              "description": "Ngày dương, ngày âm và đánh giá ngày trong ô vuông.",
+              "ios": {
+                "supportedFamilies": ["systemSmall"],
                 "contentMarginsDisabled": true,
                 "initialLayout": "src/widget/lunar-widget.ios.tsx"
               }

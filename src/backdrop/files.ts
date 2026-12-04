@@ -1,16 +1,16 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { prepareBackdrop } from './photo';
-import { backdropDirectory, type BackdropAsset, type BackdropScope } from './scopes';
+import { backdropDirectory, isWidgetBackdrop, type BackdropAsset, type BackdropScope } from './scopes';
 
 const directory = new Directory(Paths.document, backdropDirectory);
 
-function storedFile(scope: BackdropScope, filename: string | null) {
+function storedFile(scope: BackdropScope | 'widget', filename: string | null) {
   if (!filename || !new RegExp(`^${scope}-[a-z0-9-]+\\.jpg$`).test(filename)) return null;
   return new File(directory, filename);
 }
 
 export function resolvePhoto(scope: BackdropScope, filename: string | null) {
-  const file = storedFile(scope, filename);
+  const file = storedFile(scope, filename) ?? (isWidgetBackdrop(scope) ? storedFile('widget', filename) : null);
   return file?.exists ? file.uri : null;
 }
 
