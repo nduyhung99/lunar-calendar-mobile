@@ -82,7 +82,6 @@ export default function SettingsScreen() {
         </View>
       </Surface>
       <CalendarTextSettings />
-      <WidgetSettings />
       <Surface style={styles.card}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Màu nhấn', 'Accent color')}</Text>
         <View style={styles.swatchGrid}>
@@ -199,6 +198,7 @@ export default function SettingsScreen() {
         )}
       </Surface>
       {storageError && <Text accessibilityRole="alert" style={[styles.warning, { color: colors.error }]}>{t('Không thể truy cập cài đặt đã lưu trên thiết bị.', 'Could not access settings stored on this device.')}</Text>}
+      <WidgetSettings />
     </Screen>
   );
 }

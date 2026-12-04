@@ -12,12 +12,14 @@ test('saved widget options are independent of the app theme and restore old defa
   const defaults = restoreWidgetPreferences(undefined);
   deepStrictEqual(defaults, { background: 'theme', text: 'white', themeHex: null });
   deepStrictEqual(widgetAppearance(defaults, gradient, 'vi'), {
-    backgroundStart: gradient[0], backgroundEnd: gradient[1], textColor: '#FFFFFF', language: 'vi',
+    backgroundStart: gradient[0], backgroundEnd: gradient[1], textColor: '#FFFFFF', language: 'vi', decorated: true,
   });
   const custom = restoreWidgetPreferences({ background: 'theme', text: 'black', themeHex: '#7c4' });
   const customAppearance = widgetAppearance(custom, gradient, 'en');
   equal(custom.themeHex, '#77CC44');
   equal(customAppearance.textColor, '#000000');
+  equal(customAppearance.decorated, true);
+  equal(widgetAppearance({ ...custom, background: 'transparent' }, gradient, 'en').decorated, false);
   ok(customAppearance.backgroundStart !== gradient[0]);
   equal(widgetAppearance({ ...custom, background: 'transparent' }, gradient, 'en').backgroundStart, '#00000000');
   equal(widgetAppearance({ ...custom, background: 'white' }, gradient, 'en').backgroundStart, '#FFFFFF');
@@ -34,6 +36,8 @@ test('widget shows a lunar year and rating, changing at midnight in Vietnam', ()
   const reference = widgetDate({ day: 4, month: 12, year: 2026 }, 'vi');
   equal(reference.lunarDay, '26');
   equal(reference.lunarYear, 'Năm Bính Ngọ · 2026');
+  equal(reference.compactLunarMonth, 'Âm · 10');
+  equal(reference.compactLunarYear, 'Bính Ngọ · 2026');
   equal(reference.rating, 'Kém tốt');
   equal(reference.ratingScore, '★ 1,5/5');
 });

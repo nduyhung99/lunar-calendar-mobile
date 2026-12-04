@@ -25,6 +25,7 @@ export type WidgetAppearance = {
   backgroundStart: string;
   backgroundEnd: string;
   language: Language;
+  decorated: boolean;
 };
 
 export function widgetAppearance(
@@ -35,5 +36,5 @@ export function widgetAppearance(
     ? themeHex ? coloredSurfaces(customPalette(themeHex), themeHex).gradient : appGradient
     : background === 'transparent' ? ['#00000000', '#00000000']
       : background === 'black' ? ['#000000', '#000000'] : ['#FFFFFF', '#FFFFFF'];
-  return { textColor: settings.text === 'black' ? '#000000' : '#FFFFFF', backgroundStart: pair[0], backgroundEnd: pair[1], language };
+  return { textColor: settings.text === 'black' ? '#000000' : '#FFFFFF', backgroundStart: pair[0], backgroundEnd: pair[1], language, decorated: background === 'theme' };
 }

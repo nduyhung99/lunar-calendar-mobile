@@ -86,6 +86,6 @@ Trong **Cài đặt → Màu chữ trên lịch**, bạn có thể dùng màu t�
 
 ## Widget màn hình chính
 
-Mở **Cài đặt → Widget màn hình chính** để xem trước và đổi màu chữ, nền hoặc màu riêng của widget. Trên Android, thêm **Lịch Âm** từ danh sách tiện ích của màn hình chính. Trên iOS, mở ứng dụng một lần để nạp dữ liệu rồi thêm widget **Lịch Âm** cỡ vừa. Widget cần bản cài Android hoặc iOS có mã native của dự án.
+Mở **Cài đặt → Widget màn hình chính** để xem trước và đổi màu chữ, nền hoặc màu riêng của widget. Trên Android, chọn **Lịch Âm 4×2** hoặc **Lịch Âm 2×2** trong danh sách tiện ích. Trên iOS, mở ứng dụng một lần để nạp dữ liệu rồi thêm widget **Lịch Âm** cỡ vừa hoặc cỡ nhỏ. Widget cần bản cài Android hoặc iOS có mã native của dự án.
 
 Widget dùng ngày Việt Nam (UTC+7). Hệ điều hành quyết định thời điểm làm mới thực tế. Trên iOS, mỗi lần mở ứng dụng sẽ nạp lại lịch cập nhật cho 366 ngày. Nếu thay đổi thuật toán lịch âm hoặc quy tắc chấm điểm ngày, chạy `node --no-warnings scripts/generate-widget-days.mjs` để cập nhật dữ liệu dùng ngoại tuyến trên Android.

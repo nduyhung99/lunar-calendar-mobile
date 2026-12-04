@@ -6,14 +6,14 @@ import { syncHomeWidget } from './platform';
 
 export function WidgetSync() {
   const { loaded, widget, colors, language } = useAppTheme();
-  const { textColor, backgroundStart, backgroundEnd } = widgetAppearance(widget, colors.gradient, language);
+  const { textColor, backgroundStart, backgroundEnd, decorated } = widgetAppearance(widget, colors.gradient, language);
   const pending = useRef(Promise.resolve());
   useEffect(() => {
     if (!loaded || Platform.OS === 'web') return;
     let active = true;
     function sync() {
       pending.current = pending.current.then(async () => {
-        if (active) await syncHomeWidget({ textColor, backgroundStart, backgroundEnd, language });
+        if (active) await syncHomeWidget({ textColor, backgroundStart, backgroundEnd, decorated, language });
       }).catch((error: unknown) => {
         console.warn('Could not refresh the home screen widget', error);
       });
@@ -24,6 +24,6 @@ export function WidgetSync() {
       active = false;
       subscription.remove();
     };
-  }, [loaded, textColor, backgroundStart, backgroundEnd, language]);
+  }, [loaded, textColor, backgroundStart, backgroundEnd, decorated, language]);
   return null;
 }

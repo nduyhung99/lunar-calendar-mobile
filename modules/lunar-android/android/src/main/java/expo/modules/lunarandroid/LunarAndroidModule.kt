@@ -29,8 +29,8 @@ class LunarAndroidModule : Module() {
       Unit
     }
 
-    AsyncFunction("updateHomeWidget") { text: String, first: String, last: String, language: String ->
-      LunarHomeWidget.updateAppearance(checkNotNull(appContext.reactContext), text, first, last, language)
+    AsyncFunction("updateHomeWidget") { text: String, first: String, last: String, decorated: Boolean, language: String ->
+      LunarHomeWidget.updateAppearance(checkNotNull(appContext.reactContext), text, first, last, decorated, language)
     }
 
     AsyncFunction("navigationBarInset") {

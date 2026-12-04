@@ -21,13 +21,16 @@ const backgrounds: Record<WidgetBackground, readonly [string, string]> = {
 export function WidgetSettings() {
   const { colors, t, widget, update, language } = useAppTheme();
   const { today } = useCalendarSelection();
+  const [size, setSize] = useState<'4×2' | '2×2'>('4×2');
   const [editingColor, setEditingColor] = useState(false);
   const [hex, setHex] = useState('');
   const candidate = normalizeHex(hex);
   const preview = widgetAppearance(editingColor && candidate ? { ...widget, themeHex: candidate } : widget, colors.gradient, language);
   const date = widgetDate(today, language);
   const ink = { color: preview.textColor };
+  const compact = size === '2×2';
   const divider = preview.textColor === '#FFFFFF' ? '#FFFFFF65' : '#00000060';
+  const orbitFill = preview.textColor === '#FFFFFF' ? '#FFFFFF24' : '#00000012';
   const guide = Platform.OS === 'ios'
     ? t('Nhấn giữ màn hình chính, chọn Sửa → Thêm tiện ích rồi tìm Lịch Âm.',
       'Touch and hold the Home Screen, choose Edit → Add Widget, then find Lunar Calendar.')
@@ -44,23 +47,41 @@ export function WidgetSettings() {
   return (
     <Surface style={styles.card}>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{t('Widget màn hình chính', 'Home screen widget')}</Text>
-      <Text style={[styles.label, { color: colors.muted }]}>{t('Xem trước', 'Preview')}</Text>
-      <View style={styles.backdrop}>
+      <View style={styles.previewHeader}>
+        <Text style={[styles.label, { color: colors.muted }]}>{t('Xem trước', 'Preview')}</Text>
+        <View role="radiogroup" accessibilityLabel={t('Kích thước xem trước', 'Preview size')} style={styles.sizeOptions}>
+          {(['4×2', '2×2'] as const).map((option) => (
+            <Pressable key={option} role="radio" accessibilityLabel={option} aria-checked={option === size}
+              onPress={() => setSize(option)} style={[styles.option, { backgroundColor: option === size ? colors.soft : colors.field,
+                borderColor: option === size ? colors.accent : colors.border }]}>
+              <Text style={[styles.label, { color: colors.text }]}>{option}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      <View style={[styles.backdrop, compact && styles.compactBackdrop]}>
         <LinearGradient colors={[preview.backgroundStart, preview.backgroundEnd]}
-          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.preview}>
+          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preview, compact && styles.compactPreview]}>
+          {preview.decorated && (
+            <View aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill}>
+              <View style={[styles.orbit, styles.outerOrbit, { borderColor: orbitFill }]} />
+              <View style={[styles.orbit, styles.innerOrbit, { borderColor: orbitFill, backgroundColor: orbitFill }]} />
+              <Ionicons name="moon-outline" color={preview.textColor} size={26} style={styles.moon} />
+            </View>
+          )}
           <View style={styles.dateColumn}>
-            <Text style={[styles.dateText, ink]}>{date.solarMonth}</Text>
-            <Text style={[styles.solarDay, ink]}>{date.solarDay}</Text>
-            <Text style={[styles.weekday, ink]}>{date.weekday}</Text>
-            <Text style={[styles.dateText, ink]}>{date.solarYear}</Text>
+            <Text style={[styles.dateText, compact && styles.compactText, ink]}>{date.solarMonth}</Text>
+            <Text style={[styles.solarDay, compact && styles.compactSolarDay, ink]}>{date.solarDay}</Text>
+            <Text style={[styles.weekday, compact && styles.compactWeekday, ink]}>{date.weekday}</Text>
+            <Text style={[styles.dateText, compact && styles.compactText, ink]}>{date.solarYear}</Text>
           </View>
           <View style={[styles.divider, { backgroundColor: divider }]} />
           <View style={styles.dateColumn}>
-            <Text style={[styles.dateText, ink]}>{date.lunarMonth}</Text>
-            <Text style={[styles.lunarDay, ink]}>{date.lunarDay}</Text>
-            <Text style={[styles.dateText, ink]}>{date.lunarYear}</Text>
-            <Text style={[styles.rating, ink]}>{date.rating}</Text>
-            <Text style={[styles.dateText, ink]}>{date.ratingScore}</Text>
+            <Text style={[styles.dateText, compact && styles.compactText, ink]}>{compact ? date.compactLunarMonth : date.lunarMonth}</Text>
+            <Text style={[styles.lunarDay, compact && styles.compactLunarDay, ink]}>{date.lunarDay}</Text>
+            <Text style={[styles.dateText, compact && styles.compactText, ink]}>{compact ? date.compactLunarYear : date.lunarYear}</Text>
+            <Text style={[styles.rating, compact && styles.compactText, ink]}>{date.rating}</Text>
+            <Text style={[styles.dateText, compact && styles.compactText, ink]}>{date.ratingScore}</Text>
           </View>
         </LinearGradient>
       </View>
@@ -144,8 +165,16 @@ export function WidgetSettings() {
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 12 },
   title: { fontSize: 20, fontWeight: '800' },
+  previewHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
+  sizeOptions: { flexDirection: 'row', gap: 6 },
   backdrop: { backgroundColor: '#73839C', borderRadius: radius.panel, alignSelf: 'center', width: '100%', maxWidth: 360, overflow: 'hidden' },
+  compactBackdrop: { maxWidth: 156 },
   preview: { flexDirection: 'row', alignItems: 'center', minHeight: 140, paddingHorizontal: 8, paddingVertical: 8, gap: 6 },
+  compactPreview: { minHeight: 156, paddingHorizontal: 5, gap: 4 },
+  orbit: { position: 'absolute', borderWidth: 1, borderRadius: 999 },
+  outerOrbit: { width: 160, height: 160, top: -57, right: -54 },
+  innerOrbit: { width: 110, height: 110, top: -32, right: -29 },
+  moon: { position: 'absolute', top: 11, right: 14, opacity: 0.3, transform: [{ rotate: '-17deg' }] },
   dateColumn: { flex: 1, minWidth: 0, alignItems: 'center', gap: 1 },
   divider: { width: 1, height: 86 },
   dateText: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
@@ -153,6 +182,10 @@ const styles = StyleSheet.create({
   weekday: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
   lunarDay: { fontSize: 27, lineHeight: 31, fontWeight: '900', fontVariant: ['tabular-nums'] },
   rating: { fontSize: 12, fontWeight: '800', marginTop: 2, textAlign: 'center' },
+  compactText: { fontSize: 10 },
+  compactSolarDay: { fontSize: 36, lineHeight: 40 },
+  compactWeekday: { fontSize: 12 },
+  compactLunarDay: { fontSize: 23, lineHeight: 26 },
   label: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 8, paddingVertical: 4 },

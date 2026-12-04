@@ -34,6 +34,7 @@
               "description": "Ngày dương, ngày âm và đánh giá ngày.",
               "ios": {
                 "supportedFamilies": [
+                  "systemSmall",
                   "systemMedium"
                 ],
                 "contentMarginsDisabled": true,
