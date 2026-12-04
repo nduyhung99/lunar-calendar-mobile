@@ -13,9 +13,10 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
   const ink = props.textColor;
   const fontScale = (props.fontSize ?? 100) / 100;
   const frameScale = (props.frameSize ?? 100) / 100;
-  const contentScale = props.contentScale ?? frameScale;
-  const spacingScale = props.spacingScale ?? Math.min(1, fontScale);
-  const stackLunar = props.stackLunar ?? false;
+  const contentSize = props.contentSize ?? 100;
+  const contentScale = contentSize / 100;
+  const spacingScale = Math.min(1, fontScale);
+  const stackLunar = contentSize < 90;
   const lunarMonth = stackLunar ? props.stackedLunarMonth : compact ? props.compactLunarMonth : props.lunarMonth;
   const lunarYear = stackLunar ? props.stackedLunarYear : compact ? props.compactLunarYear : props.lunarYear;
   const backgroundOpacity = 1 - (props.transparency ?? 0) / 100;
@@ -83,6 +84,5 @@ export default createWidget('LunarCalendarWidget', LunarWidget, {
   solarMonth: 'Dương lịch', solarDay: '—', weekday: '', solarYear: '',
   lunarMonth: 'Âm lịch', lunarDay: '—', lunarYear: '', compactLunarMonth: 'Âm lịch', compactLunarYear: '', stackedLunarMonth: 'Âm lịch', stackedLunarYear: '',
   rating: 'Mở Lịch Âm', decorated: true, transparency: 0, fontSize: 100, frameSize: 100, contentSize: 100,
-  contentScale: 1, spacingScale: 1, stackLunar: false,
   textColor: '#FFFFFF', backgroundStart: '#1742CD', backgroundEnd: '#235DE8', language: 'vi',
 });

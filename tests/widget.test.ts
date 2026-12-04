@@ -38,16 +38,16 @@ test('saved widget options are independent of the app theme and restore old defa
   equal(legacy.frameSize, 80);
 });
 
-test('widget content stays inside the frame and stacks lunar labels when narrowed', () => {
+test('widget content scales separately from the background and stacks lunar labels when narrowed', () => {
   const defaults = restoreWidgetPreferences(null);
   deepStrictEqual(widgetContentLayout(defaults), { contentScale: 1, spacingScale: 1, stackLunar: false });
+  const smallerBackground = restoreWidgetPreferences({ frameSize: 80 });
+  deepStrictEqual(widgetContentLayout(smallerBackground), widgetContentLayout(defaults));
   const adjusted = restoreWidgetPreferences({ frameSize: 80, contentSize: 75, fontSize: 80 });
   const layout = widgetContentLayout(adjusted);
-  equal(layout.contentScale.toFixed(2), '0.60');
+  equal(layout.contentScale, 0.75);
   equal(layout.spacingScale, 0.8);
   equal(layout.stackLunar, true);
-  equal(widgetContentLayout({ ...defaults, frameSize: 85 }).stackLunar, true);
-  equal(widgetContentLayout({ ...defaults, contentSize: 85 }).stackLunar, true);
   equal(restoreWidgetPreferences({ contentSize: 35 }).contentSize, 65);
   const date = widgetDate({ day: 4, month: 12, year: 2026 }, 'vi');
   equal(date.stackedLunarMonth, 'Âm lịch\nTháng 10');

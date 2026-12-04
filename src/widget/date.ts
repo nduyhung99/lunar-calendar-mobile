@@ -2,7 +2,7 @@ import { getDayAlmanac } from '../calendar/day-almanac.ts';
 import { addDays, solarToLunar, todayInVietnam, weekday, type SolarDate } from '../calendar/lunar.ts';
 import { ratingEnglish } from '../ui/almanac-english.ts';
 import { weekdayLabel, type Language } from '../ui/language.ts';
-import { widgetContentLayout, type WidgetAppearance } from './appearance.ts';
+import type { WidgetAppearance } from './appearance.ts';
 
 export type WidgetDate = {
   solarMonth: string;
@@ -44,17 +44,16 @@ export function widgetDate(date: SolarDate, language: Language): WidgetDate {
   };
 }
 
-export type WidgetProps = WidgetDate & WidgetAppearance & ReturnType<typeof widgetContentLayout>;
+export type WidgetProps = WidgetDate & WidgetAppearance;
 
 export function widgetTimeline(appearance: WidgetAppearance, now = new Date()) {
   const today = todayInVietnam(now);
-  const layout = widgetContentLayout(appearance);
   // The first entry appears immediately. Later entries use midnight at UTC+7.
   return Array.from({ length: 366 }, (_, offset) => {
     const date = addDays(today, offset);
     return {
       date: offset === 0 ? now : new Date(Date.UTC(date.year, date.month - 1, date.day, -7)),
-      props: { ...widgetDate(date, appearance.language), ...appearance, ...layout },
+      props: { ...widgetDate(date, appearance.language), ...appearance },
     };
   });
 }

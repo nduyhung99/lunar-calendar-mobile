@@ -86,8 +86,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
         .putInt("transparency", settings.getInt("transparency").coerceIn(0, 100))
         .putInt("fontSize", settings.getInt("fontSize").coerceIn(75, 120))
         .putInt("frameSize", settings.getInt("frameSize").coerceIn(80, 100))
-        .putFloat("contentScale", settings.optDouble("contentScale", 1.0).coerceIn(0.52, 1.0).toFloat())
-        .putBoolean("stackLunar", settings.optBoolean("stackLunar"))
+        .putInt("contentSize", settings.optInt("contentSize", 100).coerceIn(65, 100))
         .putString("photo", photoPath)
         .putFloat("photoOverlayOpacity", settings.optDouble("photoOverlayOpacity", 0.0).coerceIn(0.0, 1.0).toFloat())
         .apply()
@@ -123,8 +122,11 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val opacity = (100 - prefs.getInt("transparency", 0)) / 100f
       val fontScale = prefs.getInt("fontSize", 100) / 100f
       val frameScale = prefs.getInt("frameSize", 100) / 100f
-      val contentScale = prefs.getFloat("contentScale", frameScale).coerceAtMost(frameScale)
-      val stackLunar = prefs.getBoolean("stackLunar", frameScale < 0.9f)
+      // Older widget settings stored the content and background scales as a product.
+      val previousContentSize = (prefs.getFloat("contentScale", frameScale) / frameScale * 100).roundToInt()
+      val contentSize = prefs.getInt("contentSize", previousContentSize).coerceIn(65, 100)
+      val contentScale = contentSize / 100f
+      val stackLunar = contentSize < 90
       val now = GregorianCalendar(vietnam)
       val solarYear = now.get(Calendar.YEAR)
       val solarMonth = now.get(Calendar.MONTH) + 1

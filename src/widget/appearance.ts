@@ -70,10 +70,10 @@ export function widgetAppearance(
 }
 
 
-export function widgetContentLayout({ fontSize, frameSize, contentSize }: Pick<WidgetAdjustments, 'fontSize' | 'frameSize' | 'contentSize'>) {
+export function widgetContentLayout({ fontSize, contentSize }: Pick<WidgetAdjustments, 'fontSize' | 'contentSize'>) {
   return {
-    contentScale: (frameSize / 100) * (contentSize / 100),
+    contentScale: contentSize / 100,
     spacingScale: Math.min(1, fontSize / 100),
-    stackLunar: contentSize < 90 || frameSize < 90,
+    stackLunar: contentSize < 90,
   };
 }
