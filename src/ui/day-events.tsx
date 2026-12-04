@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { DayAlmanac } from '../calendar/day-almanac';
-import { EVENT_TITLE_LIMIT, type CalendarEvent, type CalendarType } from '../calendar/events';
-import { formatDate, type LunarDate, type SolarDate } from '../calendar/lunar';
+import { EVENT_TITLE_LIMIT, type CalendarEvent, type CalendarType, type EventInput } from '../calendar/events';
+import { formatDate, solarToLunar, type LunarDate, type SolarDate } from '../calendar/lunar';
 import { AlmanacFacts, AlmanacRatingDetails } from './almanac';
 import { CalendarDialog } from './calendar-dialog';
 import { EventChip, EventSourceLabel } from './event-chip';
@@ -10,10 +10,12 @@ import { calendarLabel } from './language';
 import { ActionButton, IconButton } from './primitives';
 import { useAppTheme } from './theme';
 import { radius } from './shape';
+import { defaultEventReminder, defaultEventSchedule, eventOccurrences, isReminderTime, parseEventDate } from '../calendar/event-schedule';
+import { EventScheduleFields, frequencyLabel } from './event-schedule-fields';
 
 type EventStatus = 'loading' | 'ready' | 'unavailable';
-type SaveEvent = (title: string, calendar: CalendarType) => Promise<boolean>;
-type EditEvent = (id: string, title: string, calendar: CalendarType) => Promise<boolean>;
+type SaveEvent = (input: EventInput) => Promise<boolean>;
+type EditEvent = (id: string, input: EventInput) => Promise<boolean>;
 
 export function DayEvents({ mode, date, lunar, almanac, events, status, saving, onAdd, onEdit, onRemove, onClose }: {
   mode: 'details' | 'add';
@@ -42,11 +44,11 @@ export function DayEvents({ mode, date, lunar, almanac, events, status, saving, 
       onClose={onClose}
     >
       {quickAdd ? (
-        status === 'ready' ? <EventForm saving={saving} onSave={onAdd} onClose={onClose} /> : <DayEventStatus status={status} />
+        status === 'ready' ? <EventForm date={date} saving={saving} onSave={onAdd} onClose={onClose} /> : <DayEventStatus status={status} />
       ) : (
         <>
           <AlmanacRatingDetails almanac={almanac} />
-          <DayEventList events={events} status={status} saving={saving} onAdd={onAdd} onEdit={onEdit} onRemove={onRemove} />
+          <DayEventList date={date} events={events} status={status} saving={saving} onAdd={onAdd} onEdit={onEdit} onRemove={onRemove} />
           <AlmanacFacts date={date} almanac={almanac} lunar={lunar} />
         </>
       )}
@@ -54,7 +56,8 @@ export function DayEvents({ mode, date, lunar, almanac, events, status, saving, 
   );
 }
 
-function EventForm({ initialEvent, heading, saving, onSave, onClose }: {
+function EventForm({ date, initialEvent, heading, saving, onSave, onClose }: {
+  date: SolarDate;
   initialEvent?: CalendarEvent;
   heading?: string;
   saving: boolean;
@@ -64,7 +67,17 @@ function EventForm({ initialEvent, heading, saving, onSave, onClose }: {
   const { colors, t } = useAppTheme();
   const [title, setTitle] = useState(initialEvent?.title ?? '');
   const [calendar, setCalendar] = useState<CalendarType>(initialEvent?.calendar ?? 'solar');
+  const [schedule, setSchedule] = useState(initialEvent?.schedule ?? defaultEventSchedule);
+  const [initialHour, initialMinute] = (initialEvent?.schedule?.reminder ?? defaultEventReminder).time.split(':');
+  const [hour, setHour] = useState(initialHour);
+  const [minute, setMinute] = useState(initialMinute);
   const [error, setError] = useState('');
+  const anchor = initialEvent && 'dateKey' in initialEvent && typeof initialEvent.dateKey === 'string'
+    ? parseEventDate(initialEvent.dateKey) ?? date : date;
+  const lunarAnchor = calendar === 'lunar' ? solarToLunar(anchor) : null;
+  const reminderTime = hour && minute ? `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}` : '';
+  const configured = { ...schedule, reminder: schedule.reminder ? { ...schedule.reminder, time: reminderTime } : undefined };
+  const validReminder = !configured.reminder || isReminderTime(reminderTime);
   const trimmed = title.trim();
   const validTitle = trimmed.length > 0 && trimmed.length <= EVENT_TITLE_LIMIT;
 
@@ -74,9 +87,13 @@ function EventForm({ initialEvent, heading, saving, onSave, onClose }: {
   }
 
   async function submit() {
-    if (!validTitle || saving) return;
+    if (!validTitle || !validReminder || saving) return;
+    if (configured.frequency !== 'once' && eventOccurrences(anchor, calendar, configured, anchor).next().done) {
+      setError(t('Quy tắc lặp này không có ngày nào trong phạm vi lịch.', 'This rule has no dates in the supported calendar.'));
+      return;
+    }
     setError('');
-    if (await onSave(trimmed, calendar)) close();
+    if (await onSave({ title: trimmed, calendar, schedule: configured.frequency !== 'once' || configured.reminder ? configured : undefined })) close();
     else setError(t('Không thể lưu sự kiện. Vui lòng thử lại.', 'Could not save the event. Try again.'));
   }
 
@@ -116,9 +133,20 @@ function EventForm({ initialEvent, heading, saving, onSave, onClose }: {
           </Pressable>
         ))}
       </View>
+      <Text style={[styles.subtitle, { color: colors.muted }]}>
+        {t('Ngày gốc', 'Original date')} · {formatDate(lunarAnchor ?? anchor)} {calendarLabel(calendar, t)}{lunarAnchor?.leap ? t(' · Tháng nhuận', ' · Leap month') : ''}
+      </Text>
+      {initialEvent?.schedule && initialEvent.schedule.frequency !== 'once' && (
+        <Text style={[styles.subtitle, { color: colors.muted }]}>
+          {t('Thay đổi áp dụng cho cả chuỗi lặp.', 'Changes apply to the entire series.')}
+        </Text>
+      )}
+      <EventScheduleFields date={anchor} calendar={calendar} schedule={configured} hour={hour} minute={minute}
+        saving={saving} onChange={setSchedule} onHour={(value) => setHour(value.replace(/\D/g, ''))}
+        onMinute={(value) => setMinute(value.replace(/\D/g, ''))} />
       <View style={styles.confirm}>
         <ActionButton label={t('Hủy', 'Cancel')} disabled={saving} onPress={close} />
-        <ActionButton label={t('Lưu sự kiện', 'Save event')} primary disabled={saving || !validTitle} onPress={() => { void submit(); }} />
+        <ActionButton label={t('Lưu sự kiện', 'Save event')} primary disabled={saving || !validTitle || !validReminder} onPress={() => { void submit(); }} />
       </View>
       {error !== '' && <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text>}
     </View>
@@ -139,7 +167,8 @@ function DayEventStatus({ status }: { status: EventStatus }) {
 
 type EventAction = { kind: 'add' } | { kind: 'edit' | 'remove'; id: string };
 
-export function DayEventList({ events, status, saving, onAdd, onEdit, onRemove, action }: {
+export function DayEventList({ date, events, status, saving, onAdd, onEdit, onRemove, action }: {
+  date: SolarDate;
   events: readonly CalendarEvent[];
   status: EventStatus;
   saving: boolean;
@@ -175,8 +204,8 @@ export function DayEventList({ events, status, saving, onAdd, onEdit, onRemove, 
       {events.map((event) => (
         <View key={event.id} style={[styles.eventRow, { borderColor: colors.border, backgroundColor: colors.field }]}>
           {active?.kind === 'edit' && active.id === event.id ? (
-            <EventForm initialEvent={event} heading={t('Sửa sự kiện', 'Edit event')} saving={saving}
-              onSave={(title, calendar) => onEdit(event.id, title, calendar)} onClose={() => choose(null)} />
+            <EventForm date={date} initialEvent={event} heading={t('Sửa sự kiện', 'Edit event')} saving={saving}
+              onSave={(input) => onEdit(event.id, input)} onClose={() => choose(null)} />
           ) : (
             <>
               <View style={styles.eventText}>
@@ -184,6 +213,12 @@ export function DayEventList({ events, status, saving, onAdd, onEdit, onRemove, 
                 <View style={styles.eventMetadata}>
                   <EventChip title={calendarLabel(event.calendar, t)} calendar={event.calendar} />
                   <EventSourceLabel personal={event.personal === true} />
+                  {event.schedule && event.schedule.frequency !== 'once' && (
+                    <Text style={[styles.subtitle, { color: colors.muted }]}>{frequencyLabel(event.schedule.frequency, t)}</Text>
+                  )}
+                  {event.schedule?.reminder && (
+                    <Text style={[styles.subtitle, { color: colors.muted }]}>{t('Nhắc', 'Reminder')} {event.schedule.reminder.time}</Text>
+                  )}
                 </View>
               </View>
               {event.personal && !(active?.kind === 'remove' && active.id === event.id) && (
@@ -197,7 +232,8 @@ export function DayEventList({ events, status, saving, onAdd, onEdit, onRemove, 
               {active?.kind === 'remove' && active.id === event.id && (
                 <View style={styles.confirm}>
                   <ActionButton label={t('Hủy', 'Cancel')} disabled={saving} onPress={() => choose(null)} />
-                  <ActionButton label={t('Xóa sự kiện', 'Delete event')} primary disabled={saving} onPress={() => { void remove(event.id); }} />
+                  <ActionButton label={event.schedule && event.schedule.frequency !== 'once'
+                    ? t('Xóa cả chuỗi', 'Delete entire series') : t('Xóa sự kiện', 'Delete event')} primary disabled={saving} onPress={() => { void remove(event.id); }} />
                 </View>
               )}
             </>
@@ -207,7 +243,7 @@ export function DayEventList({ events, status, saving, onAdd, onEdit, onRemove, 
       <DayEventStatus status={status} />
       {onAdd && status === 'ready' && (
         active?.kind === 'add'
-          ? <EventForm heading={t('Thêm sự kiện', 'Add event')} saving={saving} onSave={onAdd} onClose={() => choose(null)} />
+          ? <EventForm date={date} heading={t('Thêm sự kiện', 'Add event')} saving={saving} onSave={onAdd} onClose={() => choose(null)} />
           : !active && <ActionButton label={t('Thêm sự kiện', 'Add event')} icon="add" disabled={saving} onPress={() => choose({ kind: 'add' })} />
       )}
       {error !== '' && <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text>}

@@ -127,6 +127,11 @@ export function daysInMonth(year: number, month: number) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
+export function lunarMonthLength({ year, month, leap }: Omit<LunarDate, 'day'>) {
+  const entry = lunarMonths(year).find((candidate) => candidate.month === month && candidate.leap === leap);
+  return entry ? entry.end - entry.start : 0;
+}
+
 export function addDays(date: SolarDate, days: number) {
   return fromJulianDay(julianDay(date) + days);
 }

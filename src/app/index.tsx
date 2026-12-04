@@ -70,14 +70,14 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
   );
 }
 
-function CalendarDay({ date, notes, outside, selected, today, onSelect }: {
-  date: SolarDate; notes: readonly DayNote[]; outside: boolean; selected: boolean; today: boolean; onSelect: () => void;
+function CalendarDay({ date, notesFor, outside, selected, today, onSelect }: {
+  date: SolarDate; notesFor: (date: SolarDate, lunar: LunarDate) => readonly DayNote[]; outside: boolean; selected: boolean; today: boolean; onSelect: () => void;
 }) {
   const { colors, t, language } = useAppTheme();
   const lunar = solarToLunar(date);
   if (!lunar) return <View style={styles.daySlot} />;
 
-  const events = eventsForDay(date, lunar, notes, language);
+  const events = eventsForDay(date, lunar, notesFor(date, lunar), language);
   const firstEvent = events[0];
   const remaining = events.length - 1;
   const solarColor = selected ? colors.onCalendarSelection : today ? colors.accent : outside ? colors.faint : colors.text;
@@ -117,11 +117,11 @@ export default function CalendarScreen() {
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [eventDialog, setEventDialog] = useState<'details' | 'add' | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const dayNotes = useDayNotes();
+  const dayNotes = useDayNotes(language);
   const selectedLunar = solarToLunar(selected);
   const selectedKey = formatDate(selected);
   const almanac = selectedLunar ? getDayAlmanac(selected, selectedLunar) : null;
-  const selectedEvents = selectedLunar ? eventsForDay(selected, selectedLunar, dayNotes.notesFor(selectedKey), language) : [];
+  const selectedEvents = selectedLunar ? eventsForDay(selected, selectedLunar, dayNotes.notesFor(selected, selectedLunar), language) : [];
   const openDetails = () => setEventDialog('details');
   const openAddEvent = () => setEventDialog('add');
   const previousDay = addDays(selected, -1);
@@ -152,6 +152,20 @@ export default function CalendarScreen() {
       <BrandHeader title={t('Lịch Âm', 'Lunar Calendar')} subtitle={t('Lịch Việt Nam', 'Vietnamese calendar')} action={
         <ActionButton icon="locate-outline" label={t('Hôm nay', 'Today')} onPress={goToToday} disabled={!isSupportedSolar(today)} />
       } />
+      {dayNotes.reminderStatus === 'permission' && (
+        <Surface style={styles.reminderNotice}>
+          <Text style={[styles.legendText, { color: colors.text }]}>
+            {t('Bật thông báo để nhận lời nhắc sự kiện.', 'Enable notifications to receive event reminders.')}
+          </Text>
+          <ActionButton icon="notifications-outline" label={t('Bật thông báo', 'Enable notifications')}
+            onPress={() => { void dayNotes.enableReminders(); }} />
+        </Surface>
+      )}
+      {(dayNotes.reminderStatus === 'unavailable' || dayNotes.reminderStatus === 'limited') && (
+        <Text accessibilityRole="alert" style={[styles.legendText, { color: colors.error }]}>
+          {t('Chưa thể đặt lời nhắc trên thiết bị. Hãy mở lại ứng dụng để thử lại.', 'Reminders could not be scheduled. Reopen the app to retry.')}
+        </Text>
+      )}
       <View role="radiogroup" accessibilityLabel={t('Kiểu xem lịch', 'Calendar view')} style={[styles.modeBar, viewMode === 'month' && styles.compactModeBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         {viewOptions.map(({ mode, vi, en }) => (
           <Pressable
@@ -176,6 +190,7 @@ export default function CalendarScreen() {
           eventList={(
             <DayEventList
               key={selectedKey}
+              date={selected}
               events={selectedEvents}
               status={dayNotes.status}
               saving={dayNotes.saving}
@@ -211,7 +226,7 @@ export default function CalendarScreen() {
                 <CalendarDay
                   key={formatDate(date)}
                   date={date}
-                  notes={dayNotes.notesFor(formatDate(date))}
+                  notesFor={dayNotes.notesFor}
                   outside={date.month !== month}
                   selected={sameDate(date, selected)}
                   today={sameDate(date, today)}
@@ -246,7 +261,7 @@ export default function CalendarScreen() {
           events={selectedEvents}
           status={dayNotes.status}
           saving={dayNotes.saving}
-          onAdd={(title, calendar) => dayNotes.add(selectedKey, title, calendar)}
+          onAdd={(input) => dayNotes.add(selectedKey, input)}
           onEdit={dayNotes.edit}
           onRemove={dayNotes.remove}
           onClose={() => setEventDialog(null)}
@@ -257,6 +272,7 @@ export default function CalendarScreen() {
 }
 
 const styles = StyleSheet.create({
+  reminderNotice: { padding: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   modeBar: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.control, padding: 4, gap: 4 },
   modeButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 6, minHeight: 44, borderRadius: radius.control, gap: 6 },
   modeText: { fontSize: 13, fontWeight: '700', flexShrink: 1 },

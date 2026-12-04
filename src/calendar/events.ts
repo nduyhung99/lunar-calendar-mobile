@@ -1,4 +1,5 @@
 import type { LunarDate, SolarDate } from './lunar';
+import type { EventSchedule } from './event-schedule';
 
 export const EVENT_TITLE_LIMIT = 80;
 export type CalendarType = 'solar' | 'lunar';
@@ -9,9 +10,11 @@ export type CalendarEvent = {
   shortTitle?: string;
   calendar: CalendarType;
   personal?: true;
+  schedule?: EventSchedule;
 };
 
 export type DayNote = CalendarEvent & { dateKey: string; personal: true };
+export type EventInput = Pick<DayNote, 'title' | 'calendar' | 'schedule'>;
 
 const solarObservances: Record<string, [title: string, shortTitle: string, english: string, shortEnglish: string]> = {
   '1/1': ['Tết Dương lịch', 'Tết Tây', "New Year's Day", 'New Year'],

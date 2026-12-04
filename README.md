@@ -93,3 +93,9 @@ Ngoài hai widget Lịch ngày, có thêm **Đồng hồ âm lịch · 4×2** v�
 Widget dùng ngày Việt Nam (UTC+7). Hệ điều hành quyết định thời điểm làm mới thực tế. Trên iOS, mỗi lần mở ứng dụng sẽ nạp lại lịch cập nhật cho 366 ngày. Nếu thay đổi thuật toán lịch âm hoặc quy tắc chấm điểm ngày, chạy `node --no-warnings scripts/generate-widget-days.mjs` để cập nhật dữ liệu dùng ngoại tuyến trên Android.
 
 Trong **Cài đặt → Ảnh nền khung ngày**, bạn có thể chọn riêng ảnh từ thiết bị cho **Theo tháng** và **Theo ngày**. Mỗi widget có ảnh nền riêng trong **Cài đặt → Widget màn hình chính**. Cấu hình chung và ảnh nền đã có được dùng làm mặc định cho cả hai khi cập nhật. Ảnh được lưu cục bộ. Mỗi mục có thể tắt ảnh mà vẫn giữ tệp đã chọn, hoặc dùng ảnh làm nền chính để giữ màu gốc.
+
+## Sự kiện lặp và lời nhắc
+
+Khi thêm hoặc sửa sự kiện cá nhân, chọn **Lặp lại** theo tháng hoặc năm âm/dương lịch. Lịch âm mặc định dùng tháng thường và chuyển ngày 30 sang ngày cuối tháng nếu tháng đó thiếu ngày 30. Có thể tính cả tháng nhuận, chỉ dùng tháng nhuận cho lịch lặp hằng năm, hoặc bỏ qua tháng thiếu ngày. Sửa hay xóa một lần lặp sẽ áp dụng cho cả chuỗi.
+
+Bật **Nhắc sự kiện** để chọn giờ Việt Nam (UTC+7) và nhắc trong ngày hoặc trước 1, 3 hay 7 ngày. Biểu mẫu hiển thị lần diễn ra và thời điểm nhắc kế tiếp. Web cho phép lưu và xem trước. Thông báo cục bộ cần bản cài Android hoặc iOS và quyền thông báo. Ứng dụng đặt trước các lời nhắc gần nhất, tối đa 12 lần cho mỗi sự kiện và 60 lời nhắc chờ, rồi bổ sung khi mở lại ứng dụng. Android có thể giao lời nhắc trễ hơn giờ đã chọn tùy cách hệ thống quản lý pin.
