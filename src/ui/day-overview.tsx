@@ -53,7 +53,7 @@ export function DayOverviewEvents({ events, onAddEvent }: {
       {events.length > 0 ? (
         <View style={styles.chips}>
           {events.slice(0, limit).map((event) => (
-            <EventChip key={event.id} title={event.title} calendar={event.calendar} singleLine />
+            <EventChip key={event.id} title={event.title} calendar={event.calendar} personal={event.personal === true} singleLine />
           ))}
           {remaining > 0 && (
             <Text accessibilityLabel={t(`${remaining} sự kiện nữa`, `${remaining} more events`)} style={[styles.text, { color: colors.onCalendarHero }]}>

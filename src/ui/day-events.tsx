@@ -5,7 +5,7 @@ import { EVENT_TITLE_LIMIT, type CalendarEvent, type CalendarType } from '../cal
 import { formatDate, type LunarDate, type SolarDate } from '../calendar/lunar';
 import { AlmanacFacts, AlmanacRatingDetails } from './almanac';
 import { CalendarDialog } from './calendar-dialog';
-import { EventChip } from './event-chip';
+import { EventChip, EventSourceLabel } from './event-chip';
 import { calendarLabel } from './language';
 import { ActionButton, IconButton } from './primitives';
 import { useAppTheme } from './theme';
@@ -181,7 +181,10 @@ export function DayEventList({ events, status, saving, onAdd, onEdit, onRemove, 
             <>
               <View style={styles.eventText}>
                 <Text style={[styles.eventTitle, { color: colors.text }]}>{event.title}</Text>
-                <EventChip title={calendarLabel(event.calendar, t)} calendar={event.calendar} />
+                <View style={styles.eventMetadata}>
+                  <EventChip title={calendarLabel(event.calendar, t)} calendar={event.calendar} />
+                  <EventSourceLabel personal={event.personal === true} />
+                </View>
               </View>
               {event.personal && !(active?.kind === 'remove' && active.id === event.id) && (
                 <View style={styles.rowActions}>
@@ -217,6 +220,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13 },
   eventRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.control, padding: 9 },
   eventText: { flex: 1, gap: 5 },
+  eventMetadata: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 3 },
   eventTitle: { fontSize: 15, fontWeight: '700' },
   rowActions: { flexDirection: 'row', gap: 5 },
   form: { width: '100%', gap: 8 },
