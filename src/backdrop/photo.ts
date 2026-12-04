@@ -1,7 +1,7 @@
-import type { ImagePickerAsset } from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import type { BackdropAsset } from './scopes';
 
-export async function prepareBackdrop(asset: ImagePickerAsset, base64 = false) {
+export async function prepareBackdrop(asset: BackdropAsset, base64 = false) {
   const limit = base64 ? 850 : 1152;
   const context = ImageManipulator.manipulate(asset.uri);
   try {

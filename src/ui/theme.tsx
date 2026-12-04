@@ -86,7 +86,7 @@ type Theme = Preferences & {
 };
 
 const defaults: Preferences = { appearance: 'system', accent: DEFAULT_ACCENT, customHex: null, savedColorName: null, language: 'vi', savedColors: [], calendarTextMode: 'auto', calendarTextHex: '#FFFFFF', widget: defaultWidgetPreferences };
-const storageKey = 'lunar-calendar.preferences.v1';
+export const APP_PREFERENCES_KEY = 'lunar-calendar.preferences.v1';
 const ThemeContext = createContext<Theme | null>(null);
 
 export function AppThemeProvider({ children }: { children: ReactNode }) {
@@ -101,7 +101,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     let active = true;
     async function restore() {
       try {
-        const saved = await AsyncStorage.getItem(storageKey);
+        const saved = await AsyncStorage.getItem(APP_PREFERENCES_KEY);
         if (!saved || !active) return;
         const value = JSON.parse(saved) as Partial<Preferences> | null;
         if (!value) return;
@@ -145,7 +145,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     setPreferences(value);
     writes.current = writes.current.then(async () => {
       try {
-        await AsyncStorage.setItem(storageKey, JSON.stringify(value));
+        await AsyncStorage.setItem(APP_PREFERENCES_KEY, JSON.stringify(value));
         setStorageError(false);
       } catch {
         setStorageError(true);

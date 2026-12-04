@@ -1,6 +1,7 @@
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { activeBackdrop, restoreBackdrop } from '../src/backdrop/scopes.ts';
 import { getDayAlmanac } from '../src/calendar/day-almanac.ts';
 import { MAX_YEAR, MIN_YEAR, addDays, solarToLunar } from '../src/calendar/lunar.ts';
 import { restoreWidgetPreferences, widgetAppearance } from '../src/widget/appearance.ts';
@@ -53,16 +54,28 @@ test('widget shows a lunar year and rating, changing at midnight in Vietnam', ()
   equal(widgetDate({ day: 6, month: 12, year: 2026 }, 'vi').rating, 'Xấu · ★ 0/5');
 });
 
-test('a widget uses its saved photo only when the photo background is selected', () => {
+test('legacy photos keep their enabled state and can use the original colors', () => {
+  const old = 'widget-example.jpg';
+  deepStrictEqual(restoreBackdrop(old, true), { photo: old, enabled: true, primary: true });
+  deepStrictEqual(restoreBackdrop(old, false), { photo: old, enabled: false, primary: true });
+  const persisted = restoreBackdrop(JSON.stringify({ photo: old, enabled: true, primary: false }), false);
+  deepStrictEqual(activeBackdrop({ uri: old, ...persisted }), { uri: old, primary: false });
+  equal(activeBackdrop({ uri: old, ...persisted, enabled: false }), null);
+});
+
+test('a widget photo can replace the background or sit under its selected color', () => {
   const photo = 'file:///calendar-backgrounds/widget-example.jpg';
-  const settings = restoreWidgetPreferences({ background: 'photo', transparency: 25 });
-  const chosen = widgetAppearance(settings, gradient, 'vi', photo);
-  equal(chosen.photoUri, photo);
-  equal(chosen.decorated, false);
-  equal(chosen.transparency, 25);
-  equal(widgetAppearance(settings, gradient, 'vi').decorated, true);
-  equal(widgetAppearance({ ...settings, background: 'black' }, gradient, 'vi', photo).photoUri, undefined);
-  equal(widgetTimeline(chosen)[1].props.photoUri, photo);
+  const settings = restoreWidgetPreferences({ background: 'black', transparency: 25 });
+  const main = widgetAppearance(settings, gradient, 'vi', { uri: photo, primary: true });
+  equal(main.photoUri, photo);
+  equal(main.photoOverlayOpacity, 0);
+  equal(main.decorated, false);
+  equal(main.transparency, 25);
+  const layered = widgetAppearance(settings, gradient, 'vi', { uri: photo, primary: false });
+  equal(layered.backgroundStart, '#000000');
+  equal(layered.photoOverlayOpacity, 0.55);
+  equal(widgetAppearance(settings, gradient, 'vi').photoUri, undefined);
+  equal(widgetTimeline(main)[1].props.photoUri, photo);
 });
 
 test('Android widget data matches lunar dates and ratings for the full supported calendar', () => {

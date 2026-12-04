@@ -36,8 +36,10 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
           <>
             <Image uiImage={props.photoUri} modifiers={[resizable(), aspectRatio({ contentMode: 'fill' }),
               frame({ maxWidth: Infinity, maxHeight: Infinity }), clipped()]} />
-            <Rectangle modifiers={[foregroundStyle(ink === '#000000' ? '#FFFFFF88' : '#00000088'),
-              frame({ maxWidth: Infinity, maxHeight: Infinity })]} />
+            {!!props.photoOverlayOpacity && (
+              <Rectangle modifiers={[foregroundStyle(fill), opacity(props.photoOverlayOpacity),
+                frame({ maxWidth: Infinity, maxHeight: Infinity })]} />
+            )}
           </>
         )}
         {props.decorated && (

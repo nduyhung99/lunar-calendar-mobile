@@ -1,33 +1,28 @@
-import { launchImageLibraryAsync } from 'expo-image-picker';
 import { useRef, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Switch, Text, View } from 'react-native';
 import { ActionButton, Surface } from '../ui/primitives';
 import { radius } from '../ui/shape';
 import { useAppTheme } from '../ui/theme';
+import { BackdropPicker } from './picker';
 import { useBackdrops } from './provider';
-import type { BackdropScope } from './scopes';
+import type { BackdropChange, BackdropScope } from './scopes';
 
 export function PhotoBackgroundControls({ scope, title }: { scope: BackdropScope; title?: string }) {
   const { colors, t } = useAppTheme();
-  const { photos, loaded, setPhoto } = useBackdrops();
+  const { backdrops, loaded, updateBackdrop } = useBackdrops();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const running = useRef(false);
-  const uri = photos[scope];
+  const { uri, enabled, primary } = backdrops[scope];
   const choose = uri ? t('Đổi ảnh', 'Change photo') : t('Chọn ảnh', 'Choose photo');
 
-  async function change(remove: boolean) {
+  async function change(next: BackdropChange) {
     if (!loaded || running.current) return;
     running.current = true;
     setBusy(true);
     setError(false);
     try {
-      if (remove) {
-        await setPhoto(scope, null);
-      } else {
-        const result = await launchImageLibraryAsync({ mediaTypes: ['images'] });
-        if (!result.canceled && result.assets[0]) await setPhoto(scope, result.assets[0]);
-      }
+      await updateBackdrop(scope, next);
     } catch {
       setError(true);
     } finally {
@@ -41,10 +36,20 @@ export function PhotoBackgroundControls({ scope, title }: { scope: BackdropScope
       {title && <Text accessibilityRole="header" style={[styles.label, { color: colors.text }]}>{title}</Text>}
       {title && uri && <Image aria-hidden source={{ uri }} resizeMode="cover" style={styles.thumbnail} />}
       <View style={styles.buttons}>
-        <ActionButton label={busy ? t('Đang xử lý…', 'Working…') : choose} icon="image-outline" disabled={!loaded || busy}
-          onPress={() => { void change(false); }} />
+        <BackdropPicker label={busy ? t('Đang xử lý…', 'Working…') : choose} disabled={!loaded || busy}
+          onPhoto={(asset) => change({ asset })} onError={() => setError(true)} />
         {uri && <ActionButton label={t('Gỡ ảnh', 'Remove photo')} icon="close-outline" disabled={busy}
-          onPress={() => { void change(true); }} />}
+          onPress={() => { void change({ asset: null }); }} />}
+      </View>
+      <View style={styles.switchRow}>
+        <Text style={[styles.label, { color: colors.text }]}>{t('Dùng ảnh nền', 'Use background photo')}</Text>
+        <Switch accessibilityLabel={t('Dùng ảnh nền', 'Use background photo')} value={enabled} disabled={!uri || busy}
+          trackColor={{ false: colors.border, true: colors.accent }} onValueChange={(value) => { void change({ enabled: value }); }} />
+      </View>
+      <View style={styles.switchRow}>
+        <Text style={[styles.label, { color: colors.text }]}>{t('Dùng ảnh làm nền chính', 'Use photo as the main background')}</Text>
+        <Switch accessibilityLabel={t('Dùng ảnh làm nền chính', 'Use photo as the main background')} value={primary} disabled={!uri || !enabled || busy}
+          trackColor={{ false: colors.border, true: colors.accent }} onValueChange={(value) => { void change({ primary: value }); }} />
       </View>
       {error && <Text accessibilityRole="alert" style={[styles.label, { color: colors.error }]}>
         {t('Không thể cập nhật ảnh nền. Vui lòng thử lại.', 'Could not update the background photo. Try again.')}
@@ -69,6 +74,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '800' },
   controls: { gap: 6 },
   label: { fontSize: 13, fontWeight: '700' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36, gap: 8 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   thumbnail: { width: '100%', maxWidth: 320, height: 84, borderRadius: radius.control },
 });

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BackdropPhoto } from '../backdrop/photo-layer';
 import { useBackdrops } from '../backdrop/provider';
+import { activeBackdrop } from '../backdrop/scopes';
 import { PhotoBackgroundControls } from '../backdrop/settings';
 import { useCalendarSelection } from '../calendar/selection';
 import { ColorPicker } from '../ui/color-picker';
@@ -19,7 +20,6 @@ const backgrounds: Record<WidgetBackground, readonly [string, string]> = {
   theme: ['Theo màu ứng dụng', 'App theme'],
   black: ['Đen', 'Black'],
   white: ['Trắng', 'White'],
-  photo: ['Ảnh trên máy', 'Device photo'],
 };
 
 const adjustments = [
@@ -31,7 +31,7 @@ const adjustments = [
 export function WidgetSettings() {
   const { colors, t, widget, update, language } = useAppTheme();
   const { today } = useCalendarSelection();
-  const { photos } = useBackdrops();
+  const { backdrops } = useBackdrops();
   const [size, setSize] = useState<'4×2' | '2×2'>('4×2');
   const [editingColor, setEditingColor] = useState(false);
   const [hex, setHex] = useState('');
@@ -41,7 +41,7 @@ export function WidgetSettings() {
     ...widget,
     ...(editingColor && candidate ? { themeHex: candidate } : {}),
     ...(draft ? { [draft.key]: draft.value } : {}),
-  }, colors.gradient, language, photos.widget);
+  }, colors.gradient, language, activeBackdrop(backdrops.widget));
   const date = widgetDate(today, language);
   const ink = { color: preview.textColor };
   const compact = size === '2×2';
@@ -88,7 +88,8 @@ export function WidgetSettings() {
             style={[StyleSheet.absoluteFill, styles.previewBackground, {
               opacity: 1 - preview.transparency / 100, transform: [{ scale: preview.frameSize / 100 }],
             }]}>
-            {preview.photoUri && <BackdropPhoto uri={preview.photoUri} ink={preview.textColor} />}
+            {preview.photoUri && <BackdropPhoto uri={preview.photoUri}
+              overlay={preview.photoOverlayOpacity ? [preview.backgroundStart, preview.backgroundEnd] : undefined} />}
             {preview.decorated && (
               <>
                 <View style={[styles.orbit, styles.outerOrbit, { borderColor: orbitFill }]} />
@@ -152,7 +153,7 @@ export function WidgetSettings() {
           })}
         </View>
       </View>
-      {widget.background === 'photo' && <PhotoBackgroundControls scope="widget" />}
+      <PhotoBackgroundControls scope="widget" />
       {widget.background === 'theme' && (
         <>
           <View style={styles.buttons}>
@@ -200,7 +201,7 @@ export function WidgetSettings() {
           </View>
         );
       })}
-      {preview.transparency === 0 && preview.backgroundStart === preview.textColor && preview.backgroundEnd === preview.textColor && (
+      {!preview.photoUri && preview.transparency === 0 && preview.backgroundStart === preview.textColor && preview.backgroundEnd === preview.textColor && (
         <Text style={[styles.guide, { color: colors.error }]}>{t('Chữ đang trùng màu nền. Chọn màu chữ còn lại để dễ đọc.', 'The text matches the background. Choose the other text color for readability.')}</Text>
       )}
       <Text style={[styles.guide, { color: colors.muted }]}>{guide}</Text>

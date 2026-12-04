@@ -1,12 +1,13 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, View } from 'react-native';
-import { contrastRatio } from '../ui/theme-colors';
+import { backdropLayerOpacity } from './scopes';
 
-export function BackdropPhoto({ uri, ink }: { uri: string; ink: string }) {
-  const darkInk = contrastRatio(ink, '#FFFFFF') >= contrastRatio(ink, '#000000');
+export function BackdropPhoto({ uri, overlay }: { uri: string; overlay?: readonly [string, string] }) {
   return (
     <View aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Image source={{ uri }} resizeMode="cover" style={styles.image} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: darkInk ? '#FFFFFF88' : '#00000088' }]} />
+      {overlay && <LinearGradient colors={overlay} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={[StyleSheet.absoluteFill, { opacity: backdropLayerOpacity }]} />}
     </View>
   );
 }

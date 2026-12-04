@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BackdropPhoto } from '../backdrop/photo-layer';
 import { useBackdrops } from '../backdrop/provider';
+import { activeBackdrop } from '../backdrop/scopes';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { DayAlmanac } from '../calendar/day-almanac';
@@ -45,7 +46,8 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
   onPickDate: () => void;
 }) {
   const { colors, t, language } = useAppTheme();
-  const { photos: { day: photo } } = useBackdrops();
+  const { backdrops } = useBackdrops();
+  const photo = activeBackdrop(backdrops.day);
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 400;
   const stackDates = width < 480 && fontScale >= 1.4;
@@ -62,7 +64,7 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
       </View>
 
       <LinearGradient colors={colors.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        {photo ? <BackdropPhoto uri={photo} ink={colors.onCalendarHero} /> : (
+        {photo ? <BackdropPhoto uri={photo.uri} overlay={photo.primary ? undefined : colors.gradient} /> : (
           <View pointerEvents="none" aria-hidden style={styles.orbits}>
             <View style={[styles.orbit, styles.outerOrbit, { borderColor: colors.heroBorder }]} />
             <View style={[styles.orbit, styles.innerOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />
@@ -78,7 +80,7 @@ export function DayView({ date, lunar, almanac, eventList, previous, next, onPic
               <Text style={[styles.solarMonthYear, heroInk]}>{t(`Tháng ${date.month}`, `Month ${date.month}`)} · {date.year}</Text>
             </View>
             <View style={[styles.lunarColumn, stackDates && styles.stackedLunarColumn]}>
-              <View style={[styles.lunarDate, { backgroundColor: colors.heroPanel, borderColor: colors.heroBorder }]}>
+              <View style={[styles.lunarDate, { backgroundColor: photo?.primary ? 'transparent' : colors.heroPanel, borderColor: colors.heroBorder }]}>
                 <Text style={[styles.dateLabel, heroInk]}>{t('Âm lịch', 'Lunar date')}</Text>
                 <Text style={[styles.lunarNumber, heroInk]}>{lunar.day}/{lunar.month}{lunar.leap ? t(' nhuận', ' leap') : ''}</Text>
                 <Text style={[styles.cardBody, heroInk]}>{t('Ngày', 'Day')} {canChi.day}</Text>

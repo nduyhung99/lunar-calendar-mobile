@@ -81,6 +81,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
         .putInt("fontSize", settings.getInt("fontSize").coerceIn(75, 120))
         .putInt("frameSize", settings.getInt("frameSize").coerceIn(80, 100))
         .putString("photo", photoPath)
+        .putFloat("photoOverlayOpacity", settings.optDouble("photoOverlayOpacity", 0.0).coerceIn(0.0, 1.0).toFloat())
         .apply()
       refresh(context)
     }
@@ -164,8 +165,10 @@ open class LunarHomeWidget : AppWidgetProvider() {
       }
       views.setInt(R.id.lunar_widget_divider, "setBackgroundColor", (ink and 0x00ffffff) or 0x55000000)
       val photo = if (opacity > 0f) prefs.getString("photo", null)?.let(BitmapFactory::decodeFile) else null
+      val photoOverlayOpacity = prefs.getFloat("photoOverlayOpacity", 0f)
       views.setImageViewBitmap(
-        R.id.lunar_widget_background, background(first, last, ink, decorated, compact, opacity, frameScale, photo),
+        R.id.lunar_widget_background,
+        background(first, last, ink, decorated, compact, opacity, frameScale, photo, photoOverlayOpacity),
       )
       photo?.recycle()
       context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
@@ -192,7 +195,8 @@ open class LunarHomeWidget : AppWidgetProvider() {
     }
 
     private fun background(
-      first: Int, last: Int, ink: Int, decorated: Boolean, compact: Boolean, opacity: Float, frameScale: Float, photo: Bitmap?,
+      first: Int, last: Int, ink: Int, decorated: Boolean, compact: Boolean, opacity: Float, frameScale: Float,
+      photo: Bitmap?, photoOverlayOpacity: Float,
     ): Bitmap {
       val width = if (compact) 168 else 320
       val height = 168
@@ -205,11 +209,10 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val bounds = Path().apply {
         addRoundRect(0f, 0f, width.toFloat(), height.toFloat(), 18f, 18f, Path.Direction.CW)
       }
-      if (first == last) {
-        paint.color = first
-      } else {
-        paint.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), first, last, Shader.TileMode.CLAMP)
-      }
+      val gradient = if (first == last) null else
+        LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), first, last, Shader.TileMode.CLAMP)
+      paint.color = first
+      paint.shader = gradient
       canvas.drawPath(bounds, paint)
       if (photo != null) {
         canvas.clipPath(bounds)
@@ -220,9 +223,14 @@ open class LunarHomeWidget : AppWidgetProvider() {
         paint.alpha = 255
         paint.isFilterBitmap = true
         canvas.drawBitmap(photo, null, RectF(horizontal, vertical, width - horizontal, height - vertical), paint)
-        paint.color = if (ink == Color.BLACK) 0x88ffffff.toInt() else 0x88000000.toInt()
-        canvas.drawPath(bounds, paint)
-      } else if (decorated) {
+        if (photoOverlayOpacity > 0f) {
+          paint.shader = gradient
+          paint.color = first
+          paint.alpha = (photoOverlayOpacity * 255).toInt()
+          canvas.drawPath(bounds, paint)
+        }
+      }
+      if (decorated) {
         canvas.clipPath(bounds)
         val x = width - 23f
         paint.shader = null

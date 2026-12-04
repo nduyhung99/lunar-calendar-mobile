@@ -90,4 +90,4 @@ Mở **Cài đặt → Widget màn hình chính** để xem trước và đổi 
 
 Widget dùng ngày Việt Nam (UTC+7). Hệ điều hành quyết định thời điểm làm mới thực tế. Trên iOS, mỗi lần mở ứng dụng sẽ nạp lại lịch cập nhật cho 366 ngày. Nếu thay đổi thuật toán lịch âm hoặc quy tắc chấm điểm ngày, chạy `node --no-warnings scripts/generate-widget-days.mjs` để cập nhật dữ liệu dùng ngoại tuyến trên Android.
 
-Trong **Cài đặt → Ảnh nền khung ngày**, bạn có thể chọn riêng ảnh từ thiết bị cho **Theo tháng** và **Theo ngày**. Ảnh widget nằm trong **Cài đặt → Widget màn hình chính → Ảnh trên máy** và dùng chung cho hai kích thước widget. Ảnh được lưu cục bộ và có thể gỡ riêng ở từng mục.
+Trong **Cài đặt → Ảnh nền khung ngày**, bạn có thể chọn riêng ảnh từ thiết bị cho **Theo tháng** và **Theo ngày**. Ảnh widget nằm trong **Cài đặt → Widget màn hình chính** và dùng chung cho hai kích thước widget. Ảnh được lưu cục bộ. Mỗi mục có thể tắt ảnh mà vẫn giữ tệp đã chọn, hoặc dùng ảnh làm nền chính để giữ màu gốc.

@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BackdropPhoto } from '../backdrop/photo-layer';
 import { useBackdrops } from '../backdrop/provider';
+import { activeBackdrop } from '../backdrop/scopes';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { getDayAlmanac, type DayAlmanac } from '../calendar/day-almanac';
@@ -39,14 +40,15 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
   onAddEvent: () => void;
 }) {
   const { colors, t, language } = useAppTheme();
-  const { photos: { month: photo } } = useBackdrops();
+  const { backdrops } = useBackdrops();
+  const photo = activeBackdrop(backdrops.month);
   const { canChi } = almanac;
   const { width } = useWindowDimensions();
   const narrow = width < 375;
 
   return (
     <LinearGradient colors={colors.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-      {photo ? <BackdropPhoto uri={photo} ink={colors.onCalendarHero} /> :
+      {photo ? <BackdropPhoto uri={photo.uri} overlay={photo.primary ? undefined : colors.gradient} /> :
         <View pointerEvents="none" aria-hidden style={[styles.heroOrbit, { borderColor: colors.heroBorder, backgroundColor: colors.heroButton }]} />}
       <View style={styles.heroSummary}>
         <View style={styles.heroDateColumn}>
@@ -61,9 +63,9 @@ function DateHero({ date, isToday, lunar, almanac, events, onDetails, onAddEvent
           <Text style={[styles.heroCanChi, { color: colors.onCalendarHero }]}>{t('Ngày', 'Day')} {canChi.day} · {t('Tháng', 'Month')} {canChi.month} · {t('Năm', 'Year')} {canChi.year}</Text>
           <DayQuality almanac={almanac} />
         </View>
-        <DayDetailsButton onPress={onDetails} shortLabel={width < 500} />
+        <DayDetailsButton onPress={onDetails} clearBackground={photo?.primary} shortLabel={width < 500} />
       </View>
-      <DayOverviewEvents events={events} onAddEvent={onAddEvent} />
+      <DayOverviewEvents events={events} onAddEvent={onAddEvent} clearBackground={photo?.primary} />
     </LinearGradient>
   );
 }

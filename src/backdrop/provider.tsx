@@ -1,35 +1,43 @@
-import type { ImagePickerAsset } from 'expo-image-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { backdropScopes, type BackdropScope } from './scopes';
+import { APP_PREFERENCES_KEY } from '../ui/theme';
+import { backdropScopes, emptyBackdrop, type Backdrop, type BackdropChange, type BackdropScope } from './scopes';
 import { readBackdrop, writeBackdrop } from './storage';
 
 type Backdrops = {
-  photos: Record<BackdropScope, string | null>;
+  backdrops: Record<BackdropScope, Backdrop>;
   loaded: boolean;
-  setPhoto: (scope: BackdropScope, asset: ImagePickerAsset | null) => Promise<void>;
+  updateBackdrop: (scope: BackdropScope, change: BackdropChange) => Promise<void>;
 };
-const empty: Backdrops['photos'] = { month: null, day: null, widget: null };
+const empty: Backdrops['backdrops'] = { month: emptyBackdrop, day: emptyBackdrop, widget: emptyBackdrop };
 
 const BackdropContext = createContext<Backdrops | null>(null);
 
 export function BackdropProvider({ children }: { children: ReactNode }) {
-  const [photos, setPhotos] = useState<Backdrops['photos']>(empty);
+  const [backdrops, setBackdrops] = useState<Backdrops['backdrops']>(empty);
   const [loaded, setLoaded] = useState(false);
   const writing = useRef(new Set<BackdropScope>());
+  const legacyWidgetEnabled = useRef(false);
 
   useEffect(() => {
     let active = true;
     async function restore() {
+      try {
+        const raw = await AsyncStorage.getItem(APP_PREFERENCES_KEY);
+        if (raw) legacyWidgetEnabled.current = JSON.parse(raw)?.widget?.background === 'photo';
+      } catch (error) {
+        console.warn('Could not restore the previous widget background option', error);
+      }
       const next = { ...empty };
       await Promise.all(backdropScopes.map(async (scope) => {
         try {
-          next[scope] = await readBackdrop(scope);
+          next[scope] = await readBackdrop(scope, scope !== 'widget' || legacyWidgetEnabled.current);
         } catch (error) {
           console.warn('Could not restore calendar background', error);
         }
       }));
       if (active) {
-        setPhotos(next);
+        setBackdrops(next);
         setLoaded(true);
       }
     }
@@ -37,18 +45,18 @@ export function BackdropProvider({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, []);
 
-  async function setPhoto(scope: BackdropScope, asset: ImagePickerAsset | null) {
+  async function updateBackdrop(scope: BackdropScope, change: BackdropChange) {
     if (!loaded || writing.current.has(scope)) throw new Error('Calendar background storage is busy');
     writing.current.add(scope);
     try {
-      const photo = await writeBackdrop(scope, asset);
-      setPhotos((previous) => ({ ...previous, [scope]: photo }));
+      const backdrop = await writeBackdrop(scope, change, scope !== 'widget' || legacyWidgetEnabled.current);
+      setBackdrops((previous) => ({ ...previous, [scope]: backdrop }));
     } finally {
       writing.current.delete(scope);
     }
   }
 
-  return <BackdropContext.Provider value={{ photos, loaded, setPhoto }}>{children}</BackdropContext.Provider>;
+  return <BackdropContext.Provider value={{ backdrops, loaded, updateBackdrop }}>{children}</BackdropContext.Provider>;
 }
 
 export function useBackdrops() {

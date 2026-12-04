@@ -1,7 +1,8 @@
+import { backdropLayerOpacity, type ActiveBackdrop } from '../backdrop/scopes.ts';
 import { coloredSurfaces, customPalette, normalizeHex } from '../ui/theme-colors.ts';
 import type { Language } from '../ui/language';
 
-export const widgetBackgrounds = ['theme', 'black', 'white', 'photo'] as const;
+export const widgetBackgrounds = ['theme', 'black', 'white'] as const;
 export type WidgetBackground = (typeof widgetBackgrounds)[number];
 export const widgetAdjustments = {
   transparency: { min: 0, max: 100 },
@@ -47,21 +48,21 @@ export type WidgetAppearance = WidgetAdjustments & {
   language: Language;
   decorated: boolean;
   photoUri?: string;
+  photoOverlayOpacity?: number;
 };
 
 export function widgetAppearance(
-  settings: WidgetPreferences, appGradient: readonly [string, string], language: Language, photo: string | null = null,
+  settings: WidgetPreferences, appGradient: readonly [string, string], language: Language, photo: ActiveBackdrop | null = null,
 ): WidgetAppearance {
   const { background, themeHex, transparency, fontSize, frameSize } = settings;
-  const photoUri = background === 'photo' ? photo : null;
-  const themed = background === 'photo' || background === 'theme';
+  const themed = background === 'theme';
   const pair = themed
     ? themeHex ? coloredSurfaces(customPalette(themeHex), themeHex).gradient : appGradient
     : background === 'black' ? ['#000000', '#000000'] : ['#FFFFFF', '#FFFFFF'];
   return {
     textColor: settings.text === 'black' ? '#000000' : '#FFFFFF',
-    backgroundStart: pair[0], backgroundEnd: pair[1], language, decorated: themed && !photoUri,
-    ...(photoUri ? { photoUri } : {}),
+    backgroundStart: pair[0], backgroundEnd: pair[1], language, decorated: themed && !photo?.primary,
+    ...(photo ? { photoUri: photo.uri, photoOverlayOpacity: photo.primary ? 0 : backdropLayerOpacity } : {}),
     transparency, fontSize, frameSize,
   };
 }

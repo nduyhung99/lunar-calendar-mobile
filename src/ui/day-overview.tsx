@@ -9,11 +9,11 @@ import { radius } from './shape';
 
 const maxEvents = 3;
 
-export function DayDetailsButton({ onPress, shortLabel = false }: { onPress: () => void; shortLabel?: boolean }) {
+export function DayDetailsButton({ onPress, shortLabel = false, clearBackground = false }: { onPress: () => void; shortLabel?: boolean; clearBackground?: boolean }) {
   const { colors, t } = useAppTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t('Chi tiết ngày', 'Day details')} onPress={onPress}
-      style={[styles.details, shortLabel && styles.shortDetails, { backgroundColor: colors.heroButton }]}>
+      style={[styles.details, shortLabel && styles.shortDetails, { backgroundColor: clearBackground ? 'transparent' : colors.heroButton }]}>
       {shortLabel && <Ionicons name="chevron-forward" size={16} color={colors.onCalendarHero} />}
       <Text style={[styles.detailsLabel, shortLabel && styles.shortDetailsLabel, { color: colors.onCalendarHero }]}>{shortLabel ? t('Chi tiết', 'Details') : t('Chi tiết ngày', 'Day details')}</Text>
       {!shortLabel && <Ionicons name="chevron-forward" size={15} color={colors.onCalendarHero} />}
@@ -32,9 +32,10 @@ export function DayQuality({ almanac, centered = false }: { almanac: DayAlmanac;
   );
 }
 
-export function DayOverviewEvents({ events, onAddEvent }: {
+export function DayOverviewEvents({ events, onAddEvent, clearBackground = false }: {
   events: readonly CalendarEvent[];
   onAddEvent: () => void;
+  clearBackground?: boolean;
 }) {
   const { colors, t } = useAppTheme();
   const { width } = useWindowDimensions();
@@ -42,13 +43,13 @@ export function DayOverviewEvents({ events, onAddEvent }: {
   const remaining = events.length - limit;
   const addButton = (
     <Pressable accessibilityRole="button" accessibilityLabel={t('Thêm sự kiện', 'Add event')} onPress={onAddEvent}
-      hitSlop={{ top: 6, bottom: 6 }} style={[styles.add, { backgroundColor: colors.heroButton }]}>
+      hitSlop={{ top: 6, bottom: 6 }} style={[styles.add, { backgroundColor: clearBackground ? 'transparent' : colors.heroButton }]}>
       <Ionicons name="add" size={15} color={colors.onCalendarHero} />
       <Text style={[styles.addLabel, { color: colors.onCalendarHero }]}>{t('Thêm', 'Add')}</Text>
     </Pressable>
   );
   return (
-    <View style={[styles.events, { backgroundColor: colors.heroPanel, borderColor: colors.heroBorder }]}>
+    <View style={[styles.events, { backgroundColor: clearBackground ? 'transparent' : colors.heroPanel, borderColor: colors.heroBorder }]}>
       <Text accessibilityRole="header" style={[styles.heading, { color: colors.onCalendarHero }]}>{t('Sự kiện:', 'Events:')}</Text>
       {events.length > 0 ? (
         <View style={styles.chips}>

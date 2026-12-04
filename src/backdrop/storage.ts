@@ -1,51 +1,47 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Directory, File, Paths } from 'expo-file-system';
-import type { ImagePickerAsset } from 'expo-image-picker';
-import { prepareBackdrop } from './photo';
-import { backdropDirectory, backdropStorageKey, type BackdropScope } from './scopes';
+import { createPhoto, discardPhoto, resolvePhoto } from './files';
+import { backdropStorageKey, restoreBackdrop, type Backdrop, type BackdropChange, type BackdropRecord, type BackdropScope } from './scopes';
 
-const directory = new Directory(Paths.document, backdropDirectory);
-
-function storedFile(scope: BackdropScope, filename: string | null) {
-  if (!filename || !new RegExp(`^${scope}-[a-z0-9-]+\\.jpg$`).test(filename)) return null;
-  return new File(directory, filename);
+async function readRecord(scope: BackdropScope, legacyEnabled: boolean) {
+  const raw = await AsyncStorage.getItem(backdropStorageKey(scope));
+  return restoreBackdrop(raw, legacyEnabled);
 }
 
-function deleteCopy(file: File | null) {
-  try {
-    if (file?.exists) file.delete();
-  } catch (error) {
-    console.warn('Could not remove a previous calendar background', error);
-  }
+function renderedBackdrop(scope: BackdropScope, { photo, enabled, primary }: BackdropRecord): Backdrop {
+  const uri = resolvePhoto(scope, photo);
+  return { uri, enabled: !!uri && enabled, primary };
 }
 
-export async function readBackdrop(scope: BackdropScope) {
-  const file = storedFile(scope, await AsyncStorage.getItem(backdropStorageKey(scope)));
-  return file?.exists ? file.uri : null;
-}
-
-export async function writeBackdrop(scope: BackdropScope, asset: ImagePickerAsset | null) {
+export async function readBackdrop(scope: BackdropScope, legacyEnabled: boolean) {
   const key = backdropStorageKey(scope);
-  const previous = storedFile(scope, await AsyncStorage.getItem(key));
-  if (!asset) {
-    await AsyncStorage.removeItem(key);
-    deleteCopy(previous);
-    return null;
+  const raw = await AsyncStorage.getItem(key);
+  const record = restoreBackdrop(raw, legacyEnabled);
+  if (raw && !raw.startsWith('{')) {
+    try {
+      await AsyncStorage.setItem(key, JSON.stringify(record));
+    } catch (error) {
+      console.warn('Could not migrate a saved calendar background', error);
+    }
   }
+  return renderedBackdrop(scope, record);
+}
 
-  directory.create({ intermediates: true, idempotent: true });
-  const filename = `${scope}-${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
-  const next = new File(directory, filename);
-  const prepared = await prepareBackdrop(asset);
-  const temporary = new File(prepared.uri);
+export async function writeBackdrop(scope: BackdropScope, change: BackdropChange, legacyEnabled: boolean) {
+  const previous = await readRecord(scope, legacyEnabled);
+  const next = { ...previous };
+  if ('asset' in change) {
+    next.photo = change.asset ? await createPhoto(scope, change.asset) : null;
+    next.enabled = next.photo !== null;
+  } else {
+    Object.assign(next, change);
+  }
+  const replaced = next.photo !== previous.photo;
   try {
-    await temporary.move(next);
-    await AsyncStorage.setItem(key, filename);
+    await AsyncStorage.setItem(backdropStorageKey(scope), JSON.stringify(next));
   } catch (error) {
-    deleteCopy(next);
-    deleteCopy(temporary);
+    if (replaced) discardPhoto(scope, next.photo);
     throw error;
   }
-  deleteCopy(previous);
-  return next.uri;
+  if (replaced) discardPhoto(scope, previous.photo);
+  return renderedBackdrop(scope, next);
 }
