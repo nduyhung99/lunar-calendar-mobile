@@ -77,6 +77,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
         val directory = File(files, "calendar-backgrounds").canonicalFile
         photo.path.takeIf { photo.parentFile == directory && photo.name.endsWith(".jpg") && photo.isFile }
       }
+      val legacyFrameSize = settings.optInt("frameSize", 100).coerceIn(80, 100)
       context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         .putInt("text", Color.parseColor(settings.getString("textColor")))
         .putInt("first", Color.parseColor(settings.getString("backgroundStart")))
@@ -85,7 +86,8 @@ open class LunarHomeWidget : AppWidgetProvider() {
         .putBoolean("english", settings.getString("language") == "en")
         .putInt("transparency", settings.getInt("transparency").coerceIn(0, 100))
         .putInt("fontSize", settings.getInt("fontSize").coerceIn(75, 120))
-        .putInt("frameSize", settings.getInt("frameSize").coerceIn(80, 100))
+        .putInt("frameWidth", settings.optInt("frameWidth", legacyFrameSize).coerceIn(60, 100))
+        .putInt("frameHeight", settings.optInt("frameHeight", legacyFrameSize).coerceIn(60, 100))
         .putInt("contentSize", settings.optInt("contentSize", 100).coerceIn(65, 100))
         .putString("photo", photoPath)
         .putFloat("photoOverlayOpacity", settings.optDouble("photoOverlayOpacity", 0.0).coerceIn(0.0, 1.0).toFloat())
@@ -121,9 +123,12 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val decorated = prefs.getBoolean("decorated", first != last)
       val opacity = (100 - prefs.getInt("transparency", 0)) / 100f
       val fontScale = prefs.getInt("fontSize", 100) / 100f
-      val frameScale = prefs.getInt("frameSize", 100) / 100f
+      val legacyFrameSize = prefs.getInt("frameSize", 100).coerceIn(80, 100)
+      val frameWidth = prefs.getInt("frameWidth", legacyFrameSize) / 100f
+      val frameHeight = prefs.getInt("frameHeight", legacyFrameSize) / 100f
       // Older widget settings stored the content and background scales as a product.
-      val previousContentSize = (prefs.getFloat("contentScale", frameScale) / frameScale * 100).roundToInt()
+      val legacyFrameScale = legacyFrameSize / 100f
+      val previousContentSize = (prefs.getFloat("contentScale", legacyFrameScale) / legacyFrameScale * 100).roundToInt()
       val contentSize = prefs.getInt("contentSize", previousContentSize).coerceIn(65, 100)
       val contentScale = contentSize / 100f
       val stackLunar = contentSize < 90
@@ -207,7 +212,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val photoOverlayOpacity = prefs.getFloat("photoOverlayOpacity", 0f)
       views.setImageViewBitmap(
         R.id.lunar_widget_background,
-        background(first, last, ink, decorated, compact, opacity, frameScale, photo, photoOverlayOpacity),
+        background(first, last, ink, decorated, compact, opacity, frameWidth, frameHeight, photo, photoOverlayOpacity),
       )
       photo?.recycle()
       context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
@@ -234,7 +239,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
     }
 
     private fun background(
-      first: Int, last: Int, ink: Int, decorated: Boolean, compact: Boolean, opacity: Float, frameScale: Float,
+      first: Int, last: Int, ink: Int, decorated: Boolean, compact: Boolean, opacity: Float, frameWidth: Float, frameHeight: Float,
       photo: Bitmap?, photoOverlayOpacity: Float,
     ): Bitmap {
       val width = if (compact) 168 else 320
@@ -242,7 +247,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
       if (opacity == 0f) return bitmap
       val canvas = Canvas(bitmap)
-      canvas.scale(frameScale, frameScale, width / 2f, height / 2f)
+      canvas.scale(frameWidth, frameHeight, width / 2f, height / 2f)
       canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (opacity * 255).toInt())
       val paint = Paint(Paint.ANTI_ALIAS_FLAG)
       val bounds = Path().apply {

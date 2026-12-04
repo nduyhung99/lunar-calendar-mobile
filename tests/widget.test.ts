@@ -11,10 +11,13 @@ const gradient = ['#1742CD', '#235DE8'] as const;
 
 test('saved widget options are independent of the app theme and restore old defaults', () => {
   const defaults = restoreWidgetPreferences(undefined);
-  deepStrictEqual(defaults, { background: 'theme', text: 'white', themeHex: null, transparency: 0, fontSize: 100, frameSize: 100, contentSize: 100 });
+  deepStrictEqual(defaults, {
+    background: 'theme', text: 'white', themeHex: null, transparency: 0, fontSize: 100,
+    frameWidth: 100, frameHeight: 100, contentSize: 100,
+  });
   deepStrictEqual(widgetAppearance(defaults, gradient, 'vi'), {
     backgroundStart: gradient[0], backgroundEnd: gradient[1], textColor: '#FFFFFF', language: 'vi', decorated: true,
-    transparency: 0, fontSize: 100, frameSize: 100, contentSize: 100,
+    transparency: 0, fontSize: 100, frameWidth: 100, frameHeight: 100, contentSize: 100,
   });
   const custom = restoreWidgetPreferences({ background: 'theme', text: 'black', themeHex: '#7c4' });
   const customAppearance = widgetAppearance(custom, gradient, 'en');
@@ -28,22 +31,28 @@ test('saved widget options are independent of the app theme and restore old defa
     equal(appearance.backgroundStart, color);
     equal(appearance.transparency, 54);
     equal(appearance.fontSize, 115);
-    equal(appearance.frameSize, 85);
+    equal(appearance.frameWidth, 85);
+    equal(appearance.frameHeight, 85);
     equal(appearance.decorated, background === 'theme');
   }
   const legacy = restoreWidgetPreferences({ background: 'transparent', fontSize: 80, frameSize: 10 });
   equal(legacy.background, 'theme');
   equal(legacy.transparency, 100);
   equal(legacy.fontSize, 80);
-  equal(legacy.frameSize, 80);
+  equal(legacy.frameWidth, 80);
+  equal(legacy.frameHeight, 80);
+  const resized = restoreWidgetPreferences({ frameWidth: 40, frameHeight: 91 });
+  equal(resized.frameWidth, 60);
+  equal(resized.frameHeight, 91);
+  equal(restoreWidgetPreferences({ frameSize: 85, frameHeight: 120 }).frameHeight, 100);
 });
 
 test('widget content scales separately from the background and stacks lunar labels when narrowed', () => {
   const defaults = restoreWidgetPreferences(null);
   deepStrictEqual(widgetContentLayout(defaults), { contentScale: 1, spacingScale: 1, stackLunar: false });
-  const smallerBackground = restoreWidgetPreferences({ frameSize: 80 });
+  const smallerBackground = restoreWidgetPreferences({ frameWidth: 60, frameHeight: 74 });
   deepStrictEqual(widgetContentLayout(smallerBackground), widgetContentLayout(defaults));
-  const adjusted = restoreWidgetPreferences({ frameSize: 80, contentSize: 75, fontSize: 80 });
+  const adjusted = restoreWidgetPreferences({ frameWidth: 70, frameHeight: 90, contentSize: 75, fontSize: 80 });
   const layout = widgetContentLayout(adjusted);
   equal(layout.contentScale, 0.75);
   equal(layout.spacingScale, 0.8);

@@ -44,7 +44,7 @@ export function widgetDate(date: SolarDate, language: Language): WidgetDate {
   };
 }
 
-export type WidgetProps = WidgetDate & WidgetAppearance;
+export type WidgetProps = WidgetDate & WidgetAppearance & { frameSize?: number };
 
 export function widgetTimeline(appearance: WidgetAppearance, now = new Date()) {
   const today = todayInVietnam(now);

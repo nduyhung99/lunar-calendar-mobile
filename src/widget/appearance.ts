@@ -7,7 +7,8 @@ export type WidgetBackground = (typeof widgetBackgrounds)[number];
 export const widgetAdjustments = {
   transparency: { min: 0, max: 100 },
   fontSize: { min: 75, max: 120 },
-  frameSize: { min: 80, max: 100 },
+  frameWidth: { min: 60, max: 100 },
+  frameHeight: { min: 60, max: 100 },
   contentSize: { min: 65, max: 100 },
 } as const;
 export type WidgetAdjustment = keyof typeof widgetAdjustments;
@@ -20,7 +21,8 @@ export type WidgetPreferences = WidgetAdjustments & {
 };
 
 export const defaultWidgetPreferences: WidgetPreferences = {
-  text: 'white', background: 'theme', themeHex: null, transparency: 0, fontSize: 100, frameSize: 100, contentSize: 100,
+  text: 'white', background: 'theme', themeHex: null, transparency: 0, fontSize: 100,
+  frameWidth: 100, frameHeight: 100, contentSize: 100,
 };
 
 function restoreAdjustment(key: WidgetAdjustment, value: unknown) {
@@ -31,14 +33,18 @@ function restoreAdjustment(key: WidgetAdjustment, value: unknown) {
 }
 
 export function restoreWidgetPreferences(value: unknown): WidgetPreferences {
-  const saved = value as (Omit<Partial<WidgetPreferences>, 'background'> & { background?: unknown }) | null;
+  const saved = value as (Omit<Partial<WidgetPreferences>, 'background'> & { background?: unknown; frameSize?: unknown }) | null;
+  const legacyFrameSize = typeof saved?.frameSize === 'number' && Number.isFinite(saved.frameSize)
+    ? Math.max(80, saved.frameSize)
+    : undefined;
   return {
     text: saved?.text === 'black' ? 'black' : 'white',
     background: widgetBackgrounds.find((background) => background === saved?.background) ?? 'theme',
     themeHex: typeof saved?.themeHex === 'string' ? normalizeHex(saved.themeHex) : null,
     transparency: saved?.background === 'transparent' ? 100 : restoreAdjustment('transparency', saved?.transparency),
     fontSize: restoreAdjustment('fontSize', saved?.fontSize),
-    frameSize: restoreAdjustment('frameSize', saved?.frameSize),
+    frameWidth: restoreAdjustment('frameWidth', saved?.frameWidth ?? legacyFrameSize),
+    frameHeight: restoreAdjustment('frameHeight', saved?.frameHeight ?? legacyFrameSize),
     contentSize: restoreAdjustment('contentSize', saved?.contentSize),
   };
 }
@@ -56,7 +62,7 @@ export type WidgetAppearance = WidgetAdjustments & {
 export function widgetAppearance(
   settings: WidgetPreferences, appGradient: readonly [string, string], language: Language, photo: ActiveBackdrop | null = null,
 ): WidgetAppearance {
-  const { background, themeHex, transparency, fontSize, frameSize, contentSize } = settings;
+  const { background, themeHex, transparency, fontSize, frameWidth, frameHeight, contentSize } = settings;
   const themed = background === 'theme';
   const pair = themed
     ? themeHex ? coloredSurfaces(customPalette(themeHex), themeHex).gradient : appGradient
@@ -65,7 +71,7 @@ export function widgetAppearance(
     textColor: settings.text === 'black' ? '#000000' : '#FFFFFF',
     backgroundStart: pair[0], backgroundEnd: pair[1], language, decorated: themed && !photo?.primary,
     ...(photo ? { photoUri: photo.uri, photoOverlayOpacity: photo.primary ? 0 : backdropLayerOpacity } : {}),
-    transparency, fontSize, frameSize, contentSize,
+    transparency, fontSize, frameWidth, frameHeight, contentSize,
   };
 }
 

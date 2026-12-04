@@ -12,7 +12,8 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
   const compact = environment.widgetFamily === 'systemSmall';
   const ink = props.textColor;
   const fontScale = (props.fontSize ?? 100) / 100;
-  const frameScale = (props.frameSize ?? 100) / 100;
+  const frameWidth = (props.frameWidth ?? props.frameSize ?? 100) / 100;
+  const frameHeight = (props.frameHeight ?? props.frameSize ?? 100) / 100;
   const contentSize = props.contentSize ?? 100;
   const contentScale = contentSize / 100;
   const spacingScale = Math.min(1, fontScale);
@@ -36,7 +37,7 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
     ]}>
       <ZStack alignment="topTrailing" modifiers={[
         frame({ maxWidth: Infinity, maxHeight: Infinity }), background(fill), cornerRadius(12),
-        scaleEffect(frameScale), opacity(backgroundOpacity),
+        scaleEffect({ x: frameWidth, y: frameHeight }), opacity(backgroundOpacity),
       ]}>
         {props.photoUri && (
           <>
@@ -83,6 +84,7 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
 export default createWidget('LunarCalendarWidget', LunarWidget, {
   solarMonth: 'Dương lịch', solarDay: '—', weekday: '', solarYear: '',
   lunarMonth: 'Âm lịch', lunarDay: '—', lunarYear: '', compactLunarMonth: 'Âm lịch', compactLunarYear: '', stackedLunarMonth: 'Âm lịch', stackedLunarYear: '',
-  rating: 'Mở Lịch Âm', decorated: true, transparency: 0, fontSize: 100, frameSize: 100, contentSize: 100,
+  rating: 'Mở Lịch Âm', decorated: true, transparency: 0, fontSize: 100,
+  frameWidth: 100, frameHeight: 100, contentSize: 100,
   textColor: '#FFFFFF', backgroundStart: '#1742CD', backgroundEnd: '#235DE8', language: 'vi',
 });

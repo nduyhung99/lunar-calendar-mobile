@@ -25,7 +25,8 @@ const backgrounds: Record<WidgetBackground, readonly [string, string]> = {
 const adjustments = [
   { key: 'transparency', vi: 'Độ trong suốt của nền', en: 'Background transparency' },
   { key: 'fontSize', vi: 'Cỡ chữ widget', en: 'Widget text size' },
-  { key: 'frameSize', vi: 'Kích cỡ khung nền', en: 'Background frame size' },
+  { key: 'frameWidth', vi: 'Chiều ngang khung nền', en: 'Background frame width' },
+  { key: 'frameHeight', vi: 'Chiều dọc khung nền', en: 'Background frame height' },
   { key: 'contentSize', vi: 'Kích cỡ bố cục chữ', en: 'Content layout size' },
 ] as const;
 
@@ -90,7 +91,8 @@ export function WidgetSettings() {
           <LinearGradient aria-hidden pointerEvents="none" colors={[preview.backgroundStart, preview.backgroundEnd]}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={[StyleSheet.absoluteFill, styles.previewBackground, {
-              opacity: 1 - preview.transparency / 100, transform: [{ scale: preview.frameSize / 100 }],
+              opacity: 1 - preview.transparency / 100,
+              transform: [{ scaleX: preview.frameWidth / 100 }, { scaleY: preview.frameHeight / 100 }],
             }]}>
             {preview.photoUri && <BackdropPhoto uri={preview.photoUri}
               overlay={preview.photoOverlayOpacity ? [preview.backgroundStart, preview.backgroundEnd] : undefined} />}
