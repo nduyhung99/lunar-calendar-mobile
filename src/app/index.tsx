@@ -21,6 +21,7 @@ import { EventChip } from '../ui/event-chip';
 import { calendarLabel, weekdayLabel } from '../ui/language';
 import { ActionButton, BrandHeader, IconButton, Screen, Surface } from '../ui/primitives';
 import { useAppTheme } from '../ui/theme';
+import { UpcomingEvents } from '../ui/upcoming-events';
 import { radius } from '../ui/shape';
 
 const viewOptions = [{ mode: 'month', vi: 'Theo tháng', en: 'Month' }, { mode: 'day', vi: 'Theo ngày', en: 'Day' }] as const;
@@ -117,6 +118,8 @@ export default function CalendarScreen() {
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [eventDialog, setEventDialog] = useState<'details' | 'add' | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showUpcoming, setShowUpcoming] = useState(false);
+  const showModeIcons = useWindowDimensions().width >= 380;
   const dayNotes = useDayNotes(language);
   const selectedLunar = solarToLunar(selected);
   const selectedKey = formatDate(selected);
@@ -166,21 +169,25 @@ export default function CalendarScreen() {
           {t('Chưa thể đặt lời nhắc trên thiết bị. Hãy mở lại ứng dụng để thử lại.', 'Reminders could not be scheduled. Reopen the app to retry.')}
         </Text>
       )}
-      <View role="radiogroup" accessibilityLabel={t('Kiểu xem lịch', 'Calendar view')} style={[styles.modeBar, viewMode === 'month' && styles.compactModeBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        {viewOptions.map(({ mode, vi, en }) => (
-          <Pressable
-            key={mode}
-            role="radio"
-            accessibilityLabel={t(vi, en)}
-            aria-checked={mode === viewMode}
-            onPress={() => setViewMode(mode)}
-            style={[styles.modeButton, viewMode === 'month' && styles.compactModeButton, mode === viewMode && { backgroundColor: colors.soft }]}
-          >
-            <Ionicons name={mode === 'month' ? 'grid-outline' : 'today-outline'} size={17}
-              color={mode === viewMode ? colors.accent : colors.muted} />
-            <Text style={[styles.modeText, { color: mode === viewMode ? colors.accent : colors.muted }]}>{t(vi, en)}</Text>
-          </Pressable>
-        ))}
+      <View style={styles.calendarActions}>
+        <View role="radiogroup" accessibilityLabel={t('Kiểu xem lịch', 'Calendar view')} style={[styles.modeBar, viewMode === 'month' && styles.compactModeBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          {viewOptions.map(({ mode, vi, en }) => (
+            <Pressable
+              key={mode}
+              role="radio"
+              accessibilityLabel={t(vi, en)}
+              aria-checked={mode === viewMode}
+              onPress={() => setViewMode(mode)}
+              style={[styles.modeButton, viewMode === 'month' && styles.compactModeButton, mode === viewMode && { backgroundColor: colors.soft }]}
+            >
+              {showModeIcons && <Ionicons aria-hidden name={mode === 'month' ? 'grid-outline' : 'today-outline'} size={17}
+                color={mode === viewMode ? colors.accent : colors.muted} />}
+              <Text style={[styles.modeText, { color: mode === viewMode ? colors.accent : colors.muted }]}>{t(vi, en)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <ActionButton label={t('Sắp tới', 'Upcoming')} icon={showModeIcons ? 'list-outline' : undefined}
+          onPress={() => setShowUpcoming(true)} />
       </View>
       {viewMode === 'day' && selectedLunar && almanac ? (
         <DayView
@@ -244,6 +251,12 @@ export default function CalendarScreen() {
           </Surface>
         </>
       )}
+      <UpcomingEvents visible={showUpcoming} today={today} status={dayNotes.status} notesFor={dayNotes.notesFor}
+        onOpenDate={(date) => {
+          setShowUpcoming(false);
+          select(date);
+          setViewMode('day');
+        }} onClose={() => setShowUpcoming(false)} />
       {showDatePicker && (
         <DatePicker
           date={selected}
@@ -273,7 +286,8 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   reminderNotice: { padding: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  modeBar: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.control, padding: 4, gap: 4 },
+  calendarActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  modeBar: { flex: 1, flexDirection: 'row', borderWidth: 1, borderRadius: radius.control, padding: 4, gap: 4 },
   modeButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 6, minHeight: 44, borderRadius: radius.control, gap: 6 },
   modeText: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
   compactModeBar: { padding: 2 },

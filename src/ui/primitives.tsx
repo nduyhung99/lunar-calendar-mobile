@@ -70,7 +70,7 @@ export function ActionButton({ label, icon, onPress, disabled, primary = false }
       disabled={disabled}
       style={({ pressed }) => [styles.action, { backgroundColor: primary ? colors.solid : colors.soft }, pressed && styles.pressed, disabled && styles.disabled]}
     >
-      {icon && <Ionicons name={icon} size={17} color={ink} />}
+      {icon && <Ionicons aria-hidden name={icon} size={17} color={ink} />}
       <Text style={[styles.actionLabel, { color: ink }]}>{label}</Text>
     </Pressable>
   );

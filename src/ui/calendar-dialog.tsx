@@ -5,12 +5,13 @@ import { IconButton } from './primitives';
 import { useAppTheme } from './theme';
 import { radius } from './shape';
 
-export function CalendarDialog({ title, label = title, subtitle, closeLabel, busy, onClose, children }: {
+export function CalendarDialog({ title, label = title, subtitle, closeLabel, busy, expanded, onClose, children }: {
   title: string;
   label?: string;
   subtitle?: string;
   closeLabel: string;
   busy?: boolean;
+  expanded?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -28,7 +29,7 @@ export function CalendarDialog({ title, label = title, subtitle, closeLabel, bus
         style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12 }]}
       >
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} focusable={false} importantForAccessibility="no" />
-        <View accessibilityViewIsModal style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View accessibilityViewIsModal style={[styles.panel, expanded && styles.expandedPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.header}>
             <View style={styles.headerText}>
               <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
@@ -36,7 +37,7 @@ export function CalendarDialog({ title, label = title, subtitle, closeLabel, bus
             </View>
             <IconButton icon="close" label={closeLabel} onPress={close} disabled={busy} />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.body}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={[styles.scroll, expanded && styles.expandedScroll]} contentContainerStyle={styles.body}>
             {children}
           </ScrollView>
         </View>
@@ -48,10 +49,12 @@ export function CalendarDialog({ title, label = title, subtitle, closeLabel, bus
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: '#0B142D91', justifyContent: 'flex-end', paddingHorizontal: 12 },
   panel: { width: '100%', maxWidth: 530, maxHeight: '90%', alignSelf: 'center', borderWidth: 1, borderRadius: radius.panel, overflow: 'hidden' },
+  expandedPanel: { height: '90%' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16, paddingBottom: 10 },
   headerText: { flex: 1, gap: 3 },
   title: { fontSize: 20, fontWeight: '800' },
   subtitle: { fontSize: 13 },
   scroll: { flexGrow: 0, flexShrink: 1 },
+  expandedScroll: { flexGrow: 1 },
   body: { padding: 16, paddingTop: 4, gap: 10 },
 });
