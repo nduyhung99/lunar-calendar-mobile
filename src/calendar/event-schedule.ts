@@ -105,6 +105,14 @@ export function* eventOccurrences(anchor: SolarDate, calendar: CalendarType, sch
   }
 }
 
+export function previewEventOccurrences(anchor: SolarDate, calendar: CalendarType, schedule: EventSchedule, today: SolarDate) {
+  const series = eventOccurrences(anchor, calendar, schedule, anchor);
+  const first = series.next().value;
+  if (!first) return { first: undefined, next: undefined };
+  if (julianDay(first) >= julianDay(today)) return { first, next: series.next().value };
+  return { first: undefined, next: eventOccurrences(anchor, calendar, schedule, today).next().value };
+}
+
 export function reminderForOccurrence(date: SolarDate, reminder: EventReminder) {
   const day = addDays(date, -reminder.daysBefore);
   const [hour, minute] = reminder.time.split(':').map(Number);

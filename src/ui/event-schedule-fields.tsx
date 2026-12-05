@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import {
-  defaultEventReminder, eventOccurrences, futureEventReminders, isReminderTime, reminderLeadTimes,
+  defaultEventReminder, futureEventReminders, isReminderTime, previewEventOccurrences, reminderLeadTimes,
   type EventFrequency, type EventSchedule, type LeapPolicy,
 } from '../calendar/event-schedule';
 import type { CalendarType } from '../calendar/events';
-import { formatDate, sameDate, solarToLunar, todayInVietnam, type SolarDate } from '../calendar/lunar';
+import { formatDate, solarToLunar, todayInVietnam, type SolarDate } from '../calendar/lunar';
 import { supportsEventNotifications } from '../calendar/reminders';
 import type { Translate } from './language';
 import { radius } from './shape';
@@ -67,7 +67,7 @@ export function EventScheduleFields({ date, calendar, schedule, hour, minute, sa
   const lunar = calendar === 'lunar' ? solarToLunar(date) : null;
   const showShortMonth = repeat && (lunar ? lunar.day === 30 : date.day > 28 && (frequency === 'monthly' || date.month === 2));
   const now = new Date();
-  const next = repeat ? eventOccurrences(date, calendar, schedule, todayInVietnam(now)).next().value : undefined;
+  const dates = repeat ? previewEventOccurrences(date, calendar, schedule, todayInVietnam(now)) : null;
   const nextReminder = reminder && isReminderTime(reminder.time)
     ? futureEventReminders({ id: '', dateKey: formatDate(date), title: '', personal: true, calendar, schedule }, now).next().value
     : undefined;
@@ -138,22 +138,31 @@ export function EventScheduleFields({ date, calendar, schedule, hour, minute, sa
       </View>
       {(repeat || reminder) && (
         <View accessibilityLiveRegion="polite" style={[styles.preview, { borderColor: colors.border, backgroundColor: colors.soft }]}>
-          {repeat && <>
-            <Text style={[styles.label, { color: colors.text }]}>{t('Lần diễn ra kế tiếp', 'Next occurrence')}</Text>
-            <Text style={[styles.caption, { color: colors.text }]}>{next ? dateLabel(next) : t('Không có ngày sắp tới trong phạm vi lịch.', 'No upcoming date in the supported calendar.')}</Text>
-          </>}
+          {dates?.first && (
+            <View style={styles.previewItem}>
+              <Text style={[styles.label, { color: colors.text }]}>{t('Lần đầu diễn ra', 'First occurrence')}</Text>
+              <Text style={[styles.caption, { color: colors.text }]}>{dateLabel(dates.first)}</Text>
+            </View>
+          )}
+          {dates && (
+            <View style={styles.previewItem}>
+              <Text style={[styles.label, { color: colors.text }]}>{t('Lần lặp kế tiếp', 'Next repeat')}</Text>
+              <Text style={[styles.caption, { color: colors.text }]}>{dates.next ? dateLabel(dates.next) :
+                t('Không có lần lặp sắp tới trong phạm vi lịch.', 'No upcoming repeat in the supported calendar.')}</Text>
+            </View>
+          )}
           {reminder && isReminderTime(reminder.time) && (
-            <>
+            <View style={styles.previewItem}>
               <Text style={[styles.label, { color: colors.text }]}>{t('Lời nhắc kế tiếp', 'Next reminder')}</Text>
               <Text style={[styles.caption, { color: colors.text }]}>{nextReminder
                 ? `${formatDate(nextReminder.day)} · ${reminder.time} (UTC+7)`
                 : t('Không có giờ nhắc sắp tới.', 'No upcoming reminder time.')}</Text>
-              {nextReminder && next && !sameDate(next, nextReminder.occurrence) && (
+              {!!nextReminder && repeat && (
                 <Text style={[styles.caption, { color: colors.muted }]}>
                   {t('Cho sự kiện ngày', 'For the event on')} {dateLabel(nextReminder.occurrence)}
                 </Text>
               )}
-            </>
+            </View>
           )}
         </View>
       )}
@@ -172,5 +181,6 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 42 },
   time: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   number: { width: 54, minHeight: 42, textAlign: 'center', fontSize: 16, borderWidth: 1, borderRadius: radius.control },
-  preview: { borderWidth: 1, borderRadius: radius.control, padding: 9, gap: 4 },
+  preview: { borderWidth: 1, borderRadius: radius.control, padding: 9, gap: 9 },
+  previewItem: { gap: 3 },
 });

@@ -2,7 +2,7 @@ import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   defaultEventSchedule, eventOccurrences, futureEventReminders, matchesOccurrence,
-  parseEventDate, pendingEventReminder, restoreEventSchedule,
+  parseEventDate, pendingEventReminder, previewEventOccurrences, restoreEventSchedule,
 } from '../src/calendar/event-schedule.ts';
 import type { DayNote } from '../src/calendar/events.ts';
 import { addDays, formatDate, julianDay, lunarToSolar, solarToLunar, type LunarDate, type SolarDate } from '../src/calendar/lunar.ts';
@@ -12,6 +12,29 @@ function solar(lunar: LunarDate): SolarDate {
   ok(date);
   return date;
 }
+
+test('the editor separates the first occurrence from the next repeat in both calendars', () => {
+  const date = { year: 2026, month: 12, day: 6 };
+  const schedule = { ...defaultEventSchedule, frequency: 'monthly' as const };
+  const nextSolar = { year: 2027, month: 1, day: 6 };
+  const nextLunar = solar({ year: 2026, month: 11, day: 28, leap: false });
+  for (const [calendar, next] of [['solar', nextSolar], ['lunar', nextLunar]] as const) {
+    for (const today of [date, addDays(date, -1)]) {
+      deepStrictEqual(previewEventOccurrences(date, calendar, schedule, today), { first: date, next });
+      deepStrictEqual(eventOccurrences(date, calendar, schedule, today).next().value, date);
+    }
+    deepStrictEqual(previewEventOccurrences(date, calendar, schedule, addDays(date, 1)), { first: undefined, next });
+  }
+});
+
+test('the editor displays the first eligible date when a leap rule excludes the anchor', () => {
+  const anchor = solar({ year: 2025, month: 6, day: 15, leap: false });
+  const first = solar({ year: 2025, month: 6, day: 15, leap: true });
+  const schedule = { ...defaultEventSchedule, frequency: 'yearly' as const, leapPolicy: 'leap-only' as const };
+  const expectedNext = eventOccurrences(anchor, 'lunar', schedule, addDays(first, 1)).next().value;
+  ok(expectedNext);
+  deepStrictEqual(previewEventOccurrences(anchor, 'lunar', schedule, anchor), { first, next: expectedNext });
+});
 
 test('annual and monthly lunar events respect the selected leap-month policy', () => {
   const regular = solar({ year: 2025, month: 6, day: 15, leap: false });
