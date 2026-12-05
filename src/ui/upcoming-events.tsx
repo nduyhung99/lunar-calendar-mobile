@@ -2,8 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { DayNote } from '../calendar/events';
-import { addDays, formatDate, sameDate, weekday, type LunarDate, type SolarDate } from '../calendar/lunar';
-import { upcomingEventDays, type UpcomingRange, type UpcomingSource } from '../calendar/upcoming-events';
+import { formatDate, sameDate, weekday, type LunarDate, type SolarDate } from '../calendar/lunar';
+import {
+  eventSearchBounds, eventSearchDays, eventSearchMonths,
+  type EventSearchDirection, type EventSearchMonths, type UpcomingSource,
+} from '../calendar/upcoming-events';
 import { CalendarDialog } from './calendar-dialog';
 import { EventChip, EventSourceLabel } from './event-chip';
 import { calendarLabel, weekdayLabel } from './language';
@@ -11,11 +14,12 @@ import { ActionButton } from './primitives';
 import { radius } from './shape';
 import { useAppTheme } from './theme';
 
-function Filters<T extends string | number>({ label, options, value, select }: {
+function Filters<T extends string | number>({ label, options, value, select, compact }: {
   label: string;
   options: readonly { key: T; label: string }[];
   value: T;
   select: (key: T) => void;
+  compact?: boolean;
 }) {
   const { colors } = useAppTheme();
   return (
@@ -24,12 +28,13 @@ function Filters<T extends string | number>({ label, options, value, select }: {
         const active = value === option.key;
         return (
           <Pressable key={option.key} role="radio" aria-checked={active} accessibilityLabel={option.label}
-            onPress={() => select(option.key)} style={[styles.filter, {
+            onPress={() => select(option.key)} style={[styles.filter, compact && styles.monthFilter, {
               backgroundColor: active ? colors.soft : colors.field,
               borderColor: active ? colors.accent : colors.border,
             }]}>
             <Text style={[styles.filterLabel, { color: active ? colors.accent : colors.text }]}>
-              {active && <Ionicons aria-hidden name="checkmark" size={13} color={colors.accent} />}{active ? ' ' : ''}{option.label}
+              {active && !compact && <><Ionicons aria-hidden name="checkmark" size={13} color={colors.accent} />{' '}</>}
+              {option.label}
             </Text>
           </Pressable>
         );
@@ -47,14 +52,19 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
   onClose: () => void;
 }) {
   const { colors, t, language } = useAppTheme();
-  const [range, setRange] = useState<UpcomingRange>(7);
+  const [direction, setDirection] = useState<EventSearchDirection>('upcoming');
+  const [range, setRange] = useState<7 | 30 | 'months'>(7);
+  const [months, setMonths] = useState<EventSearchMonths>(1);
   const [source, setSource] = useState<UpcomingSource>('all');
   const [query, setQuery] = useState('');
   if (!visible) return null;
 
-  const days = upcomingEventDays({ today, range, source, query, language, notesFor });
+  const period = range === 'months' ? { months } : range;
+  const bounds = eventSearchBounds(today, period, direction);
+  const days = eventSearchDays({ today, range: period, direction, source, query, language, notesFor });
   const count = days.reduce((total, day) => total + day.events.length, 0);
-  const title = t('Sự kiện sắp tới', 'Upcoming events');
+  const past = direction === 'past';
+  const title = past ? t('Sự kiện đã qua', 'Past events') : t('Sự kiện sắp tới', 'Upcoming events');
   const search = t('Tìm theo tên sự kiện', 'Search event names');
 
   function openDate(date: SolarDate) {
@@ -63,8 +73,8 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
   }
 
   return (
-    <CalendarDialog expanded title={title} subtitle={`${formatDate(today)} – ${formatDate(addDays(today, range - 1))}`}
-      closeLabel={t('Đóng sự kiện sắp tới', 'Close upcoming events')} onClose={onClose}>
+    <CalendarDialog expanded title={title} subtitle={bounds ? `${formatDate(bounds.first)} – ${formatDate(bounds.last)}` : undefined}
+      closeLabel={past ? t('Đóng sự kiện đã qua', 'Close past events') : t('Đóng sự kiện sắp tới', 'Close upcoming events')} onClose={onClose}>
       <View style={[styles.searchBox, { backgroundColor: colors.field, borderColor: colors.border }]}>
         <Ionicons aria-hidden name="search-outline" size={18} color={colors.muted} />
         <TextInput inputMode="search" accessibilityLabel={search} placeholder={search}
@@ -77,8 +87,21 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
           </Pressable>
         )}
       </View>
-      <Filters<UpcomingRange> label={t('Khoảng sắp tới', 'Upcoming range')} value={range} select={setRange}
-        options={[{ key: 7, label: t('7 ngày', '7 days') }, { key: 30, label: t('30 ngày', '30 days') }]} />
+      <Filters<EventSearchDirection> label={t('Thời điểm sự kiện', 'Event time')} value={direction} select={setDirection}
+        options={[{ key: 'upcoming', label: t('Sắp tới', 'Upcoming') }, { key: 'past', label: t('Đã qua', 'Past') }]} />
+      <Filters<7 | 30 | 'months'> label={t('Khoảng thời gian', 'Date range')} value={range} select={setRange}
+        options={[
+          { key: 7, label: t('7 ngày', '7 days') },
+          { key: 30, label: t('30 ngày', '30 days') },
+          { key: 'months', label: t('Theo tháng', 'By month') },
+        ]} />
+      {range === 'months' && (
+        <View style={styles.months}>
+          <Text style={[styles.caption, { color: colors.muted }]}>{t('Số tháng', 'Number of months')}</Text>
+          <Filters<EventSearchMonths> compact label={t('Số tháng', 'Number of months')} value={months} select={setMonths}
+            options={eventSearchMonths.map((key) => ({ key, label: String(key) }))} />
+        </View>
+      )}
       <Filters<UpcomingSource> label={t('Nguồn sự kiện', 'Event source')} value={source} select={setSource} options={[
         { key: 'all', label: t('Tất cả', 'All') },
         { key: 'personal', label: t('Cá nhân', 'Personal') },
@@ -146,6 +169,8 @@ const styles = StyleSheet.create({
   clear: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   filter: { minHeight: 42, flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8, borderWidth: 1, borderRadius: radius.control },
+  months: { gap: 6 },
+  monthFilter: { flexBasis: '14%', minHeight: 40 },
   filterLabel: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
   caption: { fontSize: 12 },
   day: { gap: 6 },
