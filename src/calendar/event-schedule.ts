@@ -112,6 +112,16 @@ export function reminderForOccurrence(date: SolarDate, reminder: EventReminder) 
   return { day, timestamp };
 }
 
+export function pendingEventReminder(note: DayNote, occurrence: SolarDate, now: Date) {
+  const schedule = note.schedule;
+  if (!schedule?.reminder || julianDay(occurrence) < julianDay(todayInVietnam(now))) return;
+  const reminder = reminderForOccurrence(occurrence, schedule.reminder);
+  if (reminder.timestamp > now.getTime()) return;
+  const anchor = parseEventDate(note.dateKey);
+  const lunar = solarToLunar(occurrence);
+  if (anchor && lunar && matchesOccurrence(anchor, note.calendar, schedule, occurrence, lunar)) return reminder;
+}
+
 export function* futureEventReminders(note: DayNote, now: Date) {
   const anchor = parseEventDate(note.dateKey);
   const schedule = note.schedule;

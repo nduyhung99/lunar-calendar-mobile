@@ -2,7 +2,7 @@ import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   defaultEventSchedule, eventOccurrences, futureEventReminders, matchesOccurrence,
-  parseEventDate, restoreEventSchedule,
+  parseEventDate, pendingEventReminder, restoreEventSchedule,
 } from '../src/calendar/event-schedule.ts';
 import type { DayNote } from '../src/calendar/events.ts';
 import { addDays, formatDate, julianDay, lunarToSolar, solarToLunar, type LunarDate, type SolarDate } from '../src/calendar/lunar.ts';
@@ -72,4 +72,18 @@ test('Gregorian dates use the same short-month policy and a legacy note stays on
   equal(restoreEventSchedule({ frequency: 'monthly', reminder: { daysBefore: 7, time: '24:00' } })?.reminder, undefined);
   equal(parseEventDate('31/02/2026'), null);
   deepStrictEqual(Array.from(eventOccurrences(anchor, 'lunar', defaultEventSchedule, anchor)), [anchor]);
+});
+
+test('an overdue reminder remains eligible while its resolved occurrence is still valid', () => {
+  const anchor = solar({ year: 2026, month: 11, day: 30, leap: false });
+  const occurrence = solar({ year: 2026, month: 12, day: 29, leap: false });
+  const schedule = {
+    ...defaultEventSchedule, frequency: 'monthly' as const, reminder: { daysBefore: 3 as const, time: '06:30' },
+  };
+  const note: DayNote = { id: 'event', dateKey: formatDate(anchor), personal: true, title: 'Giỗ', calendar: 'lunar', schedule };
+  const now = new Date('2027-02-01T23:40:00Z');
+  equal(pendingEventReminder(note, occurrence, now)?.timestamp, Date.parse('2027-02-01T23:30:00Z'));
+  equal(pendingEventReminder({ ...note, schedule: { ...schedule, shortMonth: 'skip' } }, occurrence, now), undefined);
+  equal(pendingEventReminder(note, occurrence, new Date('2027-02-01T23:29:59Z')), undefined);
+  equal(pendingEventReminder(note, occurrence, new Date('2027-02-05T17:00:00Z')), undefined);
 });
