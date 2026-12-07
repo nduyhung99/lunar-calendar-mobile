@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useBackdrops } from '../backdrop/provider';
+import { useDayNotes } from '../calendar/day-notes';
+import { todayInVietnam } from '../calendar/lunar';
+import { widgetAgenda } from './agenda';
 import { activeBackdrop } from '../backdrop/scopes';
 import { useAppTheme } from '../ui/theme';
 import { widgetAppearance, type CalendarWidgetAppearances } from './appearance';
@@ -9,6 +12,7 @@ import { syncHomeWidget } from './platform';
 
 export function WidgetSync() {
   const { loaded, widget, colors, language } = useAppTheme();
+  const { status, notesFor } = useDayNotes();
   const { backdrops, loaded: photosLoaded } = useBackdrops();
   const [gradientStart, gradientEnd] = colors.gradient;
   const pending = useRef(Promise.resolve());
@@ -21,7 +25,10 @@ export function WidgetSync() {
     ])) as CalendarWidgetAppearances;
     function sync() {
       pending.current = pending.current.then(async () => {
-        if (active) await syncHomeWidget(appearances);
+        if (active) {
+          const agenda = status === 'ready' ? widgetAgenda(todayInVietnam(), language, notesFor) : undefined;
+          await syncHomeWidget(appearances, agenda);
+        }
       }).catch((error: unknown) => {
         console.warn('Could not refresh the home screen widgets', error);
       });
@@ -32,6 +39,6 @@ export function WidgetSync() {
       active = false;
       subscription.remove();
     };
-  }, [loaded, photosLoaded, widget, backdrops, gradientStart, gradientEnd, language]);
+  }, [loaded, photosLoaded, widget, backdrops, gradientStart, gradientEnd, language, status, notesFor]);
   return null;
 }

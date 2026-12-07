@@ -32,5 +32,11 @@
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/lunar_widget_vertical_info" />
     </receiver>
+    <receiver android:name="expo.modules.lunarandroid.LunarAgendaHomeWidget" android:exported="false" android:label="@string/lunar_widget_agenda_title">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/lunar_widget_agenda_info" />
+    </receiver>
   </application>
 </manifest>

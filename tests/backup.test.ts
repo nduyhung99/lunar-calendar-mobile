@@ -114,3 +114,17 @@ test('a persistent journal allows recovery after a second interruption', async (
   await recoverRestore(storage, ['settings', 'notes', 'photo']);
   deepStrictEqual(Object.fromEntries(values), { settings: 'new settings', notes: 'merged notes', photo: 'staged photo' });
 });
+
+
+test('backups created before the agenda widget can still be restored', () => {
+  const original = fixture();
+  const { agenda, ...oldWidget } = original.preferences.widget;
+  const { agenda: previousAgenda, ...oldBackdrops } = original.backdrops;
+  const restored = parseBackup(JSON.stringify({
+    ...original, preferences: { ...original.preferences, widget: oldWidget }, backdrops: oldBackdrops,
+  }));
+  equal(restored.legacyWithoutAgenda, true);
+  deepStrictEqual(restored.backdrops.agenda, previousAgenda);
+  deepStrictEqual(restored.preferences.widget.agenda, agenda);
+  deepStrictEqual(restored.notes, original.notes);
+});

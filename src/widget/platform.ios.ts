@@ -1,3 +1,4 @@
+import type { WidgetAgendaEvent } from './agenda';
 import { requireOptionalNativeModule } from 'expo';
 import { Directory, File } from 'expo-file-system';
 import { backdropDirectory } from '../backdrop/scopes';
@@ -25,7 +26,7 @@ async function sharePhoto(directory: Directory | null, photoUri: string | undefi
   return shared;
 }
 
-export async function syncHomeWidget(appearances: CalendarWidgetAppearances) {
+export async function syncHomeWidget(appearances: CalendarWidgetAppearances, agenda?: WidgetAgendaEvent[]) {
   if (!requireOptionalNativeModule('ExpoWidgets')) return;
   const [widgets, { widgetsDirectory }] = await Promise.all([
     import('./lunar-widget.ios'),
@@ -38,7 +39,8 @@ export async function syncHomeWidget(appearances: CalendarWidgetAppearances) {
     const { photoUri, ...settings } = appearances[id];
     const shared = await sharePhoto(directory, photoUri);
     if (shared) usedPhotos.add(shared.name);
-    widgets[id].updateTimeline(widgetTimeline(shared ? { ...settings, photoUri: shared.uri } : settings, now, id));
+    if (id === 'agenda' && !agenda) continue;
+    widgets[id].updateTimeline(widgetTimeline(shared ? { ...settings, photoUri: shared.uri } : settings, now, id, agenda));
   }
   if (directory?.exists) {
     for (const file of directory.list()) {

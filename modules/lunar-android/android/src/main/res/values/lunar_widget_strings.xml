@@ -13,4 +13,8 @@
   <string name="lunar_widget_horizontal_description">Ngày dương, thứ và ngày âm trong một hàng.</string>
   <string name="lunar_widget_vertical_title">Hôm nay · Dọc 1×2</string>
   <string name="lunar_widget_vertical_description">Thứ, ngày tháng dương và ngày âm trong một cột.</string>
+  <string name="lunar_widget_agenda_title">Sự kiện sắp tới · 4×2</string>
+  <string name="lunar_widget_agenda_description">Ba sự kiện gần nhất và số ngày còn lại.</string>
+  <string name="lunar_widget_agenda_heading">Sự kiện sắp tới</string>
+  <string name="lunar_widget_agenda_empty">Chưa có sự kiện sắp tới</string>
 </resources>

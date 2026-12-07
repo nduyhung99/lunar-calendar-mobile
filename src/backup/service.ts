@@ -48,13 +48,34 @@ export function restoreCalendarBackup(backup: CalendarBackup, conflictPolicy: Ev
     const { notes, added, updated, duplicates } = mergeBackupNotes(
       readStoredEvents(previous.get(DAY_NOTES_KEY) ?? null), backup.notes, conflictPolicy,
     );
+    let preferences = backup.preferences;
+    if (backup.legacyWithoutAgenda) {
+      let current: unknown = null;
+      const stored = previous.get(APP_PREFERENCES_KEY);
+      if (stored) {
+        try {
+          current = JSON.parse(stored);
+        } catch {
+          // A valid backup can still recover settings from damaged local storage.
+        }
+      }
+      preferences = {
+        ...preferences,
+        widget: { ...preferences.widget, agenda: restorePreferences(current).widget.agenda },
+      };
+    }
     const values = new Map<string, string>([
-      [APP_PREFERENCES_KEY, JSON.stringify(backup.preferences)],
+      [APP_PREFERENCES_KEY, JSON.stringify(preferences)],
       [DAY_NOTES_KEY, JSON.stringify(notes)],
     ]);
     const staged: [BackdropScope, string][] = [];
     try {
       for (const scope of backdropScopes) {
+        if (scope === 'agenda' && backup.legacyWithoutAgenda) {
+          const existing = previous.get(backdropStorageKey(scope));
+          if (existing !== null && existing !== undefined) values.set(backdropStorageKey(scope), existing);
+          continue;
+        }
         const { jpeg, enabled, primary } = backup.backdrops[scope];
         const photo = jpeg === null ? null : await stageBackupPhoto(scope, jpeg);
         if (photo) staged.push([scope, photo]);

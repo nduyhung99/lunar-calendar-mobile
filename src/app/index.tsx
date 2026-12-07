@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BackdropPhoto } from '../backdrop/photo-layer';
 import { useBackdrops } from '../backdrop/provider';
 import { activeBackdrop } from '../backdrop/scopes';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { getDayAlmanac, type DayAlmanac } from '../calendar/day-almanac';
 import {
@@ -22,6 +23,7 @@ import { calendarLabel, weekdayLabel } from '../ui/language';
 import { ActionButton, BrandHeader, IconButton, Screen, Surface } from '../ui/primitives';
 import { useAppTheme } from '../ui/theme';
 import { UpcomingEvents } from '../ui/upcoming-events';
+import { parseWidgetEventDay } from '../widget/agenda';
 import { radius } from '../ui/shape';
 
 const viewOptions = [{ mode: 'month', vi: 'Theo tháng', en: 'Month' }, { mode: 'day', vi: 'Theo ngày', en: 'Day' }] as const;
@@ -119,6 +121,27 @@ export default function CalendarScreen() {
   const [eventDialog, setEventDialog] = useState<'details' | 'add' | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showUpcoming, setShowUpcoming] = useState(false);
+  const { widgetEventDay } = useLocalSearchParams<{ widgetEventDay?: string }>();
+
+  useEffect(() => {
+    if (!widgetEventDay || typeof widgetEventDay !== 'string') return;
+    const frame = requestAnimationFrame(() => {
+      if (widgetEventDay === 'agenda') {
+        setShowUpcoming(true);
+      } else {
+        const date = parseWidgetEventDay(widgetEventDay);
+        if (date) {
+          select(date);
+          setShowUpcoming(false);
+          setShowDatePicker(false);
+          setEventDialog(null);
+          setViewMode('day');
+        }
+      }
+      router.setParams({ widgetEventDay: undefined });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [widgetEventDay, select]);
   const showModeIcons = useWindowDimensions().width >= 380;
   const dayNotes = useDayNotes();
   const selectedLunar = solarToLunar(selected);

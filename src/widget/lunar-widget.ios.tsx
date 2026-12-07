@@ -1,4 +1,4 @@
-import { Circle, Divider, HStack, Image, Rectangle, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { Circle, Divider, HStack, Image, Link, Rectangle, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   aspectRatio, background, clipped, containerBackground, cornerRadius, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, offset,
   opacity, padding, resizable, rotationEffect, scaleEffect, strokeBorder, widgetURL,
@@ -9,6 +9,8 @@ import type { WidgetProps } from './date';
 function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
   'widget';
 
+  const agenda = props.variant === 'agenda';
+  const english = props.language === 'en';
   const clock = props.variant === 'lunarClock';
   const horizontal = props.variant === 'todayHorizontal';
   const vertical = props.variant === 'todayVertical';
@@ -46,7 +48,7 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
   return (
     <ZStack modifiers={[
       frame({ maxWidth: Infinity, maxHeight: Infinity }),
-      containerBackground('#00000000', 'widget'), widgetURL('lunar-calendar:///'),
+      containerBackground('#00000000', 'widget'), widgetURL(agenda ? 'lunar-calendar:///?widgetEventDay=agenda' : 'lunar-calendar:///'),
     ]}>
       <ZStack alignment="topTrailing" modifiers={[
         shape, background(fill), cornerRadius(12),
@@ -71,7 +73,23 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
           </>
         )}
       </ZStack>
-      {clock ? (
+      {agenda ? (
+        <VStack alignment="leading" spacing={5 * spacingScale} modifiers={[
+          frame({ maxWidth: Infinity, alignment: 'leading' }), padding({ horizontal: 15, vertical: 7 }), scaleEffect(contentScale),
+        ]}>
+          <Text modifiers={text(15, 'heavy')}>{english ? 'Upcoming events' : 'Sự kiện sắp tới'}</Text>
+          {props.agenda?.length ? props.agenda.map((item) => (
+            <Link key={`${item.date}:${item.id}`} destination={`lunar-calendar:///?widgetEventDay=${item.date}`}>
+              <HStack spacing={7}>
+                <Text modifiers={[...text(13, 'semibold'), frame({ maxWidth: Infinity, alignment: 'leading' })]}>{item.title}</Text>
+                <Text modifiers={text(10, 'bold')}>{item.label}</Text>
+              </HStack>
+            </Link>
+          )) : (
+            <Text modifiers={text(12, 'medium')}>{english ? 'No upcoming events' : 'Chưa có sự kiện sắp tới'}</Text>
+          )}
+        </VStack>
+      ) : clock ? (
         <VStack spacing={2 * spacingScale} modifiers={[padding({ horizontal: 12, vertical: 6 }), scaleEffect(contentScale)]}>
           <HStack spacing={0}>
             {!!props.clockPrefix && <Text modifiers={clockText}>{props.clockPrefix}</Text>}
@@ -139,3 +157,4 @@ export const calendarCompact = createWidget('LunarCompactCalendarWidget', LunarW
 export const lunarClock = createWidget<WidgetProps>('LunarClockWidget', LunarWidget, { ...initialProps, variant: 'lunarClock' });
 export const todayHorizontal = createWidget<WidgetProps>('TodayHorizontalWidget', LunarWidget, { ...initialProps, variant: 'todayHorizontal' });
 export const todayVertical = createWidget<WidgetProps>('TodayVerticalWidget', LunarWidget, { ...initialProps, variant: 'todayVertical' });
+export const agenda = createWidget<WidgetProps>('LunarAgendaWidget', LunarWidget, { ...initialProps, variant: 'agenda' });

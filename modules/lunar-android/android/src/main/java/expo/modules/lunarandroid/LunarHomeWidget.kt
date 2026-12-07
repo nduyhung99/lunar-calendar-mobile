@@ -20,8 +20,10 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.util.TypedValue
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import android.view.View
 import android.widget.RemoteViews
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -33,6 +35,7 @@ import kotlin.math.roundToInt
 enum class LunarWidgetKind(val key: String, val width: Int, val height: Int, val layout: Int) {
   WIDE("calendarWide", 236, 130, R.layout.lunar_home_widget),
   SQUARE("calendarCompact", 110, 110, R.layout.lunar_home_widget),
+  AGENDA("agenda", 236, 130, R.layout.lunar_widget_agenda),
   CLOCK("lunarClock", 236, 130, R.layout.lunar_widget_clock),
   HORIZONTAL("todayHorizontal", 110, 48, R.layout.lunar_widget_horizontal),
   VERTICAL("todayVertical", 48, 110, R.layout.lunar_widget_vertical),
@@ -40,6 +43,10 @@ enum class LunarWidgetKind(val key: String, val width: Int, val height: Int, val
 
 class LunarSmallHomeWidget : LunarHomeWidget() {
   override val kind = LunarWidgetKind.SQUARE
+}
+
+class LunarAgendaHomeWidget : LunarHomeWidget() {
+  override val kind = LunarWidgetKind.AGENDA
 }
 
 class LunarClockHomeWidget : LunarHomeWidget() {
@@ -97,6 +104,10 @@ open class LunarHomeWidget : AppWidgetProvider() {
           ?: continue
         saveAppearance(context, files, appearance, kind)
       }
+      settings.optJSONArray("agendaEvents")?.let { events ->
+        context.getSharedPreferences("$PREFS.${LunarWidgetKind.AGENDA.key}", Context.MODE_PRIVATE)
+          .edit().putString("agendaEvents", events.toString()).apply()
+      }
       refresh(context)
     }
 
@@ -141,6 +152,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
         LunarWidgetKind.WIDE -> LunarHomeWidget::class.java
         LunarWidgetKind.SQUARE -> LunarSmallHomeWidget::class.java
         LunarWidgetKind.CLOCK -> LunarClockHomeWidget::class.java
+        LunarWidgetKind.AGENDA -> LunarAgendaHomeWidget::class.java
         LunarWidgetKind.HORIZONTAL -> TodayHorizontalHomeWidget::class.java
         LunarWidgetKind.VERTICAL -> TodayVerticalHomeWidget::class.java
       }
@@ -179,7 +191,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val monthLabel = if (english) "Month" else "Tháng"
       val yearLabel = if (english) "Year" else "Năm"
       val lunarLabel = if (english) "Lunar" else "Âm lịch"
-      val encoded = lunarData(context, now.timeInMillis)
+      val encoded = if (kind == LunarWidgetKind.AGENDA) null else lunarData(context, now.timeInMillis)
       val views = RemoteViews(context.packageName, kind.layout)
       val screen = context.resources.displayMetrics
       val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 18 }
@@ -205,6 +217,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
       val referenceHeight = when (kind) {
         LunarWidgetKind.SQUARE -> 88f
         LunarWidgetKind.CLOCK -> 97f
+        LunarWidgetKind.AGENDA -> 105f
         LunarWidgetKind.HORIZONTAL -> 36f
         LunarWidgetKind.VERTICAL -> 92f
         LunarWidgetKind.WIDE -> 112f
@@ -269,6 +282,10 @@ open class LunarHomeWidget : AppWidgetProvider() {
         views.setInt(R.id.lunar_widget_divider, "setBackgroundColor", (ink and 0x00ffffff) or 0x55000000)
       } else {
         when (kind) {
+          LunarWidgetKind.AGENDA -> bindAgenda(
+            context, views, prefs.getString("agendaEvents", "[]") ?: "[]",
+            now.timeInMillis, english, ink, preferredScale * heightFit,
+          )
           LunarWidgetKind.CLOCK -> {
             bind(R.id.lunar_widget_clock_value, "88:88", 47f)
             bind(R.id.lunar_widget_solar_month, "${weekdays[weekdayIndex]} · $day/$solarMonth/$solarYear")
@@ -299,12 +316,55 @@ open class LunarHomeWidget : AppWidgetProvider() {
         background(first, last, ink, decorated, kind, opacity, frameWidth, frameHeight, photo, photoOverlayOpacity),
       )
       photo?.recycle()
-      context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
-        views.setOnClickPendingIntent(R.id.lunar_widget_root, PendingIntent.getActivity(
-          context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        ))
-      }
+      val target = if (kind == LunarWidgetKind.AGENDA) "agenda" else null
+      launchIntent(context, target)?.let { views.setOnClickPendingIntent(R.id.lunar_widget_root, it) }
       manager.updateAppWidget(id, views)
+    }
+
+    private fun launchIntent(context: Context, target: String?): PendingIntent? {
+      val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+      if (target != null) {
+        launch.action = Intent.ACTION_VIEW
+        launch.data = Uri.parse("lunar-calendar:///").buildUpon().appendQueryParameter("widgetEventDay", target).build()
+        launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+      }
+      return PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun bindAgenda(
+      context: Context, views: RemoteViews, data: String, now: Long, english: Boolean, ink: Int, scale: Float,
+    ) {
+      val rowIds = intArrayOf(R.id.lunar_agenda_row_1, R.id.lunar_agenda_row_2, R.id.lunar_agenda_row_3)
+      val titleIds = intArrayOf(R.id.lunar_agenda_event_1, R.id.lunar_agenda_event_2, R.id.lunar_agenda_event_3)
+      val countIds = intArrayOf(R.id.lunar_agenda_count_1, R.id.lunar_agenda_count_2, R.id.lunar_agenda_count_3)
+      val today = Math.floorDiv(now + VIETNAM_OFFSET, DAY_MILLIS)
+      val events = runCatching { JSONArray(data) }.getOrElse { JSONArray() }
+      fun bind(id: Int, text: String, size: Float) {
+        views.setTextViewText(id, text)
+        views.setTextColor(id, ink)
+        views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, size * scale)
+      }
+      bind(R.id.lunar_agenda_heading, if (english) "Upcoming events" else "Sự kiện sắp tới", 16f)
+      bind(R.id.lunar_agenda_empty, if (english) "No upcoming events" else "Chưa có sự kiện sắp tới", 12f)
+      var row = 0
+      for (i in 0 until events.length()) {
+        val event = events.optJSONObject(i) ?: continue
+        val days = event.optLong("day", today - 1) - today
+        if (days < 0) continue
+        val countdown = when (days) {
+          0L -> if (english) "Today" else "Hôm nay"
+          1L -> if (english) "Tomorrow" else "Ngày mai"
+          else -> if (english) "In $days days" else "Còn $days ngày"
+        }
+        bind(titleIds[row], event.optString("title"), 13f)
+        bind(countIds[row], countdown, 11f)
+        views.setViewVisibility(rowIds[row], View.VISIBLE)
+        launchIntent(context, event.optString("date"))?.let { views.setOnClickPendingIntent(rowIds[row], it) }
+        row++
+        if (row == rowIds.size) break
+      }
+      for (i in row until rowIds.size) views.setViewVisibility(rowIds[i], View.GONE)
+      views.setViewVisibility(R.id.lunar_agenda_empty, if (row == 0) View.VISIBLE else View.GONE)
     }
 
     private fun lunarData(context: Context, now: Long): Int? {
@@ -327,7 +387,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
       photo: Bitmap?, photoOverlayOpacity: Float,
     ): Bitmap {
       val width = when (kind) {
-        LunarWidgetKind.WIDE, LunarWidgetKind.CLOCK -> 320
+        LunarWidgetKind.WIDE, LunarWidgetKind.CLOCK, LunarWidgetKind.AGENDA -> 320
         LunarWidgetKind.VERTICAL -> 84
         else -> 168
       }

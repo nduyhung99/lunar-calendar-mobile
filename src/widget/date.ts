@@ -3,6 +3,7 @@ import { addDays, solarToLunar, todayInVietnam, weekday, type SolarDate } from '
 import { ratingEnglish } from '../ui/almanac-english.ts';
 import { weekdayLabel, type Language } from '../ui/language.ts';
 import type { WidgetAppearance } from './appearance.ts';
+import { widgetAgendaRows, type WidgetAgendaEvent } from './agenda.ts';
 import type { CalendarWidget } from './variants';
 
 export type WidgetDate = {
@@ -65,17 +66,19 @@ export type WidgetProps = WidgetDate & WidgetAppearance & {
   variant?: CalendarWidget;
   clockStart?: number;
   clockPrefix?: string;
+  agenda?: ReturnType<typeof widgetAgendaRows>;
 };
 
 const minute = 60_000;
 
-export function widgetTimeline(appearance: WidgetAppearance, now = new Date(), variant?: CalendarWidget): { date: Date; props: WidgetProps }[] {
+export function widgetTimeline(appearance: WidgetAppearance, now = new Date(), variant?: CalendarWidget, agenda: readonly WidgetAgendaEvent[] = []): { date: Date; props: WidgetProps }[] {
   const today = todayInVietnam(now);
   return Array.from({ length: 366 }, (_, offset) => {
     const date = addDays(today, offset);
     const midnight = Date.UTC(date.year, date.month - 1, date.day, -7);
     const props = { ...widgetDate(date, appearance.language), ...appearance, variant };
     const start = offset === 0 ? now : new Date(midnight);
+    if (variant === 'agenda') return [{ date: start, props: { ...props, agenda: widgetAgendaRows(agenda, date, appearance.language) } }];
     if (variant !== 'lunarClock') return [{ date: start, props }];
 
     // The native timer omits hours before 01:00 and single-digit minutes before 00:10.

@@ -62,7 +62,7 @@ function useDayNoteStore(language: Language) {
     };
   }, [status, notes, language]);
 
-  const { dated, recurring } = useMemo(() => {
+  const notesFor = useMemo(() => {
     const dated = new Map<string, DayNote[]>();
     const recurring: { note: DayNote; anchor: SolarDate }[] = [];
     for (const note of notes) {
@@ -75,7 +75,11 @@ function useDayNoteStore(language: Language) {
         else dated.set(note.dateKey, [note]);
       }
     }
-    return { dated, recurring };
+    return (date: SolarDate, lunar: LunarDate) => [
+      ...(dated.get(formatDate(date)) ?? []),
+      ...recurring.filter(({ note, anchor }) => note.schedule && matchesOccurrence(anchor, note.calendar, note.schedule, date, lunar))
+        .map(({ note }) => note),
+    ];
   }, [notes]);
 
   async function grantReminders(openSettings: boolean) {
@@ -124,11 +128,7 @@ function useDayNoteStore(language: Language) {
     saving,
     reminderStatus,
     enableReminders: () => grantReminders(true),
-    notesFor: (date: SolarDate, lunar: LunarDate) => [
-      ...(dated.get(formatDate(date)) ?? []),
-      ...recurring.filter(({ note, anchor }) => note.schedule && matchesOccurrence(anchor, note.calendar, note.schedule, date, lunar))
-        .map(({ note }) => note),
-    ],
+    notesFor,
     add: (dateKey: string, input: EventInput) => save((current) => {
       const now = new Date();
       const timestamp = now.toISOString();

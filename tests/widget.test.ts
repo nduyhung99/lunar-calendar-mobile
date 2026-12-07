@@ -5,6 +5,9 @@ import { activeBackdrop, restoreBackdrop } from '../src/backdrop/scopes.ts';
 import { getDayAlmanac } from '../src/calendar/day-almanac.ts';
 import { MAX_YEAR, MIN_YEAR, addDays, solarToLunar } from '../src/calendar/lunar.ts';
 import { restoreCalendarWidgets, restoreWidgetPreferences, widgetAppearance, widgetContentLayout } from '../src/widget/appearance.ts';
+import { parseWidgetEventDay, widgetAgenda, widgetAgendaRows } from '../src/widget/agenda.ts';
+import { defaultEventSchedule, matchesOccurrence } from '../src/calendar/event-schedule.ts';
+import type { DayNote } from '../src/calendar/events';
 import { widgetDate, widgetTimeline } from '../src/widget/date.ts';
 
 const gradient = ['#1742CD', '#235DE8'] as const;
@@ -159,4 +162,28 @@ test('Android widget data matches lunar dates and ratings for the full supported
     equal(((value >> 11) & 15) / 2, getDayAlmanac(date, lunar).rating.stars);
     date = addDays(date, 1);
   }
+});
+
+
+test('agenda shows personal occurrences and holidays in date order and advances at midnight', () => {
+  const anchor = { year: 2027, month: 1, day: 7 };
+  const today = { year: 2027, month: 2, day: 4 };
+  const schedule = { ...defaultEventSchedule, frequency: 'monthly' as const };
+  const note: DayNote = { id: 'anniversary', dateKey: '07/01/2027', title: 'Ngày giỗ', calendar: 'lunar', personal: true, schedule };
+  const agenda = widgetAgenda(today, 'vi', (date, lunar) => matchesOccurrence(anchor, 'lunar', schedule, date, lunar) ? [note] : []);
+  const rows = widgetAgendaRows(agenda, today, 'vi');
+  equal(rows.length, 3);
+  deepStrictEqual(rows.map(({ id, date, label }) => [id, date, label]), [
+    ['anniversary', '2027-02-05', 'Ngày mai'],
+    ['lunar-1/1', '2027-02-06', 'Còn 2 ngày'],
+    ['lunar-2/1', '2027-02-07', 'Còn 3 ngày'],
+  ]);
+  deepStrictEqual(parseWidgetEventDay(rows[0].date), { year: 2027, month: 2, day: 5 });
+  equal(parseWidgetEventDay('2027-02-29'), null);
+
+  const appearance = widgetAppearance(restoreWidgetPreferences(null), gradient, 'vi');
+  const timeline = widgetTimeline(appearance, new Date('2027-02-04T15:00:00Z'), 'agenda', agenda);
+  equal(timeline[1].date.toISOString(), '2027-02-04T17:00:00.000Z');
+  equal(timeline[1].props.agenda?.[0].label, 'Hôm nay');
+  equal(timeline[2].props.agenda?.[0].id, 'lunar-1/1');
 });

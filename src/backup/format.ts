@@ -28,6 +28,7 @@ export type CalendarBackup = {
   notes: DayNote[];
   preferences: Preferences;
   backdrops: Record<BackdropScope, BackupBackdrop>;
+  legacyWithoutAgenda?: true;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -105,14 +106,22 @@ export function parseBackup(raw: string): CalendarBackup {
   if (typeof value.createdAt !== 'string' || !Number.isFinite(Date.parse(value.createdAt))
     || !Array.isArray(value.notes) || !isRecord(value.backdrops)) throw new BackupError('invalid');
 
-  const preferences = restorePreferences(value.preferences);
-  if (!sameJson(preferences, value.preferences)) throw new BackupError('invalid');
+  const storedPreferences = value.preferences;
+  const storedPhotos = value.backdrops;
+  const preferences = restorePreferences(storedPreferences);
+  const storedWidget = isRecord(storedPreferences) ? storedPreferences.widget : null;
+  const legacyWithoutAgenda = !Object.hasOwn(storedPhotos, 'agenda') && isRecord(storedPreferences)
+    && isRecord(storedWidget) && !Object.hasOwn(storedWidget, 'agenda');
+  const comparablePreferences = legacyWithoutAgenda
+    ? { ...storedPreferences, widget: { ...storedWidget, agenda: preferences.widget.agenda } }
+    : storedPreferences;
+  if (!sameJson(preferences, comparablePreferences)) throw new BackupError('invalid');
 
   const notes = value.notes.map(readNote);
   if (new Set(notes.map(({ id }) => id)).size !== notes.length) throw new BackupError('invalid');
 
-  const storedPhotos = value.backdrops;
   const backdrops = Object.fromEntries(backdropScopes.map((scope) => {
+    if (scope === 'agenda' && legacyWithoutAgenda) return [scope, { enabled: false, primary: true, jpeg: null }];
     const item = storedPhotos[scope];
     if (!isRecord(item) || typeof item.enabled !== 'boolean' || typeof item.primary !== 'boolean'
       || !(item.jpeg === null || typeof item.jpeg === 'string') || (item.enabled && item.jpeg === null)) {
@@ -122,7 +131,8 @@ export function parseBackup(raw: string): CalendarBackup {
     return [scope, { enabled: item.enabled, primary: item.primary, jpeg: item.jpeg }];
   })) as CalendarBackup['backdrops'];
 
-  return { format, version: 1, createdAt: value.createdAt, notes, preferences, backdrops };
+  return { format, version: 1, createdAt: value.createdAt, notes, preferences, backdrops,
+    ...(legacyWithoutAgenda ? { legacyWithoutAgenda: true } : {}) };
 }
 
 export function makeBackup(notes: DayNote[], preferences: Preferences, backdrops: CalendarBackup['backdrops'], now = new Date()): CalendarBackup {

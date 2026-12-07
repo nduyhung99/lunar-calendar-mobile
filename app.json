@@ -86,6 +86,16 @@
                 "contentMarginsDisabled": true,
                 "initialLayout": "src/widget/lunar-widget.ios.tsx"
               }
+            },
+            {
+              "name": "LunarAgendaWidget",
+              "displayName": "Sự kiện sắp tới · 4×2",
+              "description": "Ba sự kiện gần nhất và số ngày còn lại.",
+              "ios": {
+                "supportedFamilies": ["systemMedium"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "src/widget/lunar-widget.ios.tsx"
+              }
             }
           ]
         }

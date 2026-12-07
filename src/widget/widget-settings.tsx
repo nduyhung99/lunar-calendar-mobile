@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BackdropPhoto } from '../backdrop/photo-layer';
 import { useBackdrops } from '../backdrop/provider';
 import { activeBackdrop } from '../backdrop/scopes';
 import { PhotoBackgroundControls } from '../backdrop/settings';
+import { useDayNotes } from '../calendar/day-notes';
 import { useCalendarSelection } from '../calendar/selection';
 import { ColorPicker } from '../ui/color-picker';
 import { ActionButton, Surface } from '../ui/primitives';
@@ -15,6 +16,7 @@ import { useAppTheme } from '../ui/theme';
 import { AdjustmentSlider } from './adjustment-slider';
 import { widgetAdjustments, widgetAppearance, widgetBackgrounds, widgetContentLayout, type WidgetAdjustment, type WidgetBackground, type WidgetPreferences } from './appearance';
 import { widgetDate } from './date';
+import { widgetAgenda, widgetAgendaRows } from './agenda';
 import { SmallWidgetContent, WidgetClock } from './widget-preview-content';
 import { calendarWidgetIds, calendarWidgets, type CalendarWidget } from './variants';
 
@@ -63,6 +65,10 @@ export function WidgetSettings() {
 function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
   const { colors, t, widget: widgets, update, language, loaded } = useAppTheme();
   const { today } = useCalendarSelection();
+  const { notesFor } = useDayNotes();
+  const agendaRows = useMemo(() => variant === 'agenda'
+    ? widgetAgendaRows(widgetAgenda(today, language, notesFor), today, language)
+    : [], [variant, today, language, notesFor]);
   const { backdrops } = useBackdrops();
   const widget = widgets[variant];
   const [editingColor, setEditingColor] = useState(false);
@@ -136,7 +142,18 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
             )}
           </LinearGradient>
           <View style={{ gap: 4 * spacingScale, transform: [{ scale: contentScale }] }}>
-            {clock ? (
+            {variant === 'agenda' ? (
+              <View style={styles.agenda}>
+                <Text style={[styles.label, { color: ink.color, fontSize: 15 * scale }]}>{t('Sự kiện sắp tới', 'Upcoming events')}</Text>
+                {agendaRows.length === 0 && <Text style={[font(12, 12), ink]}>{t('Chưa có sự kiện sắp tới', 'No upcoming events')}</Text>}
+                {agendaRows.map((item) => (
+                  <View key={`${item.date}:${item.id}`} style={[styles.agendaRow, { borderColor: orbitFill }]}>
+                    <Text numberOfLines={1} style={[styles.agendaTitle, font(13, 13), ink]}>{item.title}</Text>
+                    <Text numberOfLines={1} style={[styles.label, font(11, 11), ink]}>{item.label}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : clock ? (
               <WidgetClock date={date} ink={ink.color} scale={scale} />
             ) : short ? (
               <SmallWidgetContent date={date} vertical={vertical} lunarLabel={lunarLabel} ink={ink.color} scale={scale} />
@@ -267,6 +284,9 @@ const styles = StyleSheet.create({
   shortBackdrop: { maxWidth: 168 },
   tallBackdrop: { maxWidth: 84 },
   preview: { justifyContent: 'center', minHeight: 140, paddingHorizontal: 8, paddingVertical: 8 },
+  agenda: { paddingHorizontal: 7, gap: 7 },
+  agendaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4, borderTopWidth: 1 },
+  agendaTitle: { flex: 1, minWidth: 0, fontWeight: '700' },
   compactPreview: { minHeight: 156, paddingHorizontal: 5 },
   shortPreview: { minHeight: 75, paddingHorizontal: 6, paddingVertical: 3 },
   tallPreview: { minHeight: 156, paddingHorizontal: 4, paddingVertical: 4 },
