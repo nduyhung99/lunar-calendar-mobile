@@ -1,0 +1,136 @@
+import { backdropScopes, type BackdropOptions, type BackdropScope } from '../backdrop/scopes.ts';
+import { parseEventDate, restoreEventSchedule } from '../calendar/event-schedule.ts';
+import { EVENT_TITLE_LIMIT, type DayNote } from '../calendar/events.ts';
+import { restorePreferences, type Preferences } from '../ui/theme-preferences.ts';
+
+export const maxBackupBytes = 24 * 1024 * 1024;
+const maxPhotoBytes = 2 * 1024 * 1024;
+const base64Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+export const jpegDataPrefix = 'data:image/jpeg;base64,';
+const format = 'lunar-calendar-backup';
+
+export type BackupErrorCode = 'invalid' | 'version' | 'size' | 'image';
+
+export class BackupError extends Error {
+  readonly code: BackupErrorCode;
+
+  constructor(code: BackupErrorCode) {
+    super(code);
+    this.code = code;
+  }
+}
+
+export type BackupBackdrop = BackdropOptions & { jpeg: string | null };
+export type CalendarBackup = {
+  format: typeof format;
+  version: 1;
+  createdAt: string;
+  notes: DayNote[];
+  preferences: Preferences;
+  backdrops: Record<BackdropScope, BackupBackdrop>;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, index) => sameJson(item, b[index]));
+  }
+  return isRecord(a) && isRecord(b) && Object.keys(a).length === Object.keys(b).length
+    && Object.keys(a).every((key) => Object.hasOwn(b, key) && sameJson(a[key], b[key]));
+}
+
+export function validateJpeg(jpeg: string) {
+  if (jpeg.length % 4 !== 0 || jpeg.length > 4 * Math.ceil(maxPhotoBytes / 3)
+    || !/^[A-Za-z0-9+/]+={0,2}$/.test(jpeg)) throw new BackupError('image');
+  const length = jpeg.length / 4 * 3 - (jpeg.endsWith('==') ? 2 : jpeg.endsWith('=') ? 1 : 0);
+  if (length < 12 || length > maxPhotoBytes) throw new BackupError('image');
+
+  function byte(index: number) {
+    const i = Math.floor(index / 3) * 4 + index % 3;
+    const bits = (base64Alphabet.indexOf(jpeg[i]) << 6) | base64Alphabet.indexOf(jpeg[i + 1]);
+    return (bits >> (4 - 2 * (index % 3))) & 255;
+  }
+
+  const word = (index: number) => byte(index) * 256 + byte(index + 1);
+  if (word(0) !== 0xffd8 || word(length - 2) !== 0xffd9) throw new BackupError('image');
+  for (let offset = 2; offset + 8 < length;) {
+    const marker = word(offset);
+    const segment = word(offset + 2);
+    if ((marker & 0xff00) !== 0xff00 || marker === 0xffda || segment < 2 || offset + 2 + segment > length) break;
+    if (marker === 0xffc0 || marker === 0xffc1 || marker === 0xffc2) {
+      const height = word(offset + 5);
+      const width = word(offset + 7);
+      if (segment < 8 || width < 1 || height < 1 || Math.max(width, height) > 1152) break;
+      return;
+    }
+    offset += 2 + segment;
+  }
+  throw new BackupError('image');
+}
+
+function readNote(value: unknown): DayNote {
+  if (!isRecord(value) || typeof value.id !== 'string' || !value.id.trim()
+    || typeof value.dateKey !== 'string' || !parseEventDate(value.dateKey)
+    || typeof value.title !== 'string' || !value.title.trim() || value.title.length > EVENT_TITLE_LIMIT
+    || value.personal !== true || (value.calendar !== 'solar' && value.calendar !== 'lunar')
+    || (value.shortTitle !== undefined && typeof value.shortTitle !== 'string')) throw new BackupError('invalid');
+
+  const schedule = restoreEventSchedule(value.schedule);
+  if (!sameJson(schedule, value.schedule)) throw new BackupError('invalid');
+  return {
+    id: value.id, dateKey: value.dateKey, title: value.title, calendar: value.calendar, personal: true,
+    ...(value.shortTitle === undefined ? {} : { shortTitle: value.shortTitle }),
+    ...(schedule ? { schedule } : {}),
+  };
+}
+
+export function parseBackup(raw: string): CalendarBackup {
+  if (raw.length > maxBackupBytes) throw new BackupError('size');
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new BackupError('invalid');
+  }
+  if (!isRecord(value) || value.format !== format) throw new BackupError('invalid');
+  if (value.version !== 1) throw new BackupError('version');
+  if (typeof value.createdAt !== 'string' || !Number.isFinite(Date.parse(value.createdAt))
+    || !Array.isArray(value.notes) || !isRecord(value.backdrops)) throw new BackupError('invalid');
+
+  const preferences = restorePreferences(value.preferences);
+  if (!sameJson(preferences, value.preferences)) throw new BackupError('invalid');
+
+  const notes = value.notes.map(readNote);
+  if (new Set(notes.map(({ id }) => id)).size !== notes.length) throw new BackupError('invalid');
+
+  const storedPhotos = value.backdrops;
+  const backdrops = Object.fromEntries(backdropScopes.map((scope) => {
+    const item = storedPhotos[scope];
+    if (!isRecord(item) || typeof item.enabled !== 'boolean' || typeof item.primary !== 'boolean'
+      || !(item.jpeg === null || typeof item.jpeg === 'string') || (item.enabled && item.jpeg === null)) {
+      throw new BackupError('invalid');
+    }
+    if (item.jpeg !== null) validateJpeg(item.jpeg);
+    return [scope, { enabled: item.enabled, primary: item.primary, jpeg: item.jpeg }];
+  })) as CalendarBackup['backdrops'];
+
+  return { format, version: 1, createdAt: value.createdAt, notes, preferences, backdrops };
+}
+
+export function makeBackup(notes: DayNote[], preferences: Preferences, backdrops: CalendarBackup['backdrops'], now = new Date()): CalendarBackup {
+  return { format, version: 1, createdAt: now.toISOString(), notes, preferences, backdrops };
+}
+
+export function mergeBackupNotes(current: DayNote[], imported: DayNote[]) {
+  const ids = new Set(current.map(({ id }) => id));
+  const added = imported.filter(({ id }) => {
+    if (ids.has(id)) return false;
+    ids.add(id);
+    return true;
+  });
+  return { notes: [...current, ...added], added: added.length, duplicates: imported.length - added.length };
+}

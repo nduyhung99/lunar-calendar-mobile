@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { BackdropProvider } from '../backdrop/provider';
+import { DayNotesProvider } from '../calendar/day-notes';
 import { CalendarSelectionProvider } from '../calendar/selection';
 import type { IconName } from '../ui/primitives';
 import { AppThemeProvider, useAppTheme } from '../ui/theme';
@@ -63,7 +64,7 @@ function Navigation() {
 }
 
 export default function RootLayout() {
-  return <AppThemeProvider><BackdropProvider><Navigation /></BackdropProvider></AppThemeProvider>;
+  return <AppThemeProvider><BackdropProvider><DayNotesProvider><Navigation /></DayNotesProvider></BackdropProvider></AppThemeProvider>;
 }
 
 const styles = StyleSheet.create({

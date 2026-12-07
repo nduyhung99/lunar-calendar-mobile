@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { APP_PREFERENCES_KEY } from '../ui/theme';
-import { backdropScopes, emptyBackdrop, isWidgetBackdrop, type Backdrop, type BackdropChange, type BackdropScope } from './scopes';
-import { readBackdrop, writeBackdrop } from './storage';
+import { APP_PREFERENCES_KEY, onDataRestored, withDataStorage } from '../backup/storage';
+import { backdropScopes, backdropStorageKey, emptyBackdrop, isWidgetBackdrop, restoreBackdrop, type Backdrop, type BackdropChange, type BackdropScope } from './scopes';
+import { readBackdrop, renderedBackdrop, writeBackdrop } from './storage';
 
 type Backdrops = {
   backdrops: Record<BackdropScope, Backdrop>;
@@ -41,16 +41,28 @@ export function BackdropProvider({ children }: { children: ReactNode }) {
         setLoaded(true);
       }
     }
-    void restore();
-    return () => { active = false; };
+    const unsubscribe = onDataRestored((values) => {
+      const restored = { ...empty };
+      for (const scope of backdropScopes) {
+        restored[scope] = renderedBackdrop(scope, restoreBackdrop(values.get(backdropStorageKey(scope)) ?? null, false));
+      }
+      setBackdrops(restored);
+      setLoaded(true);
+    });
+    void withDataStorage(restore).catch((error: unknown) => {
+      console.warn('Could not recover calendar backgrounds', error);
+    });
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   async function updateBackdrop(scope: BackdropScope, change: BackdropChange) {
     if (!loaded || writing.current.has(scope)) throw new Error('Calendar background storage is busy');
     writing.current.add(scope);
     try {
-      const backdrop = await writeBackdrop(scope, change, !isWidgetBackdrop(scope) || legacyWidgetEnabled.current);
-      setBackdrops((previous) => ({ ...previous, [scope]: backdrop }));
+      await withDataStorage(async () => {
+        const backdrop = await writeBackdrop(scope, change, !isWidgetBackdrop(scope) || legacyWidgetEnabled.current);
+        setBackdrops((previous) => ({ ...previous, [scope]: backdrop }));
+      });
     } finally {
       writing.current.delete(scope);
     }

@@ -1,22 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import type { Language } from '../ui/language';
-import { matchesOccurrence, parseEventDate, restoreEventSchedule } from './event-schedule';
+import { matchesOccurrence, parseEventDate } from './event-schedule';
 import { EVENT_TITLE_LIMIT, type DayNote, type EventInput } from './events';
 import { formatDate, type LunarDate, type SolarDate } from './lunar';
 import { enableEventNotifications, supportsEventNotifications, syncEventNotifications, type ReminderStatus } from './reminders';
 
-const storageKey = 'lunar-calendar.day-notes.v1';
+import { DAY_NOTES_KEY, onDataRestored, withDataStorage } from '../backup/storage';
+import { readStoredEvents } from './stored-events';
+import { useAppTheme } from '../ui/theme';
 
-function isDayNote(value: unknown): value is DayNote {
-  if (!value || typeof value !== 'object') return false;
-  const note = value as Partial<DayNote>;
-  return typeof note.id === 'string' && typeof note.dateKey === 'string' && typeof note.title === 'string'
-    && note.personal === true && (note.calendar === 'solar' || note.calendar === 'lunar');
-}
-
-export function useDayNotes(language: Language) {
+function useDayNoteStore(language: Language) {
   const [notes, setNotes] = useState<DayNote[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [saving, setSaving] = useState(false);
@@ -27,23 +22,21 @@ export function useDayNotes(language: Language) {
 
   useEffect(() => {
     let active = true;
-    async function load() {
-      try {
-        const stored = await AsyncStorage.getItem(storageKey);
-        const parsed: unknown = stored ? JSON.parse(stored) : [];
-        if (!Array.isArray(parsed) || !parsed.every(isDayNote)) throw new Error('Invalid day notes');
-        if (active) {
-          const restored = parsed.map((note) => ({ ...note, schedule: restoreEventSchedule(note.schedule) }));
-          latestNotes.current = restored;
-          setNotes(restored);
-          setStatus('ready');
-        }
-      } catch {
-        if (active) setStatus('unavailable');
-      }
+    function apply(raw: string | null) {
+      const restored = readStoredEvents(raw);
+      latestNotes.current = restored;
+      setNotes(restored);
+      setStatus('ready');
     }
-    void load();
-    return () => { active = false; };
+    const unsubscribe = onDataRestored((values) => {
+      if (supportsEventNotifications) setReminderStatus('syncing');
+      apply(values.get(DAY_NOTES_KEY) ?? null);
+    });
+    void withDataStorage(async () => {
+      const raw = await AsyncStorage.getItem(DAY_NOTES_KEY);
+      if (active) apply(raw);
+    }).catch(() => { if (active) setStatus('unavailable'); });
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -88,7 +81,6 @@ export function useDayNotes(language: Language) {
   async function grantReminders(openSettings: boolean) {
     try {
       await enableEventNotifications(openSettings, language);
-      if (!openSettings) return;
       reminderQueue.current = reminderQueue.current.then(async () => {
         try {
           setReminderStatus(await syncEventNotifications(latestNotes.current, language));
@@ -105,15 +97,19 @@ export function useDayNotes(language: Language) {
 
   async function save(change: (current: DayNote[]) => DayNote[] | null, reminder?: EventInput['schedule']) {
     if (status !== 'ready' || writing.current) return false;
-    const next = change(latestNotes.current);
-    if (!next) return false;
     writing.current = true;
     setSaving(true);
     try {
-      await AsyncStorage.setItem(storageKey, JSON.stringify(next));
-      latestNotes.current = next;
+      const saved = await withDataStorage(async () => {
+        const next = change(latestNotes.current);
+        if (!next) return false;
+        await AsyncStorage.setItem(DAY_NOTES_KEY, JSON.stringify(next));
+        latestNotes.current = next;
+        setNotes(next);
+        return true;
+      });
+      if (!saved) return false;
       if (reminder?.reminder && supportsEventNotifications && reminderStatus !== 'ready') await grantReminders(false);
-      setNotes(next);
       return true;
     } catch {
       return false;
@@ -148,4 +144,18 @@ export function useDayNotes(language: Language) {
     }, input.schedule),
     remove: (id: string) => save((current) => current.filter((note) => note.id !== id)),
   };
+}
+
+
+const DayNotesContext = createContext<ReturnType<typeof useDayNoteStore> | null>(null);
+
+export function DayNotesProvider({ children }: { children: ReactNode }) {
+  const { language } = useAppTheme();
+  return <DayNotesContext.Provider value={useDayNoteStore(language)}>{children}</DayNotesContext.Provider>;
+}
+
+export function useDayNotes() {
+  const notes = useContext(DayNotesContext);
+  if (!notes) throw new Error('DayNotesProvider is required');
+  return notes;
 }

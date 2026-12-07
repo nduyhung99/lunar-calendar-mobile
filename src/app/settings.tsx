@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackupSettings } from '../backup/settings';
 import { CalendarPhotoSettings } from '../backdrop/settings';
 import { CalendarTextSettings } from '../ui/calendar-text-settings';
 import { ColorPicker } from '../ui/color-picker';
@@ -200,6 +201,7 @@ export default function SettingsScreen() {
         )}
       </Surface>
       {storageError && <Text accessibilityRole="alert" style={[styles.warning, { color: colors.error }]}>{t('Không thể truy cập cài đặt đã lưu trên thiết bị.', 'Could not access settings stored on this device.')}</Text>}
+      <BackupSettings />
       <WidgetSettings />
     </Screen>
   );

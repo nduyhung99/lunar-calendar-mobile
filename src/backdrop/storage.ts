@@ -9,9 +9,14 @@ async function storedRecord(scope: BackdropScope) {
   return { raw, inherited };
 }
 
-function renderedBackdrop(scope: BackdropScope, { photo, enabled, primary }: BackdropRecord): Backdrop {
+export function renderedBackdrop(scope: BackdropScope, { photo, enabled, primary }: BackdropRecord): Backdrop {
   const uri = resolvePhoto(scope, photo);
   return { uri, enabled: !!uri && enabled, primary };
+}
+
+export async function readBackdropRecord(scope: BackdropScope, legacyEnabled: boolean) {
+  const { raw } = await storedRecord(scope);
+  return restoreBackdrop(raw, legacyEnabled);
 }
 
 export async function readBackdrop(scope: BackdropScope, legacyEnabled: boolean) {

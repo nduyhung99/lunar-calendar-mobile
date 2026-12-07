@@ -120,7 +120,7 @@ export default function CalendarScreen() {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showUpcoming, setShowUpcoming] = useState(false);
   const showModeIcons = useWindowDimensions().width >= 380;
-  const dayNotes = useDayNotes(language);
+  const dayNotes = useDayNotes();
   const selectedLunar = solarToLunar(selected);
   const selectedKey = formatDate(selected);
   const almanac = selectedLunar ? getDayAlmanac(selected, selectedLunar) : null;

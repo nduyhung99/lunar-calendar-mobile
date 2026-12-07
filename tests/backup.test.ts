@@ -1,0 +1,93 @@
+import { deepStrictEqual, equal, rejects, throws } from 'node:assert/strict';
+import { test } from 'node:test';
+import { backdropScopes } from '../src/backdrop/scopes.ts';
+import { BackupError, makeBackup, mergeBackupNotes, parseBackup, validateJpeg, type CalendarBackup } from '../src/backup/format.ts';
+import { commitRestore, recoverRestore, type BackupStorage } from '../src/backup/transaction.ts';
+import type { DayNote } from '../src/calendar/events.ts';
+import { restorePreferences } from '../src/ui/theme-preferences.ts';
+
+const note: DayNote = {
+  id: 'anniversary', dateKey: '07/01/2027', title: 'Ngày giỗ', calendar: 'lunar', personal: true,
+  schedule: { frequency: 'monthly', leapPolicy: 'both', shortMonth: 'last-day', reminder: { daysBefore: 3, time: '06:30' } },
+};
+// Small JPEG frame representing the shape emitted by the image picker.
+const jpeg = Buffer.from([255, 216, 255, 192, 0, 11, 8, 0, 1, 0, 1, 1, 1, 17, 0, 255, 217]).toString('base64');
+
+function fixture() {
+  const backdrops = Object.fromEntries(backdropScopes.map((scope) => [scope, {
+    enabled: false, primary: scope !== 'calendarCompact', jpeg: scope === 'calendarCompact' ? jpeg : null,
+  }])) as CalendarBackup['backdrops'];
+  return makeBackup([note], restorePreferences({
+    appearance: 'dark', language: 'en', widget: { calendarWide: { frameWidth: 75 } },
+  }), backdrops, new Date('2026-12-07T03:00:00Z'));
+}
+
+test('a backup round-trips lunar schedules, preferences and a disabled widget image', () => {
+  const original = fixture();
+  deepStrictEqual(parseBackup(JSON.stringify(original)), original);
+  equal(original.preferences.widget.calendarWide.frameWidth, 75);
+  equal(original.backdrops.calendarCompact.jpeg, jpeg);
+});
+
+test('invalid or incompatible backup files are rejected before applying changes', () => {
+  const original = fixture();
+  const failure = (obj: unknown, code: BackupError['code']) => throws(() => parseBackup(JSON.stringify(obj)), (error) =>
+    error instanceof BackupError && error.code === code);
+  failure({ ...original, version: 2 }, 'version');
+  failure({ ...original, preferences: { ...original.preferences, language: 'other' } }, 'invalid');
+  failure({ ...original, notes: [note, note] }, 'invalid');
+  failure({ ...original, notes: [{ ...note, dateKey: '31/02/2027' }] }, 'invalid');
+  failure({ ...original, notes: [{ ...note, schedule: { ...note.schedule, reminder: { daysBefore: 3, time: '28:00' } } }] }, 'invalid');
+  failure({ ...original, backdrops: { ...original.backdrops, month: { jpeg: 'Zm9v', enabled: true, primary: true } } }, 'image');
+  throws(() => validateJpeg(Buffer.from([255, 216, 255, 192, 0, 11, 8, 16, 0, 0, 1, 1, 1, 17, 0, 255, 217]).toString('base64')));
+});
+
+test('merge preserves a conflicting local event and is idempotent', () => {
+  const local = { ...note, title: 'Bản trên máy đích' };
+  const additional = { ...note, id: 'additional' };
+  const first = mergeBackupNotes([local], [note, additional]);
+  deepStrictEqual(first, { notes: [local, additional], added: 1, duplicates: 1 });
+  deepStrictEqual(mergeBackupNotes(first.notes, [note, additional]), { notes: [local, additional], added: 0, duplicates: 2 });
+});
+
+function memoryStorage() {
+  const values = new Map<string, string>([['settings', 'old settings'], ['notes', 'old notes']]);
+  let failures = 0;
+  const storage: BackupStorage = {
+    async getItem(key) { return values.get(key) ?? null; },
+    async setItem(key, value) { values.set(key, value); },
+    async removeItem(key) { values.delete(key); },
+    async multiRemove(keys) { for (const key of keys) values.delete(key); },
+    async multiSet(entries) {
+      for (const [key, value] of entries) {
+        values.set(key, value);
+        if (failures > 0) {
+          failures--;
+          throw new Error('Partial write');
+        }
+      }
+    },
+  };
+  return { storage, values, fail(count: number) { failures = count; } };
+}
+
+const previous: [string, string | null][] = [['settings', 'old settings'], ['notes', 'old notes'], ['photo', null]];
+const replacement: [string, string][] = [['photo', 'staged photo'], ['notes', 'merged notes'], ['settings', 'new settings']];
+
+test('a failed commit rolls back partial writes and removes any newly introduced key', async () => {
+  const { storage, values, fail } = memoryStorage();
+  fail(1);
+  await rejects(commitRestore(storage, previous, replacement), /Partial write/);
+  deepStrictEqual(Object.fromEntries(values), { settings: 'old settings', notes: 'old notes' });
+});
+
+test('a persistent journal allows recovery after a second interruption', async () => {
+  const { storage, values, fail } = memoryStorage();
+  fail(2);
+  await rejects(commitRestore(storage, previous, replacement), /Partial write/);
+  await recoverRestore(storage, ['settings', 'notes', 'photo']);
+  deepStrictEqual(Object.fromEntries(values), { settings: 'old settings', notes: 'old notes' });
+  await commitRestore(storage, previous, replacement);
+  await recoverRestore(storage, ['settings', 'notes', 'photo']);
+  deepStrictEqual(Object.fromEntries(values), { settings: 'new settings', notes: 'merged notes', photo: 'staged photo' });
+});

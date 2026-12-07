@@ -89,7 +89,8 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "lunar-calendar",
     "extra": {
