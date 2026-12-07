@@ -93,3 +93,15 @@ test('month ranges cross years, clamp short months and include the displayed bou
   });
   deepStrictEqual(results.map(({ date }) => formatDate(date)), ['05/02/2027']);
 });
+
+test('widget search includes the exact ten-year boundary and excludes later events', () => {
+  const notes: DayNote[] = [
+    { id: 'last', dateKey: '05/12/2036', title: 'Đổi hộ chiếu', calendar: 'solar', personal: true },
+    { id: 'outside', dateKey: '06/12/2036', title: 'Đổi hộ chiếu', calendar: 'solar', personal: true },
+  ];
+  const days = eventSearchDays({
+    ...december, range: { years: 10 }, query: 'doi ho chieu', source: 'personal',
+    notesFor: (date) => notes.filter(({ dateKey }) => formatDate(date) === dateKey),
+  });
+  deepStrictEqual(days.map(({ date }) => formatDate(date)), ['05/12/2036']);
+});

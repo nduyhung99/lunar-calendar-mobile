@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { DayNote } from '../calendar/events';
 import { formatDate, sameDate, weekday, type LunarDate, type SolarDate } from '../calendar/lunar';
 import {
-  eventSearchBounds, eventSearchDays, eventSearchMonths,
-  type EventSearchDirection, type EventSearchMonths, type UpcomingSource,
+  eventSearchBounds, eventSearchDays, eventSearchMonths, eventSearchYears,
+  type EventSearchDirection, type EventSearchMonths, type EventSearchYears, type UpcomingSource,
 } from '../calendar/upcoming-events';
+import { agendaLimit, agendaOccurrence, parseWidgetEventDay, resolveAgendaOccurrence, sameAgendaOccurrence, type AgendaOccurrence } from '../widget/agenda';
 import { CalendarDialog } from './calendar-dialog';
 import { EventChip, EventSourceLabel } from './event-chip';
 import { calendarLabel, weekdayLabel } from './language';
@@ -43,70 +44,124 @@ function Filters<T extends string | number>({ label, options, value, select, com
   );
 }
 
-export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, onClose }: {
+const pickerPageSize = 24;
+type RangeOption = 7 | 30 | 'months' | 'years';
+
+export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, onClose, picker }: {
   visible: boolean;
   today: SolarDate;
   status: 'loading' | 'ready' | 'unavailable';
   notesFor: (date: SolarDate, lunar: LunarDate) => readonly DayNote[];
-  onOpenDate: (date: SolarDate) => void;
+  onOpenDate?: (date: SolarDate) => void;
   onClose: () => void;
+  picker?: {
+    selected: AgendaOccurrence[];
+    onChange: (events: AgendaOccurrence[]) => void;
+    onSave: () => void;
+  };
 }) {
   const { colors, t, language } = useAppTheme();
   const [direction, setDirection] = useState<EventSearchDirection>('upcoming');
-  const [range, setRange] = useState<7 | 30 | 'months'>(7);
+  const [range, setRange] = useState<RangeOption>(picker ? 30 : 7);
   const [months, setMonths] = useState<EventSearchMonths>(1);
+  const [years, setYears] = useState<EventSearchYears>(10);
   const [source, setSource] = useState<UpcomingSource>('all');
   const [query, setQuery] = useState('');
+  const [shown, setShown] = useState(pickerPageSize);
+  const period = useMemo(() => range === 'months' ? { months } : range === 'years' ? { years } : range, [range, months, years]);
+  const days = useMemo(() => visible
+    ? eventSearchDays({ today, range: period, direction, source, query, language, notesFor })
+    : [], [visible, today, period, direction, source, query, language, notesFor]);
   if (!visible) return null;
 
-  const period = range === 'months' ? { months } : range;
   const bounds = eventSearchBounds(today, period, direction);
-  const days = eventSearchDays({ today, range: period, direction, source, query, language, notesFor });
   const count = days.reduce((total, day) => total + day.events.length, 0);
+  const shownDays = picker ? days.slice(0, shown) : days;
   const past = direction === 'past';
-  const title = past ? t('Sự kiện đã qua', 'Past events') : t('Sự kiện sắp tới', 'Upcoming events');
+  const title = picker ? t('Chọn sự kiện cho widget', 'Choose widget events')
+    : past ? t('Sự kiện đã qua', 'Past events') : t('Sự kiện sắp tới', 'Upcoming events');
   const search = t('Tìm theo tên sự kiện', 'Search event names');
 
-  function openDate(date: SolarDate) {
-    Keyboard.dismiss();
-    onOpenDate(date);
+  function changeFilter<T>(set: (value: T) => void) {
+    return (value: T) => {
+      setShown(pickerPageSize);
+      set(value);
+    };
+  }
+
+  function toggleOccurrence(occurrence: AgendaOccurrence) {
+    if (!picker) return;
+    const remaining = picker.selected.filter((entry) => !sameAgendaOccurrence(entry, occurrence));
+    if (remaining.length < picker.selected.length) picker.onChange(remaining);
+    else if (remaining.length < agendaLimit) picker.onChange([...remaining, occurrence]);
   }
 
   return (
     <CalendarDialog expanded title={title} subtitle={bounds ? `${formatDate(bounds.first)} – ${formatDate(bounds.last)}` : undefined}
-      closeLabel={past ? t('Đóng sự kiện đã qua', 'Close past events') : t('Đóng sự kiện sắp tới', 'Close upcoming events')} onClose={onClose}>
+      closeLabel={picker ? t('Hủy chọn sự kiện', 'Cancel event selection')
+        : past ? t('Đóng sự kiện đã qua', 'Close past events') : t('Đóng sự kiện sắp tới', 'Close upcoming events')} onClose={onClose}
+      footer={picker && <View style={styles.pickerFooter}>
+        <Text accessibilityLiveRegion="polite" style={[styles.caption, { color: colors.text }]}>
+          {t(`Đã chọn ${picker.selected.length}/${agendaLimit}`, `${picker.selected.length}/${agendaLimit} selected`)}
+        </Text>
+        <ActionButton primary label={t('Lưu lựa chọn', 'Save selection')} onPress={() => { Keyboard.dismiss(); picker.onSave(); }} />
+      </View>}>
       <View style={[styles.searchBox, { backgroundColor: colors.field, borderColor: colors.border }]}>
         <Ionicons aria-hidden name="search-outline" size={18} color={colors.muted} />
         <TextInput inputMode="search" accessibilityLabel={search} placeholder={search}
-          placeholderTextColor={colors.muted} value={query} onChangeText={setQuery} returnKeyType="search"
+          placeholderTextColor={colors.muted} value={query} onChangeText={changeFilter(setQuery)} returnKeyType="search"
           autoCorrect={false} maxLength={100} style={[styles.searchInput, { color: colors.text }]} />
         {query.length > 0 && (
           <Pressable accessibilityRole="button" accessibilityLabel={t('Xóa từ khóa', 'Clear search')}
-            onPress={() => setQuery('')} style={styles.clear}>
+            onPress={() => changeFilter(setQuery)('')} style={styles.clear}>
             <Ionicons aria-hidden name="close-circle" size={20} color={colors.muted} />
           </Pressable>
         )}
       </View>
-      <Filters<EventSearchDirection> label={t('Thời điểm sự kiện', 'Event time')} value={direction} select={setDirection}
-        options={[{ key: 'upcoming', label: t('Sắp tới', 'Upcoming') }, { key: 'past', label: t('Đã qua', 'Past') }]} />
-      <Filters<7 | 30 | 'months'> label={t('Khoảng thời gian', 'Date range')} value={range} select={setRange}
+      {!picker && <Filters<EventSearchDirection> label={t('Thời điểm sự kiện', 'Event time')} value={direction} select={setDirection}
+        options={[{ key: 'upcoming', label: t('Sắp tới', 'Upcoming') }, { key: 'past', label: t('Đã qua', 'Past') }]} />}
+      <Filters<RangeOption> label={t('Khoảng thời gian', 'Date range')} value={range} select={changeFilter(setRange)}
         options={[
           { key: 7, label: t('7 ngày', '7 days') },
           { key: 30, label: t('30 ngày', '30 days') },
           { key: 'months', label: t('Theo tháng', 'By month') },
+          ...(picker ? [{ key: 'years' as const, label: t('Theo năm', 'By year') }] : []),
         ]} />
       {range === 'months' && (
         <View style={styles.months}>
           <Text style={[styles.caption, { color: colors.muted }]}>{t('Số tháng', 'Number of months')}</Text>
-          <Filters<EventSearchMonths> compact label={t('Số tháng', 'Number of months')} value={months} select={setMonths}
+          <Filters<EventSearchMonths> compact label={t('Số tháng', 'Number of months')} value={months} select={changeFilter(setMonths)}
             options={eventSearchMonths.map((key) => ({ key, label: String(key) }))} />
         </View>
       )}
-      <Filters<UpcomingSource> label={t('Nguồn sự kiện', 'Event source')} value={source} select={setSource} options={[
+      {range === 'years' && (
+        <View style={styles.months}>
+          <Text style={[styles.caption, { color: colors.muted }]}>{t('Số năm', 'Number of years')}</Text>
+          <Filters<EventSearchYears> compact label={t('Số năm', 'Number of years')} value={years} select={changeFilter(setYears)}
+            options={eventSearchYears.map((key) => ({ key, label: String(key) }))} />
+        </View>
+      )}
+      <Filters<UpcomingSource> label={t('Nguồn sự kiện', 'Event source')} value={source} select={changeFilter(setSource)} options={[
         { key: 'all', label: t('Tất cả', 'All') },
         { key: 'personal', label: t('Cá nhân', 'Personal') },
         { key: 'observance', label: t('Ngày lễ', 'Holidays') },
       ]} />
+      {picker && picker.selected.length > 0 && (
+        <View style={styles.filters}>
+          {picker.selected.map((entry) => {
+            const date = parseWidgetEventDay(entry.date);
+            const name = resolveAgendaOccurrence(entry, language, notesFor)?.title ?? t('Sự kiện không còn', 'Unavailable event');
+            const label = date ? `${name} · ${formatDate(date)}` : name;
+            return (
+              <Pressable key={JSON.stringify(entry)} accessibilityRole="button" accessibilityLabel={t(`Bỏ chọn ${label}`, `Remove ${label}`)}
+                onPress={() => toggleOccurrence(entry)} style={[styles.picked, { backgroundColor: colors.soft }]}>
+                <Text numberOfLines={2} style={[styles.filterLabel, styles.pickedLabel, { color: colors.text }]}>{label}</Text>
+                <Ionicons aria-hidden name="close" size={16} color={colors.accent} />
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
       {source !== 'observance' && status !== 'ready' && (
         <Text accessibilityLiveRegion="polite" style={[styles.caption, { color: colors.muted }]}>
@@ -129,7 +184,7 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
           {range === 7 && <ActionButton label={t('Xem trong 30 ngày', 'See 30 days')} onPress={() => setRange(30)} />}
         </View>
       )}
-      {days.map(({ date, lunar, events }) => {
+      {shownDays.map(({ date, lunar, events }) => {
         const dateText = formatDate(date);
         const weekdayText = sameDate(date, today) ? t('Hôm nay', 'Today') : weekdayLabel(weekday(date), language);
         return (
@@ -140,25 +195,40 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
                 {t('Âm', 'Lunar')} {formatDate(lunar)}{lunar.leap ? t(' nhuận', ' leap') : ''}
               </Text>
             </View>
-            {events.map((event) => (
-              <Pressable key={event.id} accessibilityRole="button"
-                accessibilityLabel={t(`Mở ${event.title}, ngày ${dateText}`, `Open ${event.title}, ${dateText}`)}
-                onPress={() => openDate(date)} style={({ pressed }) => [styles.event, {
-                  borderColor: colors.border, backgroundColor: pressed ? colors.soft : colors.field,
-                }]}>
-                <View style={styles.eventDetails}>
-                  <Text style={[styles.eventTitle, { color: colors.text }]}>{event.title}</Text>
-                  <View style={styles.eventMeta}>
-                    <EventChip title={calendarLabel(event.calendar, t)} calendar={event.calendar} />
-                    <EventSourceLabel personal={event.personal === true} />
+            {events.map((event) => {
+              const occurrence = picker ? agendaOccurrence(event, date) : null;
+              const checked = !!occurrence && !!picker?.selected.some((entry) => sameAgendaOccurrence(entry, occurrence));
+              const disabled = !!picker && picker.selected.length >= agendaLimit && !checked;
+              return (
+                <Pressable key={`${event.personal === true}:${event.id}`} accessibilityRole={picker ? 'checkbox' : 'button'}
+                  accessibilityState={picker ? { checked, disabled } : undefined} disabled={disabled}
+                  accessibilityLabel={picker ? `${event.title} · ${dateText}`
+                    : t(`Mở ${event.title}, ngày ${dateText}`, `Open ${event.title}, ${dateText}`)}
+                  onPress={() => {
+                    if (occurrence) toggleOccurrence(occurrence);
+                    else { Keyboard.dismiss(); onOpenDate?.(date); }
+                  }} style={({ pressed }) => [styles.event, {
+                    borderColor: checked ? colors.accent : colors.border,
+                    backgroundColor: checked || pressed ? colors.soft : colors.field,
+                  }]}>
+                  <View style={styles.eventDetails}>
+                    <Text style={[styles.eventTitle, { color: colors.text }]}>{event.title}</Text>
+                    <View style={styles.eventMeta}>
+                      <EventChip title={calendarLabel(event.calendar, t)} calendar={event.calendar} />
+                      <EventSourceLabel personal={event.personal === true} />
+                    </View>
                   </View>
-                </View>
-                <Ionicons aria-hidden name="chevron-forward" size={18} color={colors.accent} />
-              </Pressable>
-            ))}
+                  <Ionicons aria-hidden name={picker ? checked ? 'checkbox-outline' : 'square-outline' : 'chevron-forward'}
+                    size={18} color={disabled ? colors.muted : colors.accent} />
+                </Pressable>
+              );
+            })}
           </View>
         );
       })}
+      {picker && shown < days.length && (
+        <ActionButton label={t('Xem thêm sự kiện', 'Show more events')} onPress={() => setShown(shown + pickerPageSize)} />
+      )}
     </CalendarDialog>
   );
 }
@@ -173,6 +243,9 @@ const styles = StyleSheet.create({
   monthFilter: { flexBasis: '14%', minHeight: 40 },
   filterLabel: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
   caption: { fontSize: 12 },
+  pickerFooter: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  pickedLabel: { flexShrink: 1 },
+  picked: { minHeight: 40, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, borderRadius: radius.control },
   day: { gap: 6 },
   dayHeading: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4, paddingTop: 4, paddingBottom: 5, borderBottomWidth: 1 },
   dayTitle: { fontSize: 14, fontWeight: '800' },

@@ -90,7 +90,7 @@ Mở **Cài đặt → Widget màn hình chính** và chọn **Lịch ngày · N
 
 Ngoài hai widget Lịch ngày, có thêm **Đồng hồ âm lịch · 4×2** với giờ Việt Nam, ngày dương, ngày âm và điểm tốt/xấu cùng số sao; **Hôm nay · Ngang 2×1** với số ngày dương, thứ và ngày âm trên một hàng; và **Hôm nay · Dọc 1×2** với thứ, ngày tháng dương và ngày âm trong một cột. Trên iOS, hai bố cục Hôm nay được đặt bên trong ô widget cỡ nhỏ của hệ thống. Mỗi widget lưu cấu hình và ảnh nền riêng.
 
-**Sự kiện sắp tới · 4×2** hiển thị tối đa ba sự kiện cá nhân hoặc ngày lễ gần nhất trong 12 tháng, kèm số ngày còn lại theo giờ Việt Nam. Chạm một dòng để mở ngày đó. Widget có phần chỉnh giao diện và ảnh nền riêng trong Cài đặt.
+**Sự kiện sắp tới · 4×2** mặc định hiển thị tối đa ba sự kiện gần nhất trong 12 tháng, kèm số ngày còn lại theo giờ Việt Nam. Chọn **Tự chọn** trong mục cài đặt của widget để tìm theo tên, lọc sự kiện cá nhân hoặc ngày lễ và chọn tối đa ba ngày diễn ra trong 10 năm tới. Với sự kiện lặp, lựa chọn gắn với ngày đã chọn. Chạm một dòng trên widget để mở ngày đó.
 
 Widget dùng ngày Việt Nam (UTC+7). Hệ điều hành quyết định thời điểm làm mới thực tế. Trên iOS, mỗi lần mở ứng dụng sẽ nạp lại lịch cập nhật cho 366 ngày. Nếu thay đổi thuật toán lịch âm hoặc quy tắc chấm điểm ngày, chạy `node --no-warnings scripts/generate-widget-days.mjs` để cập nhật dữ liệu dùng ngoại tuyến trên Android.
 

@@ -13,10 +13,11 @@ import { ActionButton, Surface } from '../ui/primitives';
 import { radius } from '../ui/shape';
 import { normalizeHex } from '../ui/theme-colors';
 import { useAppTheme } from '../ui/theme';
+import { UpcomingEvents } from '../ui/upcoming-events';
 import { AdjustmentSlider } from './adjustment-slider';
 import { widgetAdjustments, widgetAppearance, widgetBackgrounds, widgetContentLayout, type WidgetAdjustment, type WidgetBackground, type WidgetPreferences } from './appearance';
 import { widgetDate } from './date';
-import { widgetAgenda, widgetAgendaRows } from './agenda';
+import { agendaLimit, widgetAgenda, widgetAgendaRows, type AgendaOccurrence } from './agenda';
 import { SmallWidgetContent, WidgetClock } from './widget-preview-content';
 import { calendarWidgetIds, calendarWidgets, type CalendarWidget } from './variants';
 
@@ -63,12 +64,13 @@ export function WidgetSettings() {
 }
 
 function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
-  const { colors, t, widget: widgets, update, language, loaded } = useAppTheme();
+  const { colors, t, widget: widgets, update, language, loaded, agendaSelection } = useAppTheme();
   const { today } = useCalendarSelection();
-  const { notesFor } = useDayNotes();
+  const { notesFor, status } = useDayNotes();
   const agendaRows = useMemo(() => variant === 'agenda'
-    ? widgetAgendaRows(widgetAgenda(today, language, notesFor), today, language)
-    : [], [variant, today, language, notesFor]);
+    ? widgetAgendaRows(widgetAgenda(today, language, notesFor, agendaSelection), today, language)
+    : [], [variant, today, language, notesFor, agendaSelection]);
+  const [agendaDraft, setAgendaDraft] = useState<AgendaOccurrence[] | null>(null);
   const { backdrops } = useBackdrops();
   const widget = widgets[variant];
   const [editingColor, setEditingColor] = useState(false);
@@ -180,6 +182,43 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
           </View>
         </View>
       </View>
+      {variant === 'agenda' && (
+        <View style={styles.agendaSettings}>
+          <Text style={[styles.label, { color: colors.text }]}>{t('Sự kiện hiển thị', 'Events to display')}</Text>
+          <View role="radiogroup" accessibilityLabel={t('Sự kiện hiển thị', 'Events to display')} style={styles.options}>
+            {(['auto', 'manual'] as const).map((mode) => {
+              const checked = agendaSelection.mode === mode;
+              const label = mode === 'auto' ? t('3 sự kiện gần nhất', '3 nearest events') : t('Tự chọn', 'Choose events');
+              return (
+                <Pressable key={mode} role="radio" aria-checked={checked} accessibilityLabel={label} disabled={!loaded}
+                  onPress={() => update((previous) => ({ agendaSelection: { ...previous.agendaSelection, mode } }))}
+                  style={[styles.option, { backgroundColor: checked ? colors.soft : colors.field, borderColor: checked ? colors.accent : colors.border }]}>
+                  <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+                  {checked && <Ionicons aria-hidden name="checkmark" size={15} color={colors.accent} />}
+                </Pressable>
+              );
+            })}
+          </View>
+          {agendaSelection.mode === 'manual' && (
+            <>
+              <ActionButton icon="list-outline" label={t(`Chọn sự kiện (${agendaSelection.events.length}/${agendaLimit})`,
+                `Select events (${agendaSelection.events.length}/${agendaLimit})`)}
+                onPress={() => setAgendaDraft(agendaSelection.events)} />
+              {agendaSelection.events.length > agendaRows.length && status === 'ready' && (
+                <Text style={[styles.guide, { color: colors.muted }]}>{t('Một số sự kiện đã qua hoặc đã thay đổi. Mở bộ chọn để thay thế.',
+                  'Some events have passed or changed. Open the picker to replace them.')}</Text>
+              )}
+            </>
+          )}
+          {agendaDraft && (
+            <UpcomingEvents visible today={today} status={status} notesFor={notesFor} onClose={() => setAgendaDraft(null)}
+              picker={{ selected: agendaDraft, onChange: setAgendaDraft, onSave: () => {
+                update({ agendaSelection: { mode: 'manual', events: agendaDraft } });
+                setAgendaDraft(null);
+              } }} />
+          )}
+        </View>
+      )}
       <View>
         <Text style={[styles.label, { color: colors.text }]}>{t('Màu chữ widget', 'Widget text color')}</Text>
         <View role="radiogroup" accessibilityLabel={t('Màu chữ widget', 'Widget text color')} style={styles.options}>
@@ -278,6 +317,7 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
 
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 12 },
+  agendaSettings: { gap: 8 },
   title: { fontSize: 20, fontWeight: '800' },
   backdrop: { backgroundColor: '#73839C', borderRadius: radius.panel, alignSelf: 'center', width: '100%', maxWidth: 360, overflow: 'hidden' },
   compactBackdrop: { maxWidth: 156 },

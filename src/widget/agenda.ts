@@ -1,10 +1,14 @@
-import type { DayNote } from '../calendar/events';
-import { isSupportedSolar, type LunarDate, type SolarDate } from '../calendar/lunar.ts';
+import { eventsForDay, type CalendarEvent, type DayNote } from '../calendar/events.ts';
+import { isSupportedSolar, solarToLunar, type LunarDate, type SolarDate } from '../calendar/lunar.ts';
 import { eventSearchDays } from '../calendar/upcoming-events.ts';
 import type { Language } from '../ui/language';
 
 const dayMs = 86_400_000;
-const rowLimit = 3;
+export const agendaLimit = 3;
+
+export type AgendaOccurrence = { id: string; date: string; personal: boolean };
+export type AgendaSelection = { mode: 'auto' | 'manual'; events: AgendaOccurrence[] };
+type NotesFor = (date: SolarDate, lunar: LunarDate) => readonly DayNote[];
 
 export type WidgetAgendaEvent = {
   id: string;
@@ -17,6 +21,18 @@ function dayNumber({ year, month, day }: SolarDate) {
   return Date.UTC(year, month - 1, day) / dayMs;
 }
 
+function isoDate(date: SolarDate) {
+  return new Date(dayNumber(date) * dayMs).toISOString().slice(0, 10);
+}
+
+export function agendaOccurrence(event: CalendarEvent, date: SolarDate): AgendaOccurrence {
+  return { id: event.id, date: isoDate(date), personal: event.personal === true };
+}
+
+export function sameAgendaOccurrence(a: AgendaOccurrence, b: AgendaOccurrence) {
+  return a.id === b.id && a.date === b.date && a.personal === b.personal;
+}
+
 export function parseWidgetEventDay(value: string): SolarDate | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const [year, month, day] = value.split('-').map(Number);
@@ -24,13 +40,44 @@ export function parseWidgetEventDay(value: string): SolarDate | null {
   return isSupportedSolar(result) ? result : null;
 }
 
-export function widgetAgenda(today: SolarDate, language: Language, notesFor: (date: SolarDate, lunar: LunarDate) => readonly DayNote[]) {
+export function restoreAgendaSelection(saved: unknown): AgendaSelection {
+  const value = saved as Partial<AgendaSelection> | null;
+  const events: AgendaOccurrence[] = [];
+  if (Array.isArray(value?.events)) {
+    for (const event of value.events) {
+      if (typeof event?.id !== 'string' || !event.id.trim() || typeof event.date !== 'string'
+        || !parseWidgetEventDay(event.date) || typeof event.personal !== 'boolean') continue;
+      const entry = { id: event.id, date: event.date, personal: event.personal };
+      if (!events.some((other) => sameAgendaOccurrence(entry, other))) events.push(entry);
+      if (events.length === agendaLimit) break;
+    }
+  }
+  return { mode: value?.mode === 'manual' ? 'manual' : 'auto', events };
+}
+
+export function resolveAgendaOccurrence(occurrence: AgendaOccurrence, language: Language, notesFor: NotesFor): WidgetAgendaEvent | null {
+  const date = parseWidgetEventDay(occurrence.date);
+  const lunar = date && solarToLunar(date);
+  if (!date || !lunar) return null;
+  const event = eventsForDay(date, lunar, occurrence.personal ? notesFor(date, lunar) : [], language)
+    .find(({ id, personal }) => id === occurrence.id && (personal === true) === occurrence.personal);
+  return event ? { id: event.id, date: occurrence.date, day: dayNumber(date), title: event.title } : null;
+}
+
+export function widgetAgenda(today: SolarDate, language: Language, notesFor: NotesFor, selection?: AgendaSelection): WidgetAgendaEvent[] {
+  if (selection?.mode === 'manual') {
+    const current = dayNumber(today);
+    return selection.events.flatMap((occurrence) => {
+      const event = resolveAgendaOccurrence(occurrence, language, notesFor);
+      return event && event.day >= current ? [event] : [];
+    }).sort((a, b) => a.day - b.day);
+  }
   return eventSearchDays({
     today, range: { months: 12 }, direction: 'upcoming', source: 'all', query: '', language, notesFor,
   }).flatMap(({ date, events }) =>
-    events.slice(0, rowLimit).map(({ id, title }): WidgetAgendaEvent => ({
+    events.slice(0, agendaLimit).map(({ id, title }): WidgetAgendaEvent => ({
       id,
-      date: new Date(dayNumber(date) * dayMs).toISOString().slice(0, 10),
+      date: isoDate(date),
       day: dayNumber(date),
       title,
     })),
@@ -39,7 +86,7 @@ export function widgetAgenda(today: SolarDate, language: Language, notesFor: (da
 
 export function widgetAgendaRows(agenda: readonly WidgetAgendaEvent[], today: SolarDate, language: Language) {
   const current = dayNumber(today);
-  return agenda.filter(({ day }) => day >= current).slice(0, rowLimit).map((event) => {
+  return agenda.filter(({ day }) => day >= current).slice(0, agendaLimit).map((event) => {
     const days = event.day - current;
     const label = days === 0 ? (language === 'vi' ? 'Hôm nay' : 'Today')
       : days === 1 ? (language === 'vi' ? 'Ngày mai' : 'Tomorrow')

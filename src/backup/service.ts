@@ -49,7 +49,7 @@ export function restoreCalendarBackup(backup: CalendarBackup, conflictPolicy: Ev
       readStoredEvents(previous.get(DAY_NOTES_KEY) ?? null), backup.notes, conflictPolicy,
     );
     let preferences = backup.preferences;
-    if (backup.legacyWithoutAgenda) {
+    if (backup.legacyWithoutAgenda || backup.legacyWithoutAgendaSelection) {
       let current: unknown = null;
       const stored = previous.get(APP_PREFERENCES_KEY);
       if (stored) {
@@ -59,9 +59,11 @@ export function restoreCalendarBackup(backup: CalendarBackup, conflictPolicy: Ev
           // A valid backup can still recover settings from damaged local storage.
         }
       }
+      const local = restorePreferences(current);
       preferences = {
         ...preferences,
-        widget: { ...preferences.widget, agenda: restorePreferences(current).widget.agenda },
+        ...(backup.legacyWithoutAgenda ? { widget: { ...preferences.widget, agenda: local.widget.agenda } } : {}),
+        ...(backup.legacyWithoutAgendaSelection ? { agendaSelection: local.agendaSelection } : {}),
       };
     }
     const values = new Map<string, string>([

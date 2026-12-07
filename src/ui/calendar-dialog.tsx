@@ -5,7 +5,7 @@ import { IconButton } from './primitives';
 import { useAppTheme } from './theme';
 import { radius } from './shape';
 
-export function CalendarDialog({ title, label = title, subtitle, closeLabel, busy, expanded, onClose, children }: {
+export function CalendarDialog({ title, label = title, subtitle, closeLabel, busy, expanded, onClose, children, footer }: {
   title: string;
   label?: string;
   subtitle?: string;
@@ -14,6 +14,7 @@ export function CalendarDialog({ title, label = title, subtitle, closeLabel, bus
   expanded?: boolean;
   onClose: () => void;
   children: ReactNode;
+  footer?: ReactNode;
 }) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -40,6 +41,7 @@ export function CalendarDialog({ title, label = title, subtitle, closeLabel, bus
           <ScrollView keyboardShouldPersistTaps="handled" style={[styles.scroll, expanded && styles.expandedScroll]} contentContainerStyle={styles.body}>
             {children}
           </ScrollView>
+          {footer && <View style={[styles.footer, { borderTopColor: colors.border }]}>{footer}</View>}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -57,4 +59,5 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 0, flexShrink: 1 },
   expandedScroll: { flexGrow: 1 },
   body: { padding: 16, paddingTop: 4, gap: 10 },
+  footer: { padding: 12, borderTopWidth: 1 },
 });

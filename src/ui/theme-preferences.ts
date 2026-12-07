@@ -1,4 +1,5 @@
 import { restoreCalendarWidgets, type WidgetPreferences } from '../widget/appearance.ts';
+import { restoreAgendaSelection, type AgendaSelection } from '../widget/agenda.ts';
 import type { CalendarWidget } from '../widget/variants';
 import type { Language } from './language';
 import { restoreSavedColors, type SavedColor } from './saved-colors.ts';
@@ -30,8 +31,9 @@ export type Preferences = {
   calendarTextMode: CalendarTextMode;
   calendarTextHex: string;
   widget: Record<CalendarWidget, WidgetPreferences>;
+  agendaSelection: AgendaSelection;
 };
-const defaults: Preferences = { appearance: 'system', accent: DEFAULT_ACCENT, customHex: null, savedColorName: null, language: 'vi', savedColors: [], calendarTextMode: 'auto', calendarTextHex: '#FFFFFF', widget: restoreCalendarWidgets(null) };
+const defaults: Preferences = { appearance: 'system', accent: DEFAULT_ACCENT, customHex: null, savedColorName: null, language: 'vi', savedColors: [], calendarTextMode: 'auto', calendarTextHex: '#FFFFFF', widget: restoreCalendarWidgets(null), agendaSelection: restoreAgendaSelection(null) };
 
 export function restorePreferences(saved: unknown): Preferences {
   if (!saved || typeof saved !== 'object') return defaults;
@@ -55,6 +57,7 @@ export function restorePreferences(saved: unknown): Preferences {
     calendarTextMode: value.calendarTextMode === 'white' || value.calendarTextMode === 'black' || value.calendarTextMode === 'custom'
       ? value.calendarTextMode : defaults.calendarTextMode,
     widget: restoreCalendarWidgets(value.widget),
+    agendaSelection: restoreAgendaSelection(value.agendaSelection),
     calendarTextHex: typeof value.calendarTextHex === 'string'
       ? normalizeHex(value.calendarTextHex) ?? defaults.calendarTextHex : defaults.calendarTextHex,
   };

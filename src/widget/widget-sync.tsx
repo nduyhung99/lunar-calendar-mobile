@@ -11,7 +11,7 @@ import { calendarWidgetIds } from './variants';
 import { syncHomeWidget } from './platform';
 
 export function WidgetSync() {
-  const { loaded, widget, colors, language } = useAppTheme();
+  const { loaded, widget, colors, language, agendaSelection } = useAppTheme();
   const { status, notesFor } = useDayNotes();
   const { backdrops, loaded: photosLoaded } = useBackdrops();
   const [gradientStart, gradientEnd] = colors.gradient;
@@ -26,7 +26,7 @@ export function WidgetSync() {
     function sync() {
       pending.current = pending.current.then(async () => {
         if (active) {
-          const agenda = status === 'ready' ? widgetAgenda(todayInVietnam(), language, notesFor) : undefined;
+          const agenda = status === 'ready' ? widgetAgenda(todayInVietnam(), language, notesFor, agendaSelection) : undefined;
           await syncHomeWidget(appearances, agenda);
         }
       }).catch((error: unknown) => {
@@ -39,6 +39,6 @@ export function WidgetSync() {
       active = false;
       subscription.remove();
     };
-  }, [loaded, photosLoaded, widget, backdrops, gradientStart, gradientEnd, language, status, notesFor]);
+  }, [loaded, photosLoaded, widget, backdrops, gradientStart, gradientEnd, language, status, notesFor, agendaSelection]);
   return null;
 }

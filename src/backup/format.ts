@@ -29,6 +29,7 @@ export type CalendarBackup = {
   preferences: Preferences;
   backdrops: Record<BackdropScope, BackupBackdrop>;
   legacyWithoutAgenda?: true;
+  legacyWithoutAgendaSelection?: true;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -112,8 +113,13 @@ export function parseBackup(raw: string): CalendarBackup {
   const storedWidget = isRecord(storedPreferences) ? storedPreferences.widget : null;
   const legacyWithoutAgenda = !Object.hasOwn(storedPhotos, 'agenda') && isRecord(storedPreferences)
     && isRecord(storedWidget) && !Object.hasOwn(storedWidget, 'agenda');
-  const comparablePreferences = legacyWithoutAgenda
-    ? { ...storedPreferences, widget: { ...storedWidget, agenda: preferences.widget.agenda } }
+  const legacyWithoutAgendaSelection = isRecord(storedPreferences) && !Object.hasOwn(storedPreferences, 'agendaSelection');
+  const comparablePreferences = isRecord(storedPreferences)
+    ? {
+      ...storedPreferences,
+      ...(legacyWithoutAgenda ? { widget: { ...storedWidget, agenda: preferences.widget.agenda } } : {}),
+      ...(legacyWithoutAgendaSelection ? { agendaSelection: preferences.agendaSelection } : {}),
+    }
     : storedPreferences;
   if (!sameJson(preferences, comparablePreferences)) throw new BackupError('invalid');
 
@@ -132,7 +138,8 @@ export function parseBackup(raw: string): CalendarBackup {
   })) as CalendarBackup['backdrops'];
 
   return { format, version: 1, createdAt: value.createdAt, notes, preferences, backdrops,
-    ...(legacyWithoutAgenda ? { legacyWithoutAgenda: true } : {}) };
+    ...(legacyWithoutAgenda ? { legacyWithoutAgenda: true } : {}),
+    ...(legacyWithoutAgendaSelection ? { legacyWithoutAgendaSelection: true } : {}) };
 }
 
 export function makeBackup(notes: DayNote[], preferences: Preferences, backdrops: CalendarBackup['backdrops'], now = new Date()): CalendarBackup {

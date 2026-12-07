@@ -5,7 +5,7 @@ import { activeBackdrop, restoreBackdrop } from '../src/backdrop/scopes.ts';
 import { getDayAlmanac } from '../src/calendar/day-almanac.ts';
 import { MAX_YEAR, MIN_YEAR, addDays, solarToLunar } from '../src/calendar/lunar.ts';
 import { restoreCalendarWidgets, restoreWidgetPreferences, widgetAppearance, widgetContentLayout } from '../src/widget/appearance.ts';
-import { parseWidgetEventDay, widgetAgenda, widgetAgendaRows } from '../src/widget/agenda.ts';
+import { parseWidgetEventDay, restoreAgendaSelection, widgetAgenda, widgetAgendaRows } from '../src/widget/agenda.ts';
 import { defaultEventSchedule, matchesOccurrence } from '../src/calendar/event-schedule.ts';
 import type { DayNote } from '../src/calendar/events';
 import { widgetDate, widgetTimeline } from '../src/widget/date.ts';
@@ -186,4 +186,27 @@ test('agenda shows personal occurrences and holidays in date order and advances 
   equal(timeline[1].date.toISOString(), '2027-02-04T17:00:00.000Z');
   equal(timeline[1].props.agenda?.[0].label, 'Hôm nay');
   equal(timeline[2].props.agenda?.[0].id, 'lunar-1/1');
+});
+
+test('the manual agenda keeps only selected occurrences and resolves changes to event titles', () => {
+  const today = { year: 2026, month: 12, day: 7 };
+  const christmas = { id: 'solar-25/12', date: '2036-12-25', personal: false };
+  const later = { ...christmas, date: '2035-12-25' };
+  const selectedNote = { id: 'series', date: '2028-12-07', personal: true };
+  const note: DayNote = { id: 'series', title: 'Tên đã sửa', dateKey: '07/12/2026', calendar: 'solar', personal: true };
+  const selection = restoreAgendaSelection({ mode: 'manual', events: [
+    { ...selectedNote, date: '2028-02-31' }, christmas, selectedNote, { ...christmas }, later,
+    { ...selectedNote, date: '2029-12-07' },
+  ] });
+  deepStrictEqual(selection.events, [christmas, selectedNote, later]);
+
+  const notesFor = ({ day, month }: typeof today) => day === 7 && month === 12 ? [note] : [];
+  const active = widgetAgenda(today, 'vi', notesFor, selection);
+  deepStrictEqual(active.map(({ title, date }) => [title, date]), [
+    ['Tên đã sửa', '2028-12-07'], ['Giáng sinh', '2035-12-25'], ['Giáng sinh', '2036-12-25'],
+  ]);
+  deepStrictEqual(widgetAgendaRows(active, { year: 2028, month: 12, day: 8 }, 'vi').map(({ date }) => date),
+    ['2035-12-25', '2036-12-25']);
+  equal(widgetAgenda(today, 'vi', () => [], selection).length, 2);
+  deepStrictEqual(widgetAgenda(today, 'vi', notesFor, { mode: 'manual', events: [] }), []);
 });
