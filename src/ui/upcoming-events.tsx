@@ -56,12 +56,15 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
   onOpenDate?: (date: SolarDate) => void;
   onClose: () => void;
   picker?: {
+    title?: string;
+    single?: boolean;
     selected: AgendaOccurrence[];
     onChange: (events: AgendaOccurrence[]) => void;
     onSave: () => void;
   };
 }) {
   const { colors, t, language } = useAppTheme();
+  const selectionLimit = picker?.single ? 1 : agendaLimit;
   const [direction, setDirection] = useState<EventSearchDirection>('upcoming');
   const [range, setRange] = useState<RangeOption>(picker ? 30 : 7);
   const [months, setMonths] = useState<EventSearchMonths>(1);
@@ -83,7 +86,7 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
   const count = days.reduce((total, day) => total + day.events.length, 0);
   const shownDays = picker ? days.slice(0, shown) : days;
   const past = direction === 'past';
-  const title = picker ? t('Chọn sự kiện cho widget', 'Choose widget events')
+  const title = picker ? picker.title ?? t('Chọn sự kiện cho widget', 'Choose widget events')
     : past ? t('Sự kiện đã qua', 'Past events') : t('Sự kiện sắp tới', 'Upcoming events');
   const search = t('Tìm theo tên sự kiện', 'Search event names');
 
@@ -98,7 +101,8 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
     if (!picker) return;
     const remaining = picker.selected.filter((entry) => !sameAgendaOccurrence(entry, occurrence));
     if (remaining.length < picker.selected.length) picker.onChange(remaining);
-    else if (remaining.length < agendaLimit) picker.onChange([...remaining, occurrence]);
+    else if (picker.single) picker.onChange([occurrence]);
+    else if (remaining.length < selectionLimit) picker.onChange([...remaining, occurrence]);
   }
 
   return (
@@ -107,9 +111,10 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
         : past ? t('Đóng sự kiện đã qua', 'Close past events') : t('Đóng sự kiện sắp tới', 'Close upcoming events')} onClose={onClose}
       footer={picker && <View style={styles.pickerFooter}>
         <Text accessibilityLiveRegion="polite" style={[styles.caption, { color: colors.text }]}>
-          {t(`Đã chọn ${picker.selected.length}/${agendaLimit}`, `${picker.selected.length}/${agendaLimit} selected`)}
+          {t(`Đã chọn ${picker.selected.length}/${selectionLimit}`, `${picker.selected.length}/${selectionLimit} selected`)}
         </Text>
-        <ActionButton primary label={t('Lưu lựa chọn', 'Save selection')} onPress={() => { Keyboard.dismiss(); picker.onSave(); }} />
+        <ActionButton primary label={t('Lưu lựa chọn', 'Save selection')} disabled={picker.single && picker.selected.length === 0}
+          onPress={() => { Keyboard.dismiss(); picker.onSave(); }} />
       </View>}>
       <View style={[styles.searchBox, { backgroundColor: colors.field, borderColor: colors.border }]}>
         <Ionicons aria-hidden name="search-outline" size={18} color={colors.muted} />
@@ -207,7 +212,7 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
             {events.map((event) => {
               const occurrence = picker ? agendaOccurrence(event, date) : null;
               const checked = !!occurrence && !!picker?.selected.some((entry) => sameAgendaOccurrence(entry, occurrence));
-              const disabled = !!picker && picker.selected.length >= agendaLimit && !checked;
+              const disabled = !!picker && !picker.single && picker.selected.length >= selectionLimit && !checked;
               return (
                 <Pressable key={`${event.personal === true}:${event.id}`} accessibilityRole={picker ? 'checkbox' : 'button'}
                   accessibilityState={picker ? { checked, disabled } : undefined} disabled={disabled}

@@ -29,6 +29,13 @@ test('a backup round-trips lunar schedules, preferences and a disabled widget im
   equal(original.backdrops.calendarCompact.jpeg, jpeg);
 });
 
+test('a backup can carry a pinned countdown alongside the calendar preferences', () => {
+  const original = fixture();
+  const countdownPin = { kind: 'date' as const, title: 'Kỷ niệm', calendar: 'lunar' as const, date: '06/02/2027' };
+  const preferences = { ...original.preferences, countdownPin };
+  deepStrictEqual(parseBackup(JSON.stringify({ ...original, preferences })).preferences.countdownPin, countdownPin);
+});
+
 test('invalid or incompatible backup files are rejected before applying changes', () => {
   const original = fixture();
   const failure = (obj: unknown, code: BackupError['code']) => throws(() => parseBackup(JSON.stringify(obj)), (error) =>

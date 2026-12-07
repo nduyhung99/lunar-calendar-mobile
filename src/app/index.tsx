@@ -15,6 +15,7 @@ import { useDayNotes } from '../calendar/day-notes';
 import { eventsForDay, type CalendarEvent, type DayNote } from '../calendar/events';
 import { useCalendarSelection } from '../calendar/selection';
 import { DatePicker, DatePickerButton } from '../ui/date-picker';
+import { CountdownCard, CountdownEditor } from '../ui/countdown';
 import { DayEventList, DayEvents } from '../ui/day-events';
 import { DayDetailsButton, DayOverviewEvents, DayQuality } from '../ui/day-overview';
 import { DayView } from '../ui/day-view';
@@ -115,12 +116,13 @@ function CalendarDay({ date, notesFor, outside, selected, today, onSelect }: {
 }
 
 export default function CalendarScreen() {
-  const { colors, t, language } = useAppTheme();
+  const { colors, t, language, countdownPin, loaded, update } = useAppTheme();
   const { selected, today, select } = useCalendarSelection();
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [eventDialog, setEventDialog] = useState<'details' | 'add' | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showUpcoming, setShowUpcoming] = useState(false);
+  const [showCountdown, setShowCountdown] = useState(false);
   const { widgetEventDay } = useLocalSearchParams<{ widgetEventDay?: string }>();
 
   useEffect(() => {
@@ -211,7 +213,13 @@ export default function CalendarScreen() {
         </View>
         <ActionButton label={t('Sắp tới', 'Upcoming')} icon={showModeIcons ? 'list-outline' : undefined}
           onPress={() => setShowUpcoming(true)} />
+        {!countdownPin && <IconButton icon="hourglass-outline" label={t('Thêm đếm ngược', 'Add countdown')}
+          disabled={!loaded} onPress={() => setShowCountdown(true)} />}
       </View>
+      {countdownPin && (
+        <CountdownCard pin={countdownPin} today={today} status={dayNotes.status} notesFor={dayNotes.notesFor}
+          onOpen={(date) => { select(date); setViewMode('day'); }} onEdit={() => setShowCountdown(true)} />
+      )}
       {viewMode === 'day' && selectedLunar && almanac ? (
         <DayView
           date={selected}
@@ -280,6 +288,11 @@ export default function CalendarScreen() {
           select(date);
           setViewMode('day');
         }} onClose={() => setShowUpcoming(false)} />
+      {showCountdown && (
+        <CountdownEditor pin={countdownPin} selected={selected} today={today} status={dayNotes.status} notesFor={dayNotes.notesFor}
+          onSave={(next) => { update({ countdownPin: next }); setShowCountdown(false); }}
+          onClose={() => setShowCountdown(false)} />
+      )}
       {showDatePicker && (
         <DatePicker
           date={selected}

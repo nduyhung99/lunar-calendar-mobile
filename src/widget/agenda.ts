@@ -44,14 +44,20 @@ export function parseWidgetEventDay(value: string): SolarDate | null {
   return isSupportedSolar(result) ? result : null;
 }
 
+export function restoreAgendaOccurrence(value: unknown): AgendaOccurrence | null {
+  const event = value as Partial<AgendaOccurrence> | null;
+  if (typeof event?.id !== 'string' || !event.id.trim() || typeof event.date !== 'string'
+    || !parseWidgetEventDay(event.date) || typeof event.personal !== 'boolean') return null;
+  return { id: event.id, date: event.date, personal: event.personal };
+}
+
 export function restoreAgendaSelection(saved: unknown): AgendaSelection {
   const value = saved as Partial<AgendaSelection> | null;
   const events: AgendaOccurrence[] = [];
   if (Array.isArray(value?.events)) {
     for (const event of value.events) {
-      if (typeof event?.id !== 'string' || !event.id.trim() || typeof event.date !== 'string'
-        || !parseWidgetEventDay(event.date) || typeof event.personal !== 'boolean') continue;
-      const entry = { id: event.id, date: event.date, personal: event.personal };
+      const entry = restoreAgendaOccurrence(event);
+      if (!entry) continue;
       if (!events.some((other) => sameAgendaOccurrence(entry, other))) events.push(entry);
       if (events.length === agendaLimit) break;
     }
