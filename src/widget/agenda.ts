@@ -91,6 +91,6 @@ export function widgetAgendaRows(agenda: readonly WidgetAgendaEvent[], today: So
     const label = days === 0 ? (language === 'vi' ? 'Hôm nay' : 'Today')
       : days === 1 ? (language === 'vi' ? 'Ngày mai' : 'Tomorrow')
         : language === 'vi' ? `Còn ${days} ngày` : `In ${days} days`;
-    return { ...event, label };
+    return { ...event, label, dateLabel: event.date.split('-').reverse().join('/') };
   });
 }

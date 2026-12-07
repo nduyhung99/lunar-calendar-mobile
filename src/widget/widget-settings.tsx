@@ -150,7 +150,10 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
                 {agendaRows.length === 0 && <Text style={[font(12, 12), ink]}>{t('Chưa có sự kiện sắp tới', 'No upcoming events')}</Text>}
                 {agendaRows.map((item) => (
                   <View key={`${item.date}:${item.id}`} style={[styles.agendaRow, { borderColor: orbitFill }]}>
-                    <Text numberOfLines={1} style={[styles.agendaTitle, font(13, 13), ink]}>{item.title}</Text>
+                    <View style={styles.agendaIdentity}>
+                      <Text numberOfLines={1} style={[styles.agendaTitle, font(13, 13), ink]}>{item.title}</Text>
+                      <Text numberOfLines={1} style={[font(10, 10), ink]}>· {item.dateLabel}</Text>
+                    </View>
                     <Text numberOfLines={1} style={[styles.label, font(11, 11), ink]}>{item.label}</Text>
                   </View>
                 ))}
@@ -326,7 +329,8 @@ const styles = StyleSheet.create({
   preview: { justifyContent: 'center', minHeight: 140, paddingHorizontal: 8, paddingVertical: 8 },
   agenda: { paddingHorizontal: 7, gap: 7 },
   agendaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4, borderTopWidth: 1 },
-  agendaTitle: { flex: 1, minWidth: 0, fontWeight: '700' },
+  agendaIdentity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 4 },
+  agendaTitle: { flexShrink: 1, minWidth: 0, fontWeight: '700' },
   compactPreview: { minHeight: 156, paddingHorizontal: 5 },
   shortPreview: { minHeight: 75, paddingHorizontal: 6, paddingVertical: 3 },
   tallPreview: { minHeight: 156, paddingHorizontal: 4, paddingVertical: 4 },

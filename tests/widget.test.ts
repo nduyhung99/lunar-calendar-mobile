@@ -205,6 +205,8 @@ test('the manual agenda keeps only selected occurrences and resolves changes to 
   deepStrictEqual(active.map(({ title, date }) => [title, date]), [
     ['Tên đã sửa', '2028-12-07'], ['Giáng sinh', '2035-12-25'], ['Giáng sinh', '2036-12-25'],
   ]);
+  deepStrictEqual(widgetAgendaRows(active, today, 'vi').map(({ dateLabel }) => dateLabel),
+    ['07/12/2028', '25/12/2035', '25/12/2036']);
   deepStrictEqual(widgetAgendaRows(active, { year: 2028, month: 12, day: 8 }, 'vi').map(({ date }) => date),
     ['2035-12-25', '2036-12-25']);
   equal(widgetAgenda(today, 'vi', () => [], selection).length, 2);

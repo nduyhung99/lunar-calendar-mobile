@@ -1,6 +1,6 @@
-import { Circle, Divider, HStack, Image, Link, Rectangle, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { Circle, Divider, HStack, Image, Link, Rectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
-  aspectRatio, background, clipped, containerBackground, cornerRadius, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, offset,
+  aspectRatio, background, clipped, containerBackground, cornerRadius, font, foregroundStyle, frame, layoutPriority, lineLimit, minimumScaleFactor, offset,
   opacity, padding, resizable, rotationEffect, scaleEffect, strokeBorder, widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
@@ -80,9 +80,11 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
           <Text modifiers={text(15, 'heavy')}>{english ? 'Upcoming events' : 'Sự kiện sắp tới'}</Text>
           {props.agenda?.length ? props.agenda.map((item) => (
             <Link key={`${item.date}:${item.id}`} destination={`lunar-calendar:///?widgetEventDay=${item.date}`}>
-              <HStack spacing={7}>
-                <Text modifiers={[...text(13, 'semibold'), frame({ maxWidth: Infinity, alignment: 'leading' })]}>{item.title}</Text>
-                <Text modifiers={text(10, 'bold')}>{item.label}</Text>
+              <HStack spacing={4}>
+                <Text modifiers={text(13, 'semibold')}>{item.title}</Text>
+                <Text modifiers={[...text(10, 'medium'), layoutPriority(1)]}>· {item.dateLabel ?? item.date.split('-').reverse().join('/')}</Text>
+                <Spacer minLength={3} />
+                <Text modifiers={[...text(10, 'bold'), layoutPriority(1)]}>{item.label}</Text>
               </HStack>
             </Link>
           )) : (

@@ -105,3 +105,17 @@ test('widget search includes the exact ten-year boundary and excludes later even
   });
   deepStrictEqual(days.map(({ date }) => formatDate(date)), ['05/12/2036']);
 });
+
+test('custom widget dates include both endpoints and distinguish recurring holiday dates', () => {
+  const from = { year: 2028, month: 12, day: 25 };
+  const to = { year: 2029, month: 12, day: 25 };
+  const days = eventSearchDays({
+    ...december, range: { from, to }, query: 'noel', source: 'observance',
+  });
+  deepStrictEqual(days.map(({ date }) => formatDate(date)), ['25/12/2028', '25/12/2029']);
+  deepStrictEqual(eventSearchBounds(december.today, { from, to: from }, 'upcoming'), { first: from, last: from });
+  equal(eventSearchBounds(december.today, { from: to, to: from }, 'upcoming'), null);
+  deepStrictEqual(eventSearchBounds(december.today, {
+    from: { year: 2026, month: 11, day: 1 }, to: { year: 2040, month: 1, day: 1 },
+  }, 'upcoming'), { first: december.today, last: { year: 2036, month: 12, day: 5 } });
+});

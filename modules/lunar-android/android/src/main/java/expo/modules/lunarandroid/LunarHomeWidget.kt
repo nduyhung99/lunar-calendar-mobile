@@ -19,6 +19,11 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.TextUtils
+import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import org.json.JSONArray
 import org.json.JSONObject
@@ -284,7 +289,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
         when (kind) {
           LunarWidgetKind.AGENDA -> bindAgenda(
             context, views, prefs.getString("agendaEvents", "[]") ?: "[]",
-            now.timeInMillis, english, ink, preferredScale * heightFit,
+            now.timeInMillis, english, ink, preferredScale * heightFit, contentWidth,
           )
           LunarWidgetKind.CLOCK -> {
             bind(R.id.lunar_widget_clock_value, "88:88", 47f)
@@ -333,13 +338,17 @@ open class LunarHomeWidget : AppWidgetProvider() {
 
     private fun bindAgenda(
       context: Context, views: RemoteViews, data: String, now: Long, english: Boolean, ink: Int, scale: Float,
+      contentWidth: Float,
     ) {
       val rowIds = intArrayOf(R.id.lunar_agenda_row_1, R.id.lunar_agenda_row_2, R.id.lunar_agenda_row_3)
       val titleIds = intArrayOf(R.id.lunar_agenda_event_1, R.id.lunar_agenda_event_2, R.id.lunar_agenda_event_3)
       val countIds = intArrayOf(R.id.lunar_agenda_count_1, R.id.lunar_agenda_count_2, R.id.lunar_agenda_count_3)
       val today = Math.floorDiv(now + VIETNAM_OFFSET, DAY_MILLIS)
       val events = runCatching { JSONArray(data) }.getOrElse { JSONArray() }
-      fun bind(id: Int, text: String, size: Float) {
+      val screen = context.resources.displayMetrics
+      val paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+      fun textSize(size: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size * scale, screen)
+      fun bind(id: Int, text: CharSequence, size: Float) {
         views.setTextViewText(id, text)
         views.setTextColor(id, ink)
         views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, size * scale)
@@ -356,10 +365,23 @@ open class LunarHomeWidget : AppWidgetProvider() {
           1L -> if (english) "Tomorrow" else "Ngày mai"
           else -> if (english) "In $days days" else "Còn $days ngày"
         }
-        bind(titleIds[row], event.optString("title"), 13f)
+        val date = event.optString("date")
+        val dateLabel = " · " + date.split('-').asReversed().joinToString("/")
+        paint.typeface = Typeface.DEFAULT
+        paint.textSize = textSize(11f)
+        val countdownWidth = paint.measureText(countdown) + 7f * screen.density
+        paint.typeface = Typeface.DEFAULT_BOLD
+        paint.textSize = textSize(13f) * (10f / 13f)
+        val dateWidth = paint.measureText(dateLabel)
+        paint.textSize = textSize(13f)
+        val title = TextUtils.ellipsize(event.optString("title"), paint,
+          (contentWidth - countdownWidth - dateWidth).coerceAtLeast(0f), TextUtils.TruncateAt.END)
+        val label = SpannableStringBuilder(title).append(dateLabel)
+        label.setSpan(RelativeSizeSpan(10f / 13f), title.length, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        bind(titleIds[row], label, 13f)
         bind(countIds[row], countdown, 11f)
         views.setViewVisibility(rowIds[row], View.VISIBLE)
-        launchIntent(context, event.optString("date"))?.let { views.setOnClickPendingIntent(rowIds[row], it) }
+        launchIntent(context, date)?.let { views.setOnClickPendingIntent(rowIds[row], it) }
         row++
         if (row == rowIds.size) break
       }
