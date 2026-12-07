@@ -119,3 +119,13 @@ test('custom widget dates include both endpoints and distinguish recurring holid
     from: { year: 2026, month: 11, day: 1 }, to: { year: 2040, month: 1, day: 1 },
   }, 'upcoming'), { first: december.today, last: { year: 2036, month: 12, day: 5 } });
 });
+
+test('past custom search includes both dates, sorts newest first and clips at yesterday', () => {
+  const range = { from: { year: 2024, month: 12, day: 25 }, to: { year: 2025, month: 12, day: 25 } };
+  const days = eventSearchDays({ ...december, direction: 'past', range, source: 'observance', query: 'noel' });
+  deepStrictEqual(days.map(({ date }) => formatDate(date)), ['25/12/2025', '25/12/2024']);
+  deepStrictEqual(eventSearchBounds(december.today, {
+    from: { year: 2000, month: 1, day: 1 }, to: december.today,
+  }, 'past'), { first: { year: 2016, month: 12, day: 5 }, last: { year: 2026, month: 12, day: 4 } });
+  equal(eventSearchBounds(december.today, { from: december.today, to: december.today }, 'past'), null);
+});

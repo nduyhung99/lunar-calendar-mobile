@@ -4,7 +4,8 @@ import type { Language } from '../ui/language';
 
 export const eventSearchMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 export type EventSearchMonths = (typeof eventSearchMonths)[number];
-export const eventSearchYears = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+export const maxEventSearchYears = 10;
+export const eventSearchYears = [1, 2, 3, 4, 5, 6, 7, 8, 9, maxEventSearchYears] as const;
 export type EventSearchYears = (typeof eventSearchYears)[number];
 export type EventDateRange = { from: SolarDate; to: SolarDate };
 export type EventSearchRange = 7 | 30 | { months: EventSearchMonths } | { years: EventSearchYears } | EventDateRange;
@@ -28,18 +29,15 @@ export function eventSearchBounds(today: SolarDate, range: EventSearchRange, dir
   const earliest = { year: MIN_YEAR, month: 1, day: 1 };
   const latest = { year: MAX_YEAR, month: 12, day: 31 };
   const past = direction === 'past';
-  if (typeof range === 'object' && 'from' in range) {
-    const limit = shiftMonths(today, 120);
-    const max = julianDay(limit) < julianDay(latest) ? limit : latest;
-    const first = julianDay(range.from) < julianDay(today) ? today : range.from;
-    const last = julianDay(range.to) > julianDay(max) ? max : range.to;
-    return julianDay(first) <= julianDay(last) ? { first, last } : null;
-  }
-  const months = typeof range === 'number' ? 0 : 'months' in range ? range.months : range.years * 12;
+  const custom = typeof range === 'object' && 'from' in range ? range : null;
+  const months = typeof range === 'number' ? 0
+    : 'months' in range ? range.months : ('years' in range ? range.years : maxEventSearchYears) * 12;
   const start = past ? (typeof range === 'number' ? addDays(today, -range) : shiftMonths(today, -months)) : today;
   const end = past ? addDays(today, -1) : (typeof range === 'number' ? addDays(today, range - 1) : shiftMonths(today, months));
-  const first = julianDay(start) < julianDay(earliest) ? earliest : start;
-  const last = julianDay(end) > julianDay(latest) ? latest : end;
+  const from = custom && julianDay(custom.from) > julianDay(start) ? custom.from : start;
+  const to = custom && julianDay(custom.to) < julianDay(end) ? custom.to : end;
+  const first = julianDay(from) < julianDay(earliest) ? earliest : from;
+  const last = julianDay(to) > julianDay(latest) ? latest : to;
   return julianDay(first) <= julianDay(last) ? { first, last } : null;
 }
 

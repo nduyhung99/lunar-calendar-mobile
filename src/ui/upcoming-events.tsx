@@ -4,7 +4,7 @@ import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import type { DayNote } from '../calendar/events';
 import { formatDate, isSupportedSolar, julianDay, sameDate, weekday, type LunarDate, type SolarDate } from '../calendar/lunar';
 import {
-  eventSearchBounds, eventSearchDays, eventSearchMonths, eventSearchYears,
+  eventSearchBounds, eventSearchDays, eventSearchMonths, eventSearchYears, maxEventSearchYears,
   type EventDateRange, type EventSearchDirection, type EventSearchMonths, type EventSearchYears, type UpcomingSource,
 } from '../calendar/upcoming-events';
 import { agendaLimit, agendaOccurrence, parseWidgetEventDay, resolveAgendaOccurrence, sameAgendaOccurrence, type AgendaOccurrence } from '../widget/agenda';
@@ -45,7 +45,7 @@ function Filters<T extends string | number>({ label, options, value, select, com
   );
 }
 
-const pickerPageSize = 24;
+const resultPageSize = 24;
 type RangeOption = 7 | 30 | 'months' | 'years' | 'dates';
 
 export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, onClose, picker }: {
@@ -68,13 +68,15 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
   const [direction, setDirection] = useState<EventSearchDirection>('upcoming');
   const [range, setRange] = useState<RangeOption>(picker ? 30 : 7);
   const [months, setMonths] = useState<EventSearchMonths>(1);
-  const [years, setYears] = useState<EventSearchYears>(10);
+  const [years, setYears] = useState<EventSearchYears>(maxEventSearchYears);
   const [source, setSource] = useState<UpcomingSource>('all');
   const [query, setQuery] = useState('');
-  const [shown, setShown] = useState(pickerPageSize);
-  const [dates, setDates] = useState<EventDateRange>(() => ({
-    from: today, to: eventSearchBounds(today, 30, 'upcoming')?.last ?? today,
-  }));
+  const [shown, setShown] = useState(resultPageSize);
+  const [dateRanges, setDateRanges] = useState<Partial<Record<EventSearchDirection, EventDateRange>>>({});
+  const dates = useMemo(() => {
+    const defaults = eventSearchBounds(today, 30, direction);
+    return dateRanges[direction] ?? { from: defaults?.first ?? today, to: defaults?.last ?? today };
+  }, [today, direction, dateRanges]);
   const period = useMemo(() => range === 'months' ? { months } : range === 'years' ? { years } : range === 'dates' ? dates : range,
     [range, months, years, dates]);
   const days = useMemo(() => visible
@@ -84,7 +86,7 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
 
   const bounds = eventSearchBounds(today, period, direction);
   const count = days.reduce((total, day) => total + day.events.length, 0);
-  const shownDays = picker ? days.slice(0, shown) : days;
+  const shownDays = days.slice(0, shown);
   const past = direction === 'past';
   const title = picker ? picker.title ?? t('Chọn sự kiện cho widget', 'Choose widget events')
     : past ? t('Sự kiện đã qua', 'Past events') : t('Sự kiện sắp tới', 'Upcoming events');
@@ -92,7 +94,7 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
 
   function changeFilter<T>(set: (value: T) => void) {
     return (value: T) => {
-      setShown(pickerPageSize);
+      setShown(resultPageSize);
       set(value);
     };
   }
@@ -128,17 +130,15 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
           </Pressable>
         )}
       </View>
-      {!picker && <Filters<EventSearchDirection> label={t('Thời điểm sự kiện', 'Event time')} value={direction} select={setDirection}
+      {!picker && <Filters<EventSearchDirection> label={t('Thời điểm sự kiện', 'Event time')} value={direction} select={changeFilter(setDirection)}
         options={[{ key: 'upcoming', label: t('Sắp tới', 'Upcoming') }, { key: 'past', label: t('Đã qua', 'Past') }]} />}
       <Filters<RangeOption> label={t('Khoảng thời gian', 'Date range')} value={range} select={changeFilter(setRange)}
         options={[
           { key: 7, label: t('7 ngày', '7 days') },
           { key: 30, label: t('30 ngày', '30 days') },
           { key: 'months', label: t('Theo tháng', 'By month') },
-          ...(picker ? [
-            { key: 'years' as const, label: t('Theo năm', 'By year') },
-            { key: 'dates' as const, label: t('Từ ngày – Đến ngày', 'Custom dates') },
-          ] : []),
+          { key: 'years', label: t('Theo năm', 'By year') },
+          { key: 'dates', label: t('Từ ngày – Đến ngày', 'Custom dates') },
         ]} />
       {range === 'months' && (
         <View style={styles.months}>
@@ -154,7 +154,11 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
             options={eventSearchYears.map((key) => ({ key, label: String(key) }))} />
         </View>
       )}
-      {range === 'dates' && <SearchDateRange today={today} dates={dates} onChange={changeFilter(setDates)} />}
+      {range === 'dates' && <SearchDateRange key={direction} today={today} direction={direction} dates={dates}
+        onChange={(next) => {
+          setShown(resultPageSize);
+          setDateRanges((previous) => ({ ...previous, [direction]: next }));
+        }} />}
       <Filters<UpcomingSource> label={t('Nguồn sự kiện', 'Event source')} value={source} select={changeFilter(setSource)} options={[
         { key: 'all', label: t('Tất cả', 'All') },
         { key: 'personal', label: t('Cá nhân', 'Personal') },
@@ -242,15 +246,16 @@ export function UpcomingEvents({ visible, today, status, notesFor, onOpenDate, o
           </View>
         );
       })}
-      {picker && shown < days.length && (
-        <ActionButton label={t('Xem thêm sự kiện', 'Show more events')} onPress={() => setShown(shown + pickerPageSize)} />
+      {shown < days.length && (
+        <ActionButton label={t('Xem thêm sự kiện', 'Show more events')} onPress={() => setShown(shown + resultPageSize)} />
       )}
     </CalendarDialog>
   );
 }
 
-function SearchDateRange({ today, dates, onChange }: {
+function SearchDateRange({ today, direction, dates, onChange }: {
   today: SolarDate;
+  direction: EventSearchDirection;
   dates: EventDateRange;
   onChange: (dates: EventDateRange) => void;
 }) {
@@ -258,13 +263,13 @@ function SearchDateRange({ today, dates, onChange }: {
   const [editing, setEditing] = useState<keyof EventDateRange | null>(null);
   const [values, setValues] = useState<DateValues>(() => dateValues(dates.from));
   const [invalid, setInvalid] = useState(false);
-  const limit = eventSearchBounds(today, { years: 10 }, 'upcoming')?.last ?? today;
+  const limits = eventSearchBounds(today, { years: maxEventSearchYears }, direction);
   const label = (edge: keyof EventDateRange) => edge === 'from' ? t('Từ ngày', 'From date') : t('Đến ngày', 'To date');
 
   function submit() {
     if (!editing) return;
     const date = { day: Number(values.day), month: Number(values.month), year: Number(values.year) };
-    if (!isSupportedSolar(date) || julianDay(date) < julianDay(today) || julianDay(date) > julianDay(limit)) {
+    if (!limits || !isSupportedSolar(date) || julianDay(date) < julianDay(limits.first) || julianDay(date) > julianDay(limits.last)) {
       setInvalid(true);
       return;
     }
@@ -298,8 +303,9 @@ function SearchDateRange({ today, dates, onChange }: {
           <DateFields key={editing} values={values} fallback={dates[editing]}
             onChange={(next) => { setValues(next); setInvalid(false); }} onSubmit={submit} />
           {invalid && <Text accessibilityRole="alert" style={{ color: colors.error }}>
-            {t(`Chọn ngày hợp lệ từ ${formatDate(today)} đến ${formatDate(limit)}.`,
-              `Choose a valid date from ${formatDate(today)} to ${formatDate(limit)}.`)}
+            {limits ? t(`Chọn ngày hợp lệ từ ${formatDate(limits.first)} đến ${formatDate(limits.last)}.`,
+              `Choose a valid date from ${formatDate(limits.first)} to ${formatDate(limits.last)}.`)
+              : t('Không có ngày hợp lệ trong khoảng này.', 'There are no valid dates in this range.')}
           </Text>}
           <ActionButton label={t('Áp dụng ngày', 'Apply date')} onPress={submit} />
         </View>
