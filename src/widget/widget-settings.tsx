@@ -17,7 +17,7 @@ import { UpcomingEvents } from '../ui/upcoming-events';
 import { AdjustmentSlider } from './adjustment-slider';
 import { widgetAdjustments, widgetAppearance, widgetBackgrounds, widgetContentLayout, type WidgetAdjustment, type WidgetBackground, type WidgetPreferences } from './appearance';
 import { widgetDate } from './date';
-import { agendaLimit, widgetAgenda, widgetAgendaRows, type AgendaOccurrence } from './agenda';
+import { agendaCalendarMarks, agendaLimit, widgetAgenda, widgetAgendaRows, type AgendaOccurrence } from './agenda';
 import { SmallWidgetContent, WidgetClock } from './widget-preview-content';
 import { calendarWidgetIds, calendarWidgets, type CalendarWidget } from './variants';
 
@@ -151,6 +151,7 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
                 {agendaRows.map((item) => (
                   <View key={`${item.date}:${item.id}`} style={[styles.agendaRow, { borderColor: orbitFill }]}>
                     <View style={styles.agendaIdentity}>
+                      <Text accessibilityLabel={item.calendarLabel} style={[font(13, 13), ink]}>{item.calendarMark}</Text>
                       <Text numberOfLines={1} style={[styles.agendaTitle, font(13, 13), ink]}>{item.title}</Text>
                       <Text numberOfLines={1} style={[font(10, 10), ink]}>· {item.dateLabel}</Text>
                     </View>
@@ -187,6 +188,10 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
       </View>
       {variant === 'agenda' && (
         <View style={styles.agendaSettings}>
+          <Text style={[styles.guide, { color: colors.muted }]}>{t(
+            `${agendaCalendarMarks.lunar} Âm lịch · ${agendaCalendarMarks.solar} Dương lịch. Ngày hiển thị theo dương lịch.`,
+            `${agendaCalendarMarks.lunar} Lunar · ${agendaCalendarMarks.solar} Gregorian. Displayed dates are Gregorian.`,
+          )}</Text>
           <Text style={[styles.label, { color: colors.text }]}>{t('Sự kiện hiển thị', 'Events to display')}</Text>
           <View role="radiogroup" accessibilityLabel={t('Sự kiện hiển thị', 'Events to display')} style={styles.options}>
             {(['auto', 'manual'] as const).map((mode) => {

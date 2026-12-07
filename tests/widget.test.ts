@@ -173,6 +173,9 @@ test('agenda shows personal occurrences and holidays in date order and advances 
   const agenda = widgetAgenda(today, 'vi', (date, lunar) => matchesOccurrence(anchor, 'lunar', schedule, date, lunar) ? [note] : []);
   const rows = widgetAgendaRows(agenda, today, 'vi');
   equal(rows.length, 3);
+  deepStrictEqual(rows.map(({ calendarLabel, calendarMark }) => [calendarLabel, calendarMark]), [
+    ['Âm lịch', '☾'], ['Âm lịch', '☾'], ['Âm lịch', '☾'],
+  ]);
   deepStrictEqual(rows.map(({ id, date, label }) => [id, date, label]), [
     ['anniversary', '2027-02-05', 'Ngày mai'],
     ['lunar-1/1', '2027-02-06', 'Còn 2 ngày'],
@@ -207,6 +210,8 @@ test('the manual agenda keeps only selected occurrences and resolves changes to 
   ]);
   deepStrictEqual(widgetAgendaRows(active, today, 'vi').map(({ dateLabel }) => dateLabel),
     ['07/12/2028', '25/12/2035', '25/12/2036']);
+  deepStrictEqual(widgetAgendaRows(active, today, 'en').map(({ calendarLabel, calendarMark }) => [calendarLabel, calendarMark]),
+    Array.from({ length: 3 }, () => ['Gregorian calendar', '☀︎']));
   deepStrictEqual(widgetAgendaRows(active, { year: 2028, month: 12, day: 8 }, 'vi').map(({ date }) => date),
     ['2035-12-25', '2036-12-25']);
   equal(widgetAgenda(today, 'vi', () => [], selection).length, 2);

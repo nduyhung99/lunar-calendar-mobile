@@ -1,7 +1,7 @@
-import { eventsForDay, type CalendarEvent, type DayNote } from '../calendar/events.ts';
+import { eventsForDay, type CalendarEvent, type CalendarType, type DayNote } from '../calendar/events.ts';
 import { isSupportedSolar, solarToLunar, type LunarDate, type SolarDate } from '../calendar/lunar.ts';
 import { eventSearchDays } from '../calendar/upcoming-events.ts';
-import type { Language } from '../ui/language';
+import { calendarLabel, type Language } from '../ui/language.ts';
 
 const dayMs = 86_400_000;
 export const agendaLimit = 3;
@@ -15,7 +15,10 @@ export type WidgetAgendaEvent = {
   date: string;
   day: number;
   title: string;
+  calendar: CalendarType;
 };
+
+export const agendaCalendarMarks = { lunar: '☾', solar: '☀︎' } as const;
 
 function dayNumber({ year, month, day }: SolarDate) {
   return Date.UTC(year, month - 1, day) / dayMs;
@@ -61,7 +64,7 @@ export function resolveAgendaOccurrence(occurrence: AgendaOccurrence, language: 
   if (!date || !lunar) return null;
   const event = eventsForDay(date, lunar, occurrence.personal ? notesFor(date, lunar) : [], language)
     .find(({ id, personal }) => id === occurrence.id && (personal === true) === occurrence.personal);
-  return event ? { id: event.id, date: occurrence.date, day: dayNumber(date), title: event.title } : null;
+  return event ? { id: event.id, date: occurrence.date, day: dayNumber(date), title: event.title, calendar: event.calendar } : null;
 }
 
 export function widgetAgenda(today: SolarDate, language: Language, notesFor: NotesFor, selection?: AgendaSelection): WidgetAgendaEvent[] {
@@ -75,11 +78,12 @@ export function widgetAgenda(today: SolarDate, language: Language, notesFor: Not
   return eventSearchDays({
     today, range: { months: 12 }, direction: 'upcoming', source: 'all', query: '', language, notesFor,
   }).flatMap(({ date, events }) =>
-    events.slice(0, agendaLimit).map(({ id, title }): WidgetAgendaEvent => ({
+    events.slice(0, agendaLimit).map(({ id, title, calendar }): WidgetAgendaEvent => ({
       id,
       date: isoDate(date),
       day: dayNumber(date),
       title,
+      calendar,
     })),
   );
 }
@@ -91,6 +95,10 @@ export function widgetAgendaRows(agenda: readonly WidgetAgendaEvent[], today: So
     const label = days === 0 ? (language === 'vi' ? 'Hôm nay' : 'Today')
       : days === 1 ? (language === 'vi' ? 'Ngày mai' : 'Tomorrow')
         : language === 'vi' ? `Còn ${days} ngày` : `In ${days} days`;
-    return { ...event, label, dateLabel: event.date.split('-').reverse().join('/') };
+    return {
+      ...event, label, dateLabel: event.date.split('-').reverse().join('/'),
+      calendarMark: agendaCalendarMarks[event.calendar],
+      calendarLabel: calendarLabel(event.calendar, (vi, en) => language === 'vi' ? vi : en),
+    };
   });
 }

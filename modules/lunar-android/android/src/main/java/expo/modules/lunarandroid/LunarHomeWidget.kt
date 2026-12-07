@@ -367,6 +367,12 @@ open class LunarHomeWidget : AppWidgetProvider() {
         }
         val date = event.optString("date")
         val dateLabel = " · " + date.split('-').asReversed().joinToString("/")
+        val (calendarMark, calendarLabel) = when (event.optString("calendar")) {
+          "lunar" -> "☾ " to if (english) "Lunar calendar" else "Âm lịch"
+          "solar" -> "☀︎ " to if (english) "Gregorian calendar" else "Dương lịch"
+          else -> "" to ""
+        }
+        val eventTitle = event.optString("title")
         paint.typeface = Typeface.DEFAULT
         paint.textSize = textSize(11f)
         val countdownWidth = paint.measureText(countdown) + 7f * screen.density
@@ -374,11 +380,12 @@ open class LunarHomeWidget : AppWidgetProvider() {
         paint.textSize = textSize(13f) * (10f / 13f)
         val dateWidth = paint.measureText(dateLabel)
         paint.textSize = textSize(13f)
-        val title = TextUtils.ellipsize(event.optString("title"), paint,
+        val title = TextUtils.ellipsize(calendarMark + eventTitle, paint,
           (contentWidth - countdownWidth - dateWidth).coerceAtLeast(0f), TextUtils.TruncateAt.END)
         val label = SpannableStringBuilder(title).append(dateLabel)
         label.setSpan(RelativeSizeSpan(10f / 13f), title.length, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         bind(titleIds[row], label, 13f)
+        views.setContentDescription(titleIds[row], listOf(calendarLabel, eventTitle).filter { it.isNotEmpty() }.joinToString(", ") + dateLabel)
         bind(countIds[row], countdown, 11f)
         views.setViewVisibility(rowIds[row], View.VISIBLE)
         launchIntent(context, date)?.let { views.setOnClickPendingIntent(rowIds[row], it) }
