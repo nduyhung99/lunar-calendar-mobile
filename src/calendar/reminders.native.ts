@@ -2,13 +2,13 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance, IosAuthorizationStatus } from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import type { Language } from '../ui/language';
-import { futureEventReminders, parseEventDate, pendingEventReminder } from './event-schedule';
-import type { DayNote } from './events';
+import { futureEventReminders, parseEventDate, pendingEventReminder, type ReminderEvent } from './event-schedule';
 import { formatDate, solarToLunar, type SolarDate } from './lunar';
 import type { ReminderStatus } from './reminders';
 
 export const supportsEventNotifications = true;
 const prefix = 'lunar-calendar:event:';
+const holidayPrefix = 'lunar-calendar:holiday:';
 const channelId = 'calendar-event-reminders';
 const slotLimit = 60;
 const occurrencesPerEvent = 12;
@@ -44,20 +44,24 @@ export async function enableEventNotifications(openSettings: boolean, language: 
   else if (openSettings) await Linking.openSettings();
 }
 
-function notificationFor(note: DayNote, occurrence: SolarDate, timestamp: number, language: Language) {
+function reminderKey(note: ReminderEvent) {
+  return (note.holiday ? holidayPrefix : prefix) + note.id;
+}
+
+function notificationFor(note: ReminderEvent, occurrence: SolarDate, timestamp: number, language: Language) {
   const date = formatDate(occurrence);
   const lunar = note.calendar === 'lunar' ? solarToLunar(occurrence) : null;
   const lunarDate = lunar ? `${formatDate(lunar)}${lunar.leap ? (language === 'vi' ? ' nhuận' : ' leap') : ''}` : null;
   const body = lunarDate
     ? language === 'vi' ? `${lunarDate} âm lịch · ${date} dương lịch` : `${lunarDate} lunar · ${date} Gregorian`
     : language === 'vi' ? `${date} dương lịch` : `${date} Gregorian`;
-  const identifier: string = `${prefix}${note.id}:${timestamp}`;
+  const identifier = `${reminderKey(note)}:${timestamp}`;
   return { identifier, title: note.title, body, date, timestamp };
 }
 
-export async function syncEventNotifications(notes: readonly DayNote[], language: Language): Promise<ReminderStatus> {
+export async function syncEventNotifications(notes: readonly ReminderEvent[], language: Language): Promise<ReminderStatus> {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-  const managed = scheduled.filter(({ identifier }) => identifier.startsWith(prefix));
+  const managed = scheduled.filter(({ identifier }) => identifier.startsWith(prefix) || identifier.startsWith(holidayPrefix));
   const requested = notes.filter(({ schedule }) => schedule?.reminder);
   if (requested.length === 0) {
     await Promise.all(managed.map(({ identifier }) => Notifications.cancelScheduledNotificationAsync(identifier)));
@@ -78,9 +82,9 @@ export async function syncEventNotifications(notes: readonly DayNote[], language
   // An Android alarm may still be pending after its timestamp when delivery is inexact.
   const keepPending = new Set<string>();
   if (Platform.OS === 'android') {
-    const notesById = new Map(requested.map((note) => [note.id, note]));
+    const notesById = new Map(requested.map((note) => [reminderKey(note), note]));
     for (const { identifier, content } of managed) {
-      const note = notesById.get(identifier.slice(prefix.length, identifier.lastIndexOf(':')));
+      const note = notesById.get(identifier.slice(0, identifier.lastIndexOf(':')));
       const date = typeof content.data?.date === 'string' ? parseEventDate(content.data.date) : null;
       if (!note || !date) continue;
       const reminder = pendingEventReminder(note, date, now);

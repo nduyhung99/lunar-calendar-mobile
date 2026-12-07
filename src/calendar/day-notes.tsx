@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import type { Language } from '../ui/language';
 import { matchesOccurrence, parseEventDate } from './event-schedule';
 import { EVENT_TITLE_LIMIT, type DayNote, type EventInput } from './events';
+import { holidayReminderEvents, type HolidayReminders } from './holiday-reminders';
 import { formatDate, type LunarDate, type SolarDate } from './lunar';
 import { enableEventNotifications, supportsEventNotifications, syncEventNotifications, type ReminderStatus } from './reminders';
 
@@ -11,7 +12,7 @@ import { DAY_NOTES_KEY, onDataRestored, withDataStorage } from '../backup/storag
 import { readStoredEvents } from './stored-events';
 import { useAppTheme } from '../ui/theme';
 
-function useDayNoteStore(language: Language) {
+function useDayNoteStore(language: Language, holidayReminders: HolidayReminders | undefined, preferencesLoaded: boolean) {
   const [notes, setNotes] = useState<DayNote[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [saving, setSaving] = useState(false);
@@ -19,6 +20,7 @@ function useDayNoteStore(language: Language) {
   const writing = useRef(false);
   const latestNotes = useRef<DayNote[]>([]);
   const reminderQueue = useRef(Promise.resolve());
+  const holidays = useMemo(() => holidayReminderEvents(holidayReminders, language), [holidayReminders, language]);
 
   useEffect(() => {
     let active = true;
@@ -40,13 +42,13 @@ function useDayNoteStore(language: Language) {
   }, []);
 
   useEffect(() => {
-    if (!supportsEventNotifications || status !== 'ready') return;
+    if (!supportsEventNotifications || status !== 'ready' || !preferencesLoaded) return;
     let active = true;
     function refresh() {
       reminderQueue.current = reminderQueue.current.then(async () => {
         if (!active) return;
         try {
-          const result = await syncEventNotifications(latestNotes.current, language);
+          const result = await syncEventNotifications([...latestNotes.current, ...holidays], language);
           if (active) setReminderStatus(result);
         } catch (error) {
           console.warn('Could not update event reminders', error);
@@ -60,7 +62,7 @@ function useDayNoteStore(language: Language) {
       active = false;
       subscription.remove();
     };
-  }, [status, notes, language]);
+  }, [status, notes, language, holidays, preferencesLoaded]);
 
   const notesFor = useMemo(() => {
     const dated = new Map<string, DayNote[]>();
@@ -87,7 +89,9 @@ function useDayNoteStore(language: Language) {
       await enableEventNotifications(openSettings, language);
       reminderQueue.current = reminderQueue.current.then(async () => {
         try {
-          setReminderStatus(await syncEventNotifications(latestNotes.current, language));
+          if (preferencesLoaded && status === 'ready') {
+            setReminderStatus(await syncEventNotifications([...latestNotes.current, ...holidays], language));
+          }
         } catch (error) {
           console.warn('Could not update event reminders', error);
           setReminderStatus('unavailable');
@@ -157,8 +161,8 @@ function useDayNoteStore(language: Language) {
 const DayNotesContext = createContext<ReturnType<typeof useDayNoteStore> | null>(null);
 
 export function DayNotesProvider({ children }: { children: ReactNode }) {
-  const { language } = useAppTheme();
-  return <DayNotesContext.Provider value={useDayNoteStore(language)}>{children}</DayNotesContext.Provider>;
+  const { language, holidayReminders, loaded } = useAppTheme();
+  return <DayNotesContext.Provider value={useDayNoteStore(language, holidayReminders, loaded)}>{children}</DayNotesContext.Provider>;
 }
 
 export function useDayNotes() {

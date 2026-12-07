@@ -14,12 +14,20 @@ export type EventSchedule = {
   shortMonth: 'last-day' | 'skip';
   reminder?: EventReminder;
 };
+export type ReminderEvent = Pick<DayNote, 'id' | 'title' | 'calendar' | 'dateKey' | 'schedule'> & { holiday?: true };
 
 export const defaultEventSchedule: EventSchedule = { frequency: 'once', leapPolicy: 'regular', shortMonth: 'last-day' };
 export const defaultEventReminder: EventReminder = { daysBefore: 0, time: '09:00' };
 
 export function isReminderTime(value: string) {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+export function restoreEventReminder(value: unknown): EventReminder | undefined {
+  const reminder = value as Partial<EventReminder> | null;
+  return typeof reminder?.time === 'string' && isReminderTime(reminder.time)
+    && reminder.daysBefore !== undefined && reminderLeadTimes.includes(reminder.daysBefore)
+    ? { daysBefore: reminder.daysBefore, time: reminder.time } : undefined;
 }
 
 export function restoreEventSchedule(value: unknown): EventSchedule | undefined {
@@ -120,7 +128,7 @@ export function reminderForOccurrence(date: SolarDate, reminder: EventReminder) 
   return { day, timestamp };
 }
 
-export function pendingEventReminder(note: DayNote, occurrence: SolarDate, now: Date) {
+export function pendingEventReminder(note: ReminderEvent, occurrence: SolarDate, now: Date) {
   const schedule = note.schedule;
   if (!schedule?.reminder || julianDay(occurrence) < julianDay(todayInVietnam(now))) return;
   const reminder = reminderForOccurrence(occurrence, schedule.reminder);
@@ -130,7 +138,7 @@ export function pendingEventReminder(note: DayNote, occurrence: SolarDate, now: 
   if (anchor && lunar && matchesOccurrence(anchor, note.calendar, schedule, occurrence, lunar)) return reminder;
 }
 
-export function* futureEventReminders(note: DayNote, now: Date) {
+export function* futureEventReminders(note: ReminderEvent, now: Date) {
   const anchor = parseEventDate(note.dateKey);
   const schedule = note.schedule;
   if (!anchor || !schedule?.reminder) return;

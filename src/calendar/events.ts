@@ -43,14 +43,27 @@ const lunarObservances: typeof solarObservances = {
   '23/12': ['Ông Công, ông Táo', 'Ông Táo', 'Kitchen Gods’ Day', 'Kitchen Gods'],
 };
 
+function observanceEvent(calendar: CalendarType, key: string, labels: (typeof solarObservances)[string], language: 'vi' | 'en') {
+  const offset = language === 'en' ? 2 : 0;
+  return { id: `${calendar}-${key}`, title: labels[offset], shortTitle: labels[offset + 1], calendar };
+}
+
+export function builtInObservances(language: 'vi' | 'en') {
+  return (['solar', 'lunar'] as const).flatMap((calendar) => Object.entries(
+    calendar === 'solar' ? solarObservances : lunarObservances,
+  ).map(([key, labels]) => {
+    const [day, month] = key.split('/').map(Number);
+    return { ...observanceEvent(calendar, key, labels, language), day, month };
+  }));
+}
+
 export function eventsForDay(solar: SolarDate, lunar: LunarDate, notes: readonly DayNote[], language: 'vi' | 'en' = 'vi'): CalendarEvent[] {
   const events: CalendarEvent[] = [];
   const solarKey = `${solar.day}/${solar.month}`;
   const lunarKey = `${lunar.day}/${lunar.month}`;
   const solarEvent = solarObservances[solarKey];
   const lunarEvent = lunar.leap ? undefined : lunarObservances[lunarKey];
-  const localeOffset = language === 'en' ? 2 : 0;
-  if (solarEvent) events.push({ id: `solar-${solarKey}`, title: solarEvent[localeOffset], shortTitle: solarEvent[localeOffset + 1], calendar: 'solar' });
-  if (lunarEvent) events.push({ id: `lunar-${lunarKey}`, title: lunarEvent[localeOffset], shortTitle: lunarEvent[localeOffset + 1], calendar: 'lunar' });
+  if (solarEvent) events.push(observanceEvent('solar', solarKey, solarEvent, language));
+  if (lunarEvent) events.push(observanceEvent('lunar', lunarKey, lunarEvent, language));
   return [...events, ...notes];
 }

@@ -106,6 +106,8 @@ Khi thêm hoặc sửa sự kiện cá nhân, chọn **Lặp lại** theo tháng
 
 Bật **Nhắc sự kiện** để chọn giờ Việt Nam (UTC+7) và nhắc trong ngày hoặc trước 1, 3 hay 7 ngày. Biểu mẫu hiển thị lần diễn ra và thời điểm nhắc kế tiếp. Web cho phép lưu và xem trước. Thông báo cục bộ cần bản cài Android hoặc iOS và quyền thông báo. Ứng dụng đặt trước các lời nhắc gần nhất, tối đa 12 lần cho mỗi sự kiện và 60 lời nhắc chờ, rồi bổ sung khi mở lại ứng dụng. Android có thể giao lời nhắc trễ hơn giờ đã chọn tùy cách hệ thống quản lý pin.
 
+Trong **Cài đặt → Nhắc ngày lễ**, chọn từng ngày lễ âm hoặc dương để bật hoặc tắt lời nhắc hằng năm. Có thể dùng cùng các mốc báo trước và giờ Việt Nam như lời nhắc cá nhân. Ngày lễ âm dùng tháng thường. Lịch nhắc đã chọn được lưu cùng tệp sao lưu.
+
 Trong màn hình **Lịch**, mở **Sắp tới** để xem sự kiện **Sắp tới** hoặc **Đã qua**. Chọn 7 ngày, 30 ngày, từ 1 đến 12 tháng, từ 1 đến 10 năm hoặc chọn hai mốc dương lịch bằng bộ lọc **Từ ngày – Đến ngày**. Hôm nay nằm trong **Sắp tới**. **Đã qua** tính đến hôm qua và xếp ngày gần nhất lên trước. Có thể lọc **Tất cả**, **Cá nhân** hoặc **Ngày lễ**, và tìm theo tên trong khoảng đang chọn. Tìm kiếm tiếng Việt hỗ trợ gõ có dấu hoặc không dấu. Chạm vào kết quả để mở đúng ngày ở chế độ **Theo ngày**.
 
 ## Sao lưu và khôi phục

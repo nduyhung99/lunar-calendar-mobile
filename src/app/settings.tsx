@@ -4,6 +4,7 @@ import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { BackupSettings } from '../backup/settings';
 import { CalendarPhotoSettings } from '../backdrop/settings';
 import { CalendarTextSettings } from '../ui/calendar-text-settings';
+import { HolidayReminderSettings } from '../ui/holiday-reminder-settings';
 import { ColorPicker } from '../ui/color-picker';
 import { ActionButton, BrandHeader, IconButton, Screen, Surface, type IconName } from '../ui/primitives';
 import { accents, DEFAULT_ACCENT, useAppTheme, type Accent, type Appearance } from '../ui/theme';
@@ -201,6 +202,7 @@ export default function SettingsScreen() {
         )}
       </Surface>
       {storageError && <Text accessibilityRole="alert" style={[styles.warning, { color: colors.error }]}>{t('Không thể truy cập cài đặt đã lưu trên thiết bị.', 'Could not access settings stored on this device.')}</Text>}
+      <HolidayReminderSettings />
       <BackupSettings />
       <WidgetSettings />
     </Screen>

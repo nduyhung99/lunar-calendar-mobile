@@ -1,5 +1,6 @@
 import { restoreCalendarWidgets, type WidgetPreferences } from '../widget/appearance.ts';
 import { restoreCountdownPin, type CountdownPin } from '../calendar/countdown.ts';
+import { restoreHolidayReminders, type HolidayReminders } from '../calendar/holiday-reminders.ts';
 import { restoreAgendaSelection, type AgendaSelection } from '../widget/agenda.ts';
 import type { CalendarWidget } from '../widget/variants';
 import type { Language } from './language';
@@ -35,6 +36,7 @@ export type Preferences = {
   agendaSelection: AgendaSelection;
   agendaCalendarStyle?: 'color';
   countdownPin?: CountdownPin;
+  holidayReminders?: HolidayReminders;
 };
 const defaults: Preferences = { appearance: 'system', accent: DEFAULT_ACCENT, customHex: null, savedColorName: null, language: 'vi', savedColors: [], calendarTextMode: 'auto', calendarTextHex: '#FFFFFF', widget: restoreCalendarWidgets(null), agendaSelection: restoreAgendaSelection(null) };
 
@@ -45,6 +47,7 @@ export function restorePreferences(saved: unknown): Preferences {
   const customHex = typeof value.customHex === 'string' ? normalizeHex(value.customHex) : null;
   const savedColors = restoreSavedColors(value.savedColors);
   const countdownPin = restoreCountdownPin(value.countdownPin);
+  const holidayReminders = restoreHolidayReminders(value.holidayReminders);
   const legacyMatches = accent === 'custom' && !Object.hasOwn(value, 'savedColorName')
     ? savedColors.filter((entry) => entry.hex === customHex) : [];
   const savedColorName = accent === 'saved'
@@ -64,6 +67,7 @@ export function restorePreferences(saved: unknown): Preferences {
     agendaSelection: restoreAgendaSelection(value.agendaSelection),
     ...(value.agendaCalendarStyle === 'color' ? { agendaCalendarStyle: 'color' as const } : {}),
     ...(countdownPin ? { countdownPin } : {}),
+    ...(holidayReminders ? { holidayReminders } : {}),
     calendarTextHex: typeof value.calendarTextHex === 'string'
       ? normalizeHex(value.calendarTextHex) ?? defaults.calendarTextHex : defaults.calendarTextHex,
   };

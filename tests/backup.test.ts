@@ -36,6 +36,13 @@ test('a backup can carry a pinned countdown alongside the calendar preferences',
   deepStrictEqual(parseBackup(JSON.stringify({ ...original, preferences })).preferences.countdownPin, countdownPin);
 });
 
+test('a backup restores individual holiday reminders with their lead time', () => {
+  const original = fixture();
+  const holidayReminders = { 'lunar-15/8': { daysBefore: 7 as const, time: '08:00' } };
+  const preferences = { ...original.preferences, holidayReminders };
+  deepStrictEqual(parseBackup(JSON.stringify({ ...original, preferences })).preferences.holidayReminders, holidayReminders);
+});
+
 test('invalid or incompatible backup files are rejected before applying changes', () => {
   const original = fixture();
   const failure = (obj: unknown, code: BackupError['code']) => throws(() => parseBackup(JSON.stringify(obj)), (error) =>

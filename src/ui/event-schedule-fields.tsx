@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import {
   defaultEventReminder, futureEventReminders, isReminderTime, previewEventOccurrences, reminderLeadTimes,
-  type EventFrequency, type EventSchedule, type LeapPolicy,
+  type EventFrequency, type EventReminder, type EventSchedule, type LeapPolicy,
 } from '../calendar/event-schedule';
 import type { CalendarType } from '../calendar/events';
 import { formatDate, solarToLunar, todayInVietnam, type SolarDate } from '../calendar/lunar';
@@ -69,7 +69,7 @@ export function EventScheduleFields({ date, calendar, schedule, hour, minute, sa
   const now = new Date();
   const dates = repeat ? previewEventOccurrences(date, calendar, schedule, todayInVietnam(now)) : null;
   const nextReminder = reminder && isReminderTime(reminder.time)
-    ? futureEventReminders({ id: '', dateKey: formatDate(date), title: '', personal: true, calendar, schedule }, now).next().value
+    ? futureEventReminders({ id: '', dateKey: formatDate(date), title: '', calendar, schedule }, now).next().value
     : undefined;
 
   function dateLabel(value: SolarDate) {
@@ -103,39 +103,9 @@ export function EventScheduleFields({ date, calendar, schedule, hour, minute, sa
             { value: 'skip', label: t('Bỏ qua tháng đó', 'Skip that month') },
           ]} onChange={(value) => onChange({ ...schedule, shortMonth: value })} />
       )}
-      <View style={[styles.reminder, { borderColor: colors.border }]}>
-        <View style={styles.switchRow}>
-          <Text style={[styles.label, { color: colors.text }]}>{t('Nhắc sự kiện', 'Event reminder')}</Text>
-          <Switch accessibilityLabel={t('Nhắc sự kiện', 'Event reminder')} value={!!reminder} disabled={saving}
-            trackColor={{ false: colors.border, true: colors.accent }}
-            onValueChange={(enabled) => onChange({ ...schedule, reminder: enabled ? defaultEventReminder : undefined })} />
-        </View>
-        {reminder && (
-          <>
-            <Choices label={t('Báo trước', 'Notify me')} value={reminder.daysBefore} disabled={saving}
-              options={reminderLeadTimes.map((value) => ({ value, label: value === 0 ? t('Trong ngày', 'On the day') : t(`${value} ngày`, `${value} days before`) }))}
-              onChange={(daysBefore) => onChange({ ...schedule, reminder: { ...reminder, daysBefore } })} />
-            <View style={styles.group}>
-              <Text style={[styles.label, { color: colors.text }]}>{t('Giờ nhắc · Việt Nam (UTC+7)', 'Reminder time · Vietnam (UTC+7)')}</Text>
-              <View style={styles.time}>
-                <TextInput accessibilityLabel={t('Giờ nhắc', 'Reminder hour')} value={hour} onChangeText={onHour}
-                  inputMode="numeric" maxLength={2} editable={!saving}
-                  style={[styles.number, { color: colors.text, backgroundColor: colors.field, borderColor: colors.border }]} />
-                <Text style={{ color: colors.muted }}>:</Text>
-                <TextInput accessibilityLabel={t('Phút nhắc', 'Reminder minute')} value={minute} onChangeText={onMinute}
-                  inputMode="numeric" maxLength={2} editable={!saving}
-                  style={[styles.number, { color: colors.text, backgroundColor: colors.field, borderColor: colors.border }]} />
-              </View>
-              {!isReminderTime(reminder.time) && <Text style={[styles.caption, { color: colors.error }]}>{t('Giờ từ 00 đến 23, phút từ 00 đến 59.', 'Use hours 00–23 and minutes 00–59.')}</Text>}
-            </View>
-            {!supportsEventNotifications && (
-              <Text style={[styles.caption, { color: colors.muted }]}>
-                {t('Web xem trước lịch nhắc. Thông báo hiển thị trên bản cài Android hoặc iOS.', 'Web previews the reminder schedule. Notifications appear in the installed Android or iOS app.')}
-              </Text>
-            )}
-          </>
-        )}
-      </View>
+      <ReminderFields label={t('Nhắc sự kiện', 'Event reminder')} reminder={reminder} hour={hour}
+        minute={minute} saving={saving} onChange={(next) => onChange({ ...schedule, reminder: next })}
+        onHour={onHour} onMinute={onMinute} />
       {(repeat || reminder) && (
         <View accessibilityLiveRegion="polite" style={[styles.preview, { borderColor: colors.border, backgroundColor: colors.soft }]}>
           {dates?.first && (
@@ -165,6 +135,54 @@ export function EventScheduleFields({ date, calendar, schedule, hour, minute, sa
             </View>
           )}
         </View>
+      )}
+    </View>
+  );
+}
+
+export function ReminderFields({ label, reminder, hour, minute, saving, onChange, onHour, onMinute }: {
+  label: string;
+  reminder?: EventReminder;
+  hour: string;
+  minute: string;
+  saving: boolean;
+  onChange: (reminder?: EventReminder) => void;
+  onHour: (value: string) => void;
+  onMinute: (value: string) => void;
+}) {
+  const { t, colors } = useAppTheme();
+  return (
+    <View style={[styles.reminder, { borderColor: colors.border }]}>
+      <View style={styles.switchRow}>
+        <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+        <Switch accessibilityLabel={label} value={!!reminder} disabled={saving}
+          trackColor={{ false: colors.border, true: colors.accent }}
+          onValueChange={(enabled) => onChange(enabled ? defaultEventReminder : undefined)} />
+      </View>
+      {reminder && (
+        <>
+          <Choices label={t('Báo trước', 'Notify me')} value={reminder.daysBefore} disabled={saving}
+            options={reminderLeadTimes.map((value) => ({ value, label: value === 0 ? t('Trong ngày', 'On the day') : t(`${value} ngày`, `${value} days before`) }))}
+            onChange={(daysBefore) => onChange({ ...reminder, daysBefore })} />
+          <View style={styles.group}>
+            <Text style={[styles.label, { color: colors.text }]}>{t('Giờ nhắc · Việt Nam (UTC+7)', 'Reminder time · Vietnam (UTC+7)')}</Text>
+            <View style={styles.time}>
+              <TextInput accessibilityLabel={t('Giờ nhắc', 'Reminder hour')} value={hour} onChangeText={onHour}
+                inputMode="numeric" maxLength={2} editable={!saving}
+                style={[styles.number, { color: colors.text, backgroundColor: colors.field, borderColor: colors.border }]} />
+              <Text style={{ color: colors.muted }}>:</Text>
+              <TextInput accessibilityLabel={t('Phút nhắc', 'Reminder minute')} value={minute} onChangeText={onMinute}
+                inputMode="numeric" maxLength={2} editable={!saving}
+                style={[styles.number, { color: colors.text, backgroundColor: colors.field, borderColor: colors.border }]} />
+            </View>
+            {!isReminderTime(reminder.time) && <Text style={[styles.caption, { color: colors.error }]}>{t('Giờ từ 00 đến 23, phút từ 00 đến 59.', 'Use hours 00–23 and minutes 00–59.')}</Text>}
+          </View>
+          {!supportsEventNotifications && (
+            <Text style={[styles.caption, { color: colors.muted }]}>
+              {t('Web xem trước lịch nhắc. Thông báo hiển thị trên bản cài Android hoặc iOS.', 'Web previews the reminder schedule. Notifications appear in the installed Android or iOS app.')}
+            </Text>
+          )}
+        </>
       )}
     </View>
   );
