@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { DayAlmanac } from '../calendar/day-almanac';
 import { EVENT_TITLE_LIMIT, type CalendarEvent, type CalendarType, type EventInput } from '../calendar/events';
-import { formatDate, solarToLunar, type LunarDate, type SolarDate } from '../calendar/lunar';
+import { formatDate, solarToLunar, vietnamLocalTime, type LunarDate, type SolarDate } from '../calendar/lunar';
 import { AlmanacFacts, AlmanacRatingDetails } from './almanac';
 import { CalendarDialog } from './calendar-dialog';
 import { EventChip, EventSourceLabel } from './event-chip';
@@ -81,6 +81,14 @@ function EventForm({ date, initialEvent, heading, saving, onSave, onClose }: {
   const trimmed = title.trim();
   const validTitle = trimmed.length > 0 && trimmed.length <= EVENT_TITLE_LIMIT;
 
+  function timestampLabel(value: string | undefined) {
+    if (!value) return t('Chưa ghi nhận', 'Unknown');
+    const local = vietnamLocalTime(new Date(value));
+    const [hour, minute] = [local.getUTCHours(), local.getUTCMinutes()].map((number) => String(number).padStart(2, '0'));
+    const day = formatDate({ year: local.getUTCFullYear(), month: local.getUTCMonth() + 1, day: local.getUTCDate() });
+    return `${day} ${hour}:${minute} (UTC+7)`;
+  }
+
   function close() {
     Keyboard.dismiss();
     onClose();
@@ -140,6 +148,16 @@ function EventForm({ date, initialEvent, heading, saving, onSave, onClose }: {
         <Text style={[styles.subtitle, { color: colors.muted }]}>
           {t('Thay đổi áp dụng cho cả chuỗi lặp.', 'Changes apply to the entire series.')}
         </Text>
+      )}
+      {initialEvent?.personal && (
+        <View style={styles.timestamps}>
+          <Text style={[styles.subtitle, { color: colors.muted }]}>
+            {t('Ngày tạo', 'Created')} · {timestampLabel(initialEvent.createdAt)}
+          </Text>
+          <Text style={[styles.subtitle, { color: colors.muted }]}>
+            {t('Sửa lần cuối', 'Last edited')} · {timestampLabel(initialEvent.updatedAt)}
+          </Text>
+        </View>
       )}
       <EventScheduleFields date={anchor} calendar={calendar} schedule={configured} hour={hour} minute={minute}
         saving={saving} onChange={setSchedule} onHour={(value) => setHour(value.replace(/\D/g, ''))}
@@ -254,6 +272,7 @@ export function DayEventList({ date, events, status, saving, onAdd, onEdit, onRe
 const styles = StyleSheet.create({
   eventHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   subtitle: { fontSize: 13 },
+  timestamps: { gap: 2 },
   eventRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: radius.control, padding: 9 },
   eventText: { flex: 1, gap: 5 },
   eventMetadata: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 3 },

@@ -129,17 +129,24 @@ function useDayNoteStore(language: Language) {
       ...recurring.filter(({ note, anchor }) => note.schedule && matchesOccurrence(anchor, note.calendar, note.schedule, date, lunar))
         .map(({ note }) => note),
     ],
-    add: (dateKey: string, input: EventInput) => save((current) => [
-      ...current,
-      { id: `note-${Date.now()}-${Math.random().toString(36).slice(2)}`, dateKey, ...input, personal: true },
-    ], input.schedule),
+    add: (dateKey: string, input: EventInput) => save((current) => {
+      const now = new Date();
+      const timestamp = now.toISOString();
+      return [...current, {
+        id: `note-${now.getTime()}-${Math.random().toString(36).slice(2)}`, dateKey, ...input, personal: true,
+        createdAt: timestamp, updatedAt: timestamp,
+      }];
+    }, input.schedule),
     edit: (id: string, input: EventInput) => save((current) => {
       const name = input.title.trim();
       if (!name || name.length > EVENT_TITLE_LIMIT) return null;
       const index = current.findIndex((note) => note.id === id && note.personal);
       if (index < 0) return null;
+      const original = current[index];
+      if (original.title === name && original.calendar === input.calendar
+        && JSON.stringify(original.schedule) === JSON.stringify(input.schedule)) return current;
       const next = current.slice();
-      next[index] = { ...next[index], ...input, title: name, shortTitle: undefined };
+      next[index] = { ...original, ...input, title: name, shortTitle: undefined, updatedAt: new Date().toISOString() };
       return next;
     }, input.schedule),
     remove: (id: string) => save((current) => current.filter((note) => note.id !== id)),

@@ -46,8 +46,31 @@ test('merge preserves a conflicting local event and is idempotent', () => {
   const local = { ...note, title: 'Bản trên máy đích' };
   const additional = { ...note, id: 'additional' };
   const first = mergeBackupNotes([local], [note, additional]);
-  deepStrictEqual(first, { notes: [local, additional], added: 1, duplicates: 1 });
-  deepStrictEqual(mergeBackupNotes(first.notes, [note, additional]), { notes: [local, additional], added: 0, duplicates: 2 });
+  deepStrictEqual(first, { notes: [local, additional], added: 1, updated: 0, duplicates: 1 });
+  deepStrictEqual(mergeBackupNotes(first.notes, [note, additional]), { notes: [local, additional], added: 0, updated: 0, duplicates: 2 });
+});
+
+test('a restore can replace older matching content and resubmitting retains the newer edit', () => {
+  const createdAt = '2026-12-05T01:00:00.000Z';
+  const older = { ...note, createdAt, updatedAt: createdAt };
+  const newer = {
+    ...note, title: 'Bản đã sửa', calendar: 'solar' as const, schedule: undefined,
+    updatedAt: '2026-12-07T01:00:00.000Z',
+  };
+  const imported = parseBackup(JSON.stringify({ ...fixture(), notes: [newer] })).notes;
+  const expected = { ...imported[0], createdAt };
+  deepStrictEqual(mergeBackupNotes([older], imported).notes, [older]);
+  deepStrictEqual(mergeBackupNotes([older], imported, 'prefer-recent'), {
+    notes: [expected], added: 0, updated: 1, duplicates: 0,
+  });
+  for (const candidate of [imported[0], older, note]) {
+    deepStrictEqual(mergeBackupNotes([expected], [candidate], 'prefer-recent'), {
+      notes: [expected], added: 0, updated: 0, duplicates: 1,
+    });
+  }
+  deepStrictEqual(mergeBackupNotes([note], imported, 'prefer-recent').notes, imported);
+  throws(() => parseBackup(JSON.stringify({ ...fixture(), notes: [{ ...newer, updatedAt: '2026-02-30T01:00:00.000Z' }] })),
+    (error) => error instanceof BackupError && error.code === 'invalid');
 });
 
 function memoryStorage() {

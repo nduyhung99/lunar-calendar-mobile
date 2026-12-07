@@ -6,7 +6,7 @@ import { todayInVietnam } from '../calendar/lunar';
 import { readStoredEvents } from '../calendar/stored-events';
 import { restorePreferences } from '../ui/theme-preferences';
 import { readBackupPhoto, saveBackupFile, stageBackupPhoto } from './files';
-import { BackupError, makeBackup, mergeBackupNotes, parseBackup, type CalendarBackup } from './format';
+import { BackupError, makeBackup, mergeBackupNotes, parseBackup, type CalendarBackup, type EventConflictPolicy } from './format';
 import { APP_PREFERENCES_KEY, DAY_NOTES_KEY, notifyDataRestored, restoreKeys, withDataStorage } from './storage';
 import { commitRestore } from './transaction';
 
@@ -37,15 +37,17 @@ export async function exportCalendarBackup() {
 export function previewCalendarRestore(backup: CalendarBackup) {
   return withDataStorage(async () => {
     const current = readStoredEvents(await AsyncStorage.getItem(DAY_NOTES_KEY));
-    const { added, duplicates } = mergeBackupNotes(current, backup.notes);
-    return { added, duplicates };
+    const { added, updated, duplicates } = mergeBackupNotes(current, backup.notes, 'prefer-recent');
+    return { added, newer: updated, duplicates: duplicates + updated };
   });
 }
 
-export function restoreCalendarBackup(backup: CalendarBackup) {
+export function restoreCalendarBackup(backup: CalendarBackup, conflictPolicy: EventConflictPolicy) {
   return withDataStorage(async () => {
     const previous = new Map(await AsyncStorage.multiGet(restoreKeys));
-    const { notes, added, duplicates } = mergeBackupNotes(readStoredEvents(previous.get(DAY_NOTES_KEY) ?? null), backup.notes);
+    const { notes, added, updated, duplicates } = mergeBackupNotes(
+      readStoredEvents(previous.get(DAY_NOTES_KEY) ?? null), backup.notes, conflictPolicy,
+    );
     const values = new Map<string, string>([
       [APP_PREFERENCES_KEY, JSON.stringify(backup.preferences)],
       [DAY_NOTES_KEY, JSON.stringify(notes)],
@@ -72,6 +74,6 @@ export function restoreCalendarBackup(backup: CalendarBackup) {
       const old = previous.get(key) ?? null;
       if (old !== values.get(key)) discardPhoto(scope, restoreBackdrop(old, false).photo);
     }
-    return { added, duplicates };
+    return { added, updated, duplicates };
   });
 }

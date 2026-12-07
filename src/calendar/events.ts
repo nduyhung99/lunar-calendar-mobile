@@ -11,10 +11,17 @@ export type CalendarEvent = {
   calendar: CalendarType;
   personal?: true;
   schedule?: EventSchedule;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type DayNote = CalendarEvent & { dateKey: string; personal: true };
 export type EventInput = Pick<DayNote, 'title' | 'calendar' | 'schedule'>;
+
+export function isEventTimestamp(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)
+    && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+}
 
 const solarObservances: Record<string, [title: string, shortTitle: string, english: string, shortEnglish: string]> = {
   '1/1': ['Tết Dương lịch', 'Tết Tây', "New Year's Day", 'New Year'],

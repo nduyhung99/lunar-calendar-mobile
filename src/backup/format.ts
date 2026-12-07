@@ -1,6 +1,6 @@
 import { backdropScopes, type BackdropOptions, type BackdropScope } from '../backdrop/scopes.ts';
 import { parseEventDate, restoreEventSchedule } from '../calendar/event-schedule.ts';
-import { EVENT_TITLE_LIMIT, type DayNote } from '../calendar/events.ts';
+import { EVENT_TITLE_LIMIT, isEventTimestamp, type DayNote } from '../calendar/events.ts';
 import { restorePreferences, type Preferences } from '../ui/theme-preferences.ts';
 
 export const maxBackupBytes = 24 * 1024 * 1024;
@@ -77,13 +77,17 @@ function readNote(value: unknown): DayNote {
     || typeof value.dateKey !== 'string' || !parseEventDate(value.dateKey)
     || typeof value.title !== 'string' || !value.title.trim() || value.title.length > EVENT_TITLE_LIMIT
     || value.personal !== true || (value.calendar !== 'solar' && value.calendar !== 'lunar')
-    || (value.shortTitle !== undefined && typeof value.shortTitle !== 'string')) throw new BackupError('invalid');
+    || (value.shortTitle !== undefined && typeof value.shortTitle !== 'string')
+    || (value.createdAt !== undefined && !isEventTimestamp(value.createdAt))
+    || (value.updatedAt !== undefined && !isEventTimestamp(value.updatedAt))) throw new BackupError('invalid');
 
   const schedule = restoreEventSchedule(value.schedule);
   if (!sameJson(schedule, value.schedule)) throw new BackupError('invalid');
   return {
     id: value.id, dateKey: value.dateKey, title: value.title, calendar: value.calendar, personal: true,
     ...(value.shortTitle === undefined ? {} : { shortTitle: value.shortTitle }),
+    ...(value.createdAt === undefined ? {} : { createdAt: value.createdAt }),
+    ...(value.updatedAt === undefined ? {} : { updatedAt: value.updatedAt }),
     ...(schedule ? { schedule } : {}),
   };
 }
@@ -125,12 +129,30 @@ export function makeBackup(notes: DayNote[], preferences: Preferences, backdrops
   return { format, version: 1, createdAt: now.toISOString(), notes, preferences, backdrops };
 }
 
-export function mergeBackupNotes(current: DayNote[], imported: DayNote[]) {
-  const ids = new Set(current.map(({ id }) => id));
-  const added = imported.filter(({ id }) => {
-    if (ids.has(id)) return false;
-    ids.add(id);
-    return true;
-  });
-  return { notes: [...current, ...added], added: added.length, duplicates: imported.length - added.length };
+export type EventConflictPolicy = 'keep-local' | 'prefer-recent';
+
+export function mergeBackupNotes(current: DayNote[], imported: DayNote[], policy: EventConflictPolicy = 'keep-local') {
+  const notes = current.slice();
+  const indexById = new Map(notes.map(({ id }, index) => [id, index]));
+  let added = 0;
+  let updated = 0;
+  let duplicates = 0;
+  for (const incoming of imported) {
+    const index = indexById.get(incoming.id);
+    if (index === undefined) {
+      indexById.set(incoming.id, notes.length);
+      notes.push(incoming);
+      added++;
+      continue;
+    }
+
+    const local = notes[index];
+    if (policy === 'prefer-recent' && incoming.updatedAt && (!local.updatedAt || incoming.updatedAt > local.updatedAt)) {
+      notes[index] = { ...incoming, ...(local.createdAt ? { createdAt: local.createdAt } : {}) };
+      updated++;
+    } else {
+      duplicates++;
+    }
+  }
+  return { notes, added, updated, duplicates };
 }

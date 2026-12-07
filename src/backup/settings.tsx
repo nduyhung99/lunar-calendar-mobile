@@ -1,16 +1,17 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDayNotes } from '../calendar/day-notes';
 import { formatDate, todayInVietnam } from '../calendar/lunar';
 import { CalendarDialog } from '../ui/calendar-dialog';
 import { ActionButton, Surface } from '../ui/primitives';
+import { radius } from '../ui/shape';
 import { useAppTheme } from '../ui/theme';
 import { pickBackup } from './files';
-import { BackupError, parseBackup, type BackupErrorCode, type CalendarBackup } from './format';
+import { BackupError, parseBackup, type BackupErrorCode, type CalendarBackup, type EventConflictPolicy } from './format';
 import { exportCalendarBackup, previewCalendarRestore, restoreCalendarBackup } from './service';
 
-type Counts = { added: number; duplicates: number };
-type Preview = Counts & { backup: CalendarBackup };
+type Counts = { added: number; updated: number; duplicates: number };
+type Preview = { backup: CalendarBackup; added: number; newer: number; duplicates: number };
 type Feedback = 'exported' | Counts | null;
 
 export function BackupSettings() {
@@ -19,9 +20,12 @@ export function BackupSettings() {
   const active = useRef(false);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [policy, setPolicy] = useState<EventConflictPolicy>('keep-local');
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [error, setError] = useState<BackupErrorCode | 'export' | 'read' | 'restore' | null>(null);
   const title = t('Sao lưu và khôi phục', 'Backup and restore');
+  const conflicts = t('Khi trùng sự kiện', 'For matching events');
+  const updates = policy === 'prefer-recent' ? preview?.newer ?? 0 : 0;
 
   async function run(fallback: 'export' | 'read' | 'restore', work: () => Promise<void>) {
     if (active.current) return;
@@ -45,6 +49,7 @@ export function BackupSettings() {
       if (raw === null) return;
       const backup = parseBackup(raw);
       const counts = await previewCalendarRestore(backup);
+      setPolicy('keep-local');
       setPreview({ backup, ...counts });
     });
   }
@@ -52,7 +57,7 @@ export function BackupSettings() {
   function confirmRestore() {
     if (!preview) return;
     void run('restore', async () => {
-      const result = await restoreCalendarBackup(preview.backup);
+      const result = await restoreCalendarBackup(preview.backup, policy);
       setPreview(null);
       setFeedback(result);
     });
@@ -98,8 +103,8 @@ export function BackupSettings() {
       {feedback && typeof feedback !== 'string' && (
         <View accessibilityLiveRegion="polite" style={styles.summary}>
           <Text style={[styles.detail, { color: colors.text }]}>
-            {t(`Đã khôi phục · ${feedback.added} sự kiện mới · ${feedback.duplicates} sự kiện trùng được giữ trên máy.`,
-              `Restored · ${feedback.added} new events · ${feedback.duplicates} duplicate events kept on this device.`)}
+            {t(`Đã khôi phục · ${feedback.added} sự kiện mới · ${feedback.updated} đã cập nhật · ${feedback.duplicates} sự kiện trùng giữ bản trên máy.`,
+              `Restored · ${feedback.added} new events · ${feedback.updated} updated · ${feedback.duplicates} matches kept on this device.`)}
           </Text>
           {reminderStatus === 'syncing' && <Text style={[styles.detail, { color: colors.muted }]}>
             {t('Đang cập nhật lời nhắc…', 'Updating reminders…')}
@@ -122,10 +127,37 @@ export function BackupSettings() {
           subtitle={t(`Bản sao lưu ngày ${formatDate(todayInVietnam(new Date(preview.backup.createdAt)))}`,
             `Backup from ${formatDate(todayInVietnam(new Date(preview.backup.createdAt)))}`)}
           closeLabel={t('Đóng khôi phục', 'Close restore')} busy={busy} onClose={closePreview}>
-          <View style={[styles.summary, styles.preview, { backgroundColor: colors.soft }]}>
+          {preview.duplicates > 0 && (
+            <View style={styles.summary}>
+              <Text style={[styles.detail, styles.choiceLabel, { color: colors.text }]}>{conflicts}</Text>
+              <View role="radiogroup" accessibilityLabel={conflicts} style={styles.summary}>
+                {([
+                  { value: 'keep-local', label: t('Giữ bản trên máy này', 'Keep copies on this device') },
+                  { value: 'prefer-recent', label: t('Ưu tiên bản sửa gần nhất', 'Prefer the most recently edited copy') },
+                ] as const).map(({ value, label }) => (
+                  <Pressable key={value} role="radio" accessibilityLabel={label} aria-checked={policy === value}
+                    disabled={busy} onPress={() => setPolicy(value)} style={[styles.choice, {
+                      borderColor: policy === value ? colors.accent : colors.border,
+                      backgroundColor: policy === value ? colors.soft : colors.field,
+                    }]}>
+                    <Text style={[styles.detail, styles.choiceLabel, { color: policy === value ? colors.accent : colors.text }]}>
+                      {policy === value ? '✓ ' : ''}{label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              {policy === 'prefer-recent' && (
+                <Text style={[styles.detail, { color: colors.muted }]}>
+                  {t('Nếu giờ sửa bằng nhau hoặc tệp thiếu giờ sửa, giữ bản trên máy. Bản có giờ sửa được ưu tiên hơn bản chưa ghi nhận giờ sửa.',
+                    'If edit times tie or the file has no edit time, keep the local copy. A recorded edit time takes precedence over an unknown one.')}
+                </Text>
+              )}
+            </View>
+          )}
+          <View style={[styles.summary, styles.preview, { backgroundColor: colors.soft }]} accessibilityLiveRegion="polite">
             <Text style={[styles.detail, { color: colors.text }]}>
-              {t(`${preview.added} sự kiện sẽ được thêm · ${preview.duplicates} sự kiện trùng giữ bản trên máy.`,
-                `${preview.added} events will be added · ${preview.duplicates} duplicates will keep the copy on this device.`)}
+              {t(`${preview.added} sự kiện sẽ được thêm · ${updates} sẽ cập nhật · ${preview.duplicates - updates} sự kiện trùng giữ bản trên máy.`,
+                `${preview.added} events will be added · ${updates} will be updated · ${preview.duplicates - updates} matches will keep the local copy.`)}
             </Text>
             <Text style={[styles.detail, { color: colors.text }]}>
               {t('Tệp sẽ thay cài đặt giao diện, ngôn ngữ, màu đã lưu, cấu hình widget và ảnh nền trên máy này.',
@@ -152,4 +184,6 @@ const styles = StyleSheet.create({
   confirm: { justifyContent: 'flex-end' },
   summary: { gap: 6 },
   preview: { padding: 12, borderRadius: 8 },
+  choice: { borderRadius: radius.control, borderWidth: 1, minHeight: 44, justifyContent: 'center', padding: 9 },
+  choiceLabel: { fontWeight: '700' },
 });
