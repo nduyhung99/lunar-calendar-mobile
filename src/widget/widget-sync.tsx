@@ -11,7 +11,7 @@ import { calendarWidgetIds } from './variants';
 import { syncHomeWidget } from './platform';
 
 export function WidgetSync() {
-  const { loaded, widget, colors, language, agendaSelection } = useAppTheme();
+  const { loaded, widget, colors, language, agendaSelection, agendaCalendarStyle } = useAppTheme();
   const { status, notesFor } = useDayNotes();
   const { backdrops, loaded: photosLoaded } = useBackdrops();
   const [gradientStart, gradientEnd] = colors.gradient;
@@ -23,6 +23,7 @@ export function WidgetSync() {
     const appearances = Object.fromEntries(calendarWidgetIds.map((id) => [
       id, widgetAppearance(widget[id], gradient, language, activeBackdrop(backdrops[id])),
     ])) as CalendarWidgetAppearances;
+    appearances.agenda.agendaColorLabels = agendaCalendarStyle === 'color';
     function sync() {
       pending.current = pending.current.then(async () => {
         if (active) {
@@ -39,6 +40,6 @@ export function WidgetSync() {
       active = false;
       subscription.remove();
     };
-  }, [loaded, photosLoaded, widget, backdrops, gradientStart, gradientEnd, language, status, notesFor, agendaSelection]);
+  }, [loaded, photosLoaded, widget, backdrops, gradientStart, gradientEnd, language, status, notesFor, agendaSelection, agendaCalendarStyle]);
   return null;
 }

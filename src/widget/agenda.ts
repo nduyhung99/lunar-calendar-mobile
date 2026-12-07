@@ -2,6 +2,7 @@ import { eventsForDay, type CalendarEvent, type CalendarType, type DayNote } fro
 import { isSupportedSolar, solarToLunar, type LunarDate, type SolarDate } from '../calendar/lunar.ts';
 import { eventSearchDays } from '../calendar/upcoming-events.ts';
 import { calendarLabel, type Language } from '../ui/language.ts';
+import { eventPalettes } from '../ui/theme-colors.ts';
 
 const dayMs = 86_400_000;
 export const agendaLimit = 3;
@@ -99,6 +100,7 @@ export function widgetAgendaRows(agenda: readonly WidgetAgendaEvent[], today: So
       ...event, label, dateLabel: event.date.split('-').reverse().join('/'),
       calendarMark: agendaCalendarMarks[event.calendar],
       calendarLabel: calendarLabel(event.calendar, (vi, en) => language === 'vi' ? vi : en),
+      calendarPalette: eventPalettes.dark[event.calendar],
     };
   });
 }

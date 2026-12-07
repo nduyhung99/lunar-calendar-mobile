@@ -19,11 +19,6 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.TextPaint
-import android.text.TextUtils
-import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import org.json.JSONArray
 import org.json.JSONObject
@@ -130,6 +125,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
         .putInt("last", Color.parseColor(settings.getString("backgroundEnd")))
         .putBoolean("decorated", settings.getBoolean("decorated"))
         .putBoolean("english", settings.getString("language") == "en")
+        .putBoolean("agendaColorLabels", settings.optBoolean("agendaColorLabels"))
         .putInt("transparency", settings.getInt("transparency").coerceIn(0, 100))
         .putInt("fontSize", settings.getInt("fontSize").coerceIn(75, 120))
         .putInt("frameWidth", settings.optInt("frameWidth", legacyFrameSize).coerceIn(60, 100))
@@ -289,7 +285,7 @@ open class LunarHomeWidget : AppWidgetProvider() {
         when (kind) {
           LunarWidgetKind.AGENDA -> bindAgenda(
             context, views, prefs.getString("agendaEvents", "[]") ?: "[]",
-            now.timeInMillis, english, ink, preferredScale * heightFit, contentWidth,
+            now.timeInMillis, english, ink, preferredScale * heightFit, prefs.getBoolean("agendaColorLabels", false),
           )
           LunarWidgetKind.CLOCK -> {
             bind(R.id.lunar_widget_clock_value, "88:88", 47f)
@@ -338,24 +334,21 @@ open class LunarHomeWidget : AppWidgetProvider() {
 
     private fun bindAgenda(
       context: Context, views: RemoteViews, data: String, now: Long, english: Boolean, ink: Int, scale: Float,
-      contentWidth: Float,
+      colorLabels: Boolean,
     ) {
-      val rowIds = intArrayOf(R.id.lunar_agenda_row_1, R.id.lunar_agenda_row_2, R.id.lunar_agenda_row_3)
-      val titleIds = intArrayOf(R.id.lunar_agenda_event_1, R.id.lunar_agenda_event_2, R.id.lunar_agenda_event_3)
-      val countIds = intArrayOf(R.id.lunar_agenda_count_1, R.id.lunar_agenda_count_2, R.id.lunar_agenda_count_3)
+      val rowsId = R.id.lunar_agenda_rows
       val today = Math.floorDiv(now + VIETNAM_OFFSET, DAY_MILLIS)
       val events = runCatching { JSONArray(data) }.getOrElse { JSONArray() }
-      val screen = context.resources.displayMetrics
-      val paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
-      fun textSize(size: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size * scale, screen)
-      fun bind(id: Int, text: CharSequence, size: Float) {
-        views.setTextViewText(id, text)
-        views.setTextColor(id, ink)
-        views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, size * scale)
+      val density = context.resources.displayMetrics.density
+      fun bind(target: RemoteViews, id: Int, text: String, size: Float, color: Int = ink) {
+        target.setTextViewText(id, text)
+        target.setTextColor(id, color)
+        target.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, size * scale)
       }
-      bind(R.id.lunar_agenda_heading, if (english) "Upcoming events" else "Sự kiện sắp tới", 16f)
-      bind(R.id.lunar_agenda_empty, if (english) "No upcoming events" else "Chưa có sự kiện sắp tới", 12f)
-      var row = 0
+      bind(views, R.id.lunar_agenda_heading, if (english) "Upcoming events" else "Sự kiện sắp tới", 16f)
+      bind(views, R.id.lunar_agenda_empty, if (english) "No upcoming events" else "Chưa có sự kiện sắp tới", 12f)
+      views.removeAllViews(rowsId)
+      var count = 0
       for (i in 0 until events.length()) {
         val event = events.optJSONObject(i) ?: continue
         val days = event.optLong("day", today - 1) - today
@@ -366,34 +359,33 @@ open class LunarHomeWidget : AppWidgetProvider() {
           else -> if (english) "In $days days" else "Còn $days ngày"
         }
         val date = event.optString("date")
-        val dateLabel = " · " + date.split('-').asReversed().joinToString("/")
-        val (calendarMark, calendarLabel) = when (event.optString("calendar")) {
-          "lunar" -> "☾ " to if (english) "Lunar calendar" else "Âm lịch"
-          "solar" -> "☀︎ " to if (english) "Gregorian calendar" else "Dương lịch"
-          else -> "" to ""
+        val dateLabel = "· " + date.split('-').asReversed().joinToString("/")
+        val (mark, calendar, chip) = when (event.optString("calendar")) {
+          "lunar" -> Triple("☾", if (english) "Lunar calendar" else "Âm lịch", R.drawable.lunar_agenda_lunar_chip)
+          "solar" -> Triple("☀︎", if (english) "Gregorian calendar" else "Dương lịch", R.drawable.lunar_agenda_solar_chip)
+          else -> Triple("", "", 0)
         }
+        val row = RemoteViews(context.packageName, R.layout.lunar_widget_agenda_row)
+        val colored = colorLabels && chip != 0
         val eventTitle = event.optString("title")
-        paint.typeface = Typeface.DEFAULT
-        paint.textSize = textSize(11f)
-        val countdownWidth = paint.measureText(countdown) + 7f * screen.density
-        paint.typeface = Typeface.DEFAULT_BOLD
-        paint.textSize = textSize(13f) * (10f / 13f)
-        val dateWidth = paint.measureText(dateLabel)
-        paint.textSize = textSize(13f)
-        val title = TextUtils.ellipsize(calendarMark + eventTitle, paint,
-          (contentWidth - countdownWidth - dateWidth).coerceAtLeast(0f), TextUtils.TruncateAt.END)
-        val label = SpannableStringBuilder(title).append(dateLabel)
-        label.setSpan(RelativeSizeSpan(10f / 13f), title.length, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        bind(titleIds[row], label, 13f)
-        views.setContentDescription(titleIds[row], listOf(calendarLabel, eventTitle).filter { it.isNotEmpty() }.joinToString(", ") + dateLabel)
-        bind(countIds[row], countdown, 11f)
-        views.setViewVisibility(rowIds[row], View.VISIBLE)
-        launchIntent(context, date)?.let { views.setOnClickPendingIntent(rowIds[row], it) }
-        row++
-        if (row == rowIds.size) break
+        val titleId = R.id.lunar_agenda_event
+        val markId = R.id.lunar_agenda_mark
+        row.setViewVisibility(markId, if (colored || mark.isEmpty()) View.GONE else View.VISIBLE)
+        bind(row, markId, mark, 13f)
+        val chipText = if (event.optString("calendar") == "lunar") Color.rgb(255, 219, 166) else Color.rgb(167, 233, 228)
+        bind(row, titleId, eventTitle, 13f, if (colored) chipText else ink)
+        row.setContentDescription(titleId, listOf(calendar, eventTitle).filter { it.isNotEmpty() }.joinToString(", "))
+        row.setInt(titleId, "setBackgroundResource", if (colored) chip else 0)
+        val padding = if (colored) (4f * density).roundToInt() else 0
+        row.setViewPadding(titleId, padding, 0, padding, 0)
+        bind(row, R.id.lunar_agenda_date, dateLabel, 10f)
+        bind(row, R.id.lunar_agenda_count, countdown, 11f)
+        launchIntent(context, date)?.let { row.setOnClickPendingIntent(R.id.lunar_agenda_row, it) }
+        views.addView(rowsId, row)
+        count++
+        if (count == 3) break
       }
-      for (i in row until rowIds.size) views.setViewVisibility(rowIds[i], View.GONE)
-      views.setViewVisibility(R.id.lunar_agenda_empty, if (row == 0) View.VISIBLE else View.GONE)
+      views.setViewVisibility(R.id.lunar_agenda_empty, if (count == 0) View.VISIBLE else View.GONE)
     }
 
     private fun lunarData(context: Context, now: Long): Int? {

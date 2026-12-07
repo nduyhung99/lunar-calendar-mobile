@@ -1,5 +1,16 @@
 type RGB = [number, number, number];
 
+export const eventPalettes = {
+  dark: {
+    solar: { background: '#163B3F', border: '#39777B', text: '#A7E9E4' },
+    lunar: { background: '#49331D', border: '#90663B', text: '#FFDBA6' },
+  },
+  light: {
+    solar: { background: '#DCF6F3', border: '#82C7C4', text: '#07565A' },
+    lunar: { background: '#FFF0D9', border: '#E3B16D', text: '#79430B' },
+  },
+};
+
 export function normalizeHex(value: string) {
   const raw = value.trim().replace(/^#/, '').toUpperCase();
   if (/^[0-9A-F]{3}$/.test(raw)) return '#' + [...raw].map((digit) => digit.repeat(2)).join('');

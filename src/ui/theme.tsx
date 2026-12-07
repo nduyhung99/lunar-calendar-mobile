@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 import { APP_PREFERENCES_KEY, onDataRestored, withDataStorage } from '../backup/storage';
-import { coloredSurfaces, customPalette } from './theme-colors';
+import { coloredSurfaces, customPalette, eventPalettes } from './theme-colors';
 import { accents, DEFAULT_ACCENT, restorePreferences, type Preferences } from './theme-preferences';
 
 export { accents, DEFAULT_ACCENT, type Accent, type Appearance, type CalendarTextMode } from './theme-preferences';
@@ -38,14 +38,7 @@ function colorsFor(dark: boolean, preferences: Preferences) {
     gradient: paint.gradient,
     weekend: dark ? '#FFA5AF' : '#B73E54',
     error: dark ? '#FFADB8' : '#B12843',
-    events: {
-      solar: dark
-        ? { background: '#163B3F', border: '#39777B', text: '#A7E9E4' }
-        : { background: '#DCF6F3', border: '#82C7C4', text: '#07565A' },
-      lunar: dark
-        ? { background: '#49331D', border: '#90663B', text: '#FFDBA6' }
-        : { background: '#FFF0D9', border: '#E3B16D', text: '#79430B' },
-    },
+    events: dark ? eventPalettes.dark : eventPalettes.light,
   };
 }
 

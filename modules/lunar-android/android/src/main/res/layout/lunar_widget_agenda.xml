@@ -21,35 +21,7 @@
       android:textSize="16sp" android:textStyle="bold" android:paddingBottom="4dp" />
     <TextView android:id="@+id/lunar_agenda_empty" style="@style/LunarWidgetText"
       android:gravity="start" android:text="@string/lunar_widget_agenda_empty" />
-    <LinearLayout android:id="@+id/lunar_agenda_row_1"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:gravity="center_vertical" android:orientation="horizontal"
-      android:paddingTop="4dp" android:paddingBottom="4dp" android:visibility="gone">
-      <TextView android:id="@+id/lunar_agenda_event_1" style="@style/LunarWidgetText"
-        android:layout_width="0dp" android:layout_weight="1" android:gravity="start"
-        android:ellipsize="end" android:textStyle="bold" />
-      <TextView android:id="@+id/lunar_agenda_count_1" style="@style/LunarWidgetText"
-        android:layout_width="wrap_content" android:paddingStart="6dp" />
-    </LinearLayout>
-    <LinearLayout android:id="@+id/lunar_agenda_row_2"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:gravity="center_vertical" android:orientation="horizontal"
-      android:paddingTop="4dp" android:paddingBottom="4dp" android:visibility="gone">
-      <TextView android:id="@+id/lunar_agenda_event_2" style="@style/LunarWidgetText"
-        android:layout_width="0dp" android:layout_weight="1" android:gravity="start"
-        android:ellipsize="end" android:textStyle="bold" />
-      <TextView android:id="@+id/lunar_agenda_count_2" style="@style/LunarWidgetText"
-        android:layout_width="wrap_content" android:paddingStart="6dp" />
-    </LinearLayout>
-    <LinearLayout android:id="@+id/lunar_agenda_row_3"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:gravity="center_vertical" android:orientation="horizontal"
-      android:paddingTop="4dp" android:paddingBottom="4dp" android:visibility="gone">
-      <TextView android:id="@+id/lunar_agenda_event_3" style="@style/LunarWidgetText"
-        android:layout_width="0dp" android:layout_weight="1" android:gravity="start"
-        android:ellipsize="end" android:textStyle="bold" />
-      <TextView android:id="@+id/lunar_agenda_count_3" style="@style/LunarWidgetText"
-        android:layout_width="wrap_content" android:paddingStart="6dp" />
-    </LinearLayout>
+    <LinearLayout android:id="@+id/lunar_agenda_rows"
+      android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
   </LinearLayout>
 </FrameLayout>

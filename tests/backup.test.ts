@@ -132,8 +132,10 @@ test('backups created before the agenda widget can still be restored', () => {
 test('the widget event selection round-trips and old backups can omit it', () => {
   const original = fixture();
   const agendaSelection = { mode: 'manual' as const, events: [{ id: note.id, date: '2027-01-07', personal: true }] };
-  const preferences = { ...original.preferences, agendaSelection };
-  deepStrictEqual(parseBackup(JSON.stringify({ ...original, preferences })).preferences.agendaSelection, agendaSelection);
+  const preferences = { ...original.preferences, agendaSelection, agendaCalendarStyle: 'color' as const };
+  const restored = parseBackup(JSON.stringify({ ...original, preferences }));
+  deepStrictEqual(restored.preferences.agendaSelection, agendaSelection);
+  equal(restored.preferences.agendaCalendarStyle, 'color');
   const { agendaSelection: removed, ...legacy } = preferences;
   const migrated = parseBackup(JSON.stringify({ ...original, preferences: legacy }));
   equal(migrated.legacyWithoutAgendaSelection, true);

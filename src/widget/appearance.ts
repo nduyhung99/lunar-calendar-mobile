@@ -66,6 +66,7 @@ export type WidgetAppearance = WidgetAdjustments & {
   decorated: boolean;
   photoUri?: string;
   photoOverlayOpacity?: number;
+  agendaColorLabels?: boolean;
 };
 
 export type CalendarWidgetAppearances = Record<CalendarWidget, WidgetAppearance>;

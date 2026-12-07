@@ -9,6 +9,7 @@ import { PhotoBackgroundControls } from '../backdrop/settings';
 import { useDayNotes } from '../calendar/day-notes';
 import { useCalendarSelection } from '../calendar/selection';
 import { ColorPicker } from '../ui/color-picker';
+import { EventChip } from '../ui/event-chip';
 import { ActionButton, Surface } from '../ui/primitives';
 import { radius } from '../ui/shape';
 import { normalizeHex } from '../ui/theme-colors';
@@ -64,7 +65,8 @@ export function WidgetSettings() {
 }
 
 function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
-  const { colors, t, widget: widgets, update, language, loaded, agendaSelection } = useAppTheme();
+  const { colors, t, widget: widgets, update, language, loaded, agendaSelection, agendaCalendarStyle } = useAppTheme();
+  const agendaColorLabels = agendaCalendarStyle === 'color';
   const { today } = useCalendarSelection();
   const { notesFor, status } = useDayNotes();
   const agendaRows = useMemo(() => variant === 'agenda'
@@ -151,11 +153,16 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
                 {agendaRows.map((item) => (
                   <View key={`${item.date}:${item.id}`} style={[styles.agendaRow, { borderColor: orbitFill }]}>
                     <View style={styles.agendaIdentity}>
-                      <Text accessibilityLabel={item.calendarLabel} style={[font(13, 13), ink]}>{item.calendarMark}</Text>
-                      <Text numberOfLines={1} style={[styles.agendaTitle, font(13, 13), ink]}>{item.title}</Text>
-                      <Text numberOfLines={1} style={[font(10, 10), ink]}>· {item.dateLabel}</Text>
+                      {!agendaColorLabels && <Text accessibilityLabel={item.calendarLabel}
+                        style={[styles.agendaMark, { width: 14 * scale }, font(13, 13), ink]}>{item.calendarMark}</Text>}
+                      <Text numberOfLines={1} accessibilityLabel={agendaColorLabels ? `${item.title} · ${item.calendarLabel}` : item.title}
+                        style={[styles.agendaTitle, font(13, 13), ink, agendaColorLabels && {
+                          ...styles.agendaChip,
+                          color: item.calendarPalette.text, backgroundColor: item.calendarPalette.background, borderColor: item.calendarPalette.border,
+                        }]}>{item.title}</Text>
+                      <Text numberOfLines={1} style={[styles.agendaFixed, font(10, 10), ink]}>· {item.dateLabel}</Text>
                     </View>
-                    <Text numberOfLines={1} style={[styles.label, font(11, 11), ink]}>{item.label}</Text>
+                    <Text numberOfLines={1} style={[styles.label, styles.agendaFixed, font(11, 11), ink]}>{item.label}</Text>
                   </View>
                 ))}
               </View>
@@ -188,10 +195,33 @@ function CalendarWidgetSettings({ variant }: { variant: CalendarWidget }) {
       </View>
       {variant === 'agenda' && (
         <View style={styles.agendaSettings}>
-          <Text style={[styles.guide, { color: colors.muted }]}>{t(
-            `${agendaCalendarMarks.lunar} Âm lịch · ${agendaCalendarMarks.solar} Dương lịch. Ngày hiển thị theo dương lịch.`,
-            `${agendaCalendarMarks.lunar} Lunar · ${agendaCalendarMarks.solar} Gregorian. Displayed dates are Gregorian.`,
-          )}</Text>
+          <Text style={[styles.label, { color: colors.text }]}>{t('Phân biệt âm lịch và dương lịch', 'Calendar markers')}</Text>
+          <View role="radiogroup" accessibilityLabel={t('Phân biệt âm lịch và dương lịch', 'Calendar markers')} style={styles.options}>
+            {([false, true] as const).map((colored) => {
+              const checked = agendaColorLabels === colored;
+              const label = colored ? t('Nhãn màu', 'Color labels') : t('Biểu tượng', 'Icons');
+              return (
+                <Pressable key={label} role="radio" accessibilityLabel={label} aria-checked={checked} disabled={!loaded}
+                  onPress={() => update({ agendaCalendarStyle: colored ? 'color' : undefined })}
+                  style={[styles.option, { backgroundColor: checked ? colors.soft : colors.field, borderColor: checked ? colors.accent : colors.border }]}>
+                  <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+                  {checked && <Ionicons aria-hidden name="checkmark" size={15} color={colors.accent} />}
+                </Pressable>
+              );
+            })}
+          </View>
+          {agendaColorLabels ? (
+            <View style={styles.options}>
+              <EventChip calendar="lunar" title={t('Âm lịch', 'Lunar')} />
+              <EventChip calendar="solar" title={t('Dương lịch', 'Gregorian')} />
+            </View>
+          ) : (
+            <Text style={[styles.guide, { color: colors.muted }]}>{t(
+              `${agendaCalendarMarks.lunar} Âm lịch · ${agendaCalendarMarks.solar} Dương lịch`,
+              `${agendaCalendarMarks.lunar} Lunar · ${agendaCalendarMarks.solar} Gregorian`,
+            )}</Text>
+          )}
+          <Text style={[styles.guide, { color: colors.muted }]}>{t('Ngày hiển thị theo dương lịch.', 'Displayed dates are Gregorian.')}</Text>
           <Text style={[styles.label, { color: colors.text }]}>{t('Sự kiện hiển thị', 'Events to display')}</Text>
           <View role="radiogroup" accessibilityLabel={t('Sự kiện hiển thị', 'Events to display')} style={styles.options}>
             {(['auto', 'manual'] as const).map((mode) => {
@@ -336,6 +366,9 @@ const styles = StyleSheet.create({
   agendaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4, borderTopWidth: 1 },
   agendaIdentity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 4 },
   agendaTitle: { flexShrink: 1, minWidth: 0, fontWeight: '700' },
+  agendaFixed: { flexShrink: 0 },
+  agendaMark: { flexShrink: 0, textAlign: 'center' },
+  agendaChip: { borderWidth: 1, borderRadius: radius.small, paddingHorizontal: 4 },
   compactPreview: { minHeight: 156, paddingHorizontal: 5 },
   shortPreview: { minHeight: 75, paddingHorizontal: 6, paddingVertical: 3 },
   tallPreview: { minHeight: 156, paddingHorizontal: 4, paddingVertical: 4 },

@@ -32,6 +32,7 @@ export type Preferences = {
   calendarTextHex: string;
   widget: Record<CalendarWidget, WidgetPreferences>;
   agendaSelection: AgendaSelection;
+  agendaCalendarStyle?: 'color';
 };
 const defaults: Preferences = { appearance: 'system', accent: DEFAULT_ACCENT, customHex: null, savedColorName: null, language: 'vi', savedColors: [], calendarTextMode: 'auto', calendarTextHex: '#FFFFFF', widget: restoreCalendarWidgets(null), agendaSelection: restoreAgendaSelection(null) };
 
@@ -58,6 +59,7 @@ export function restorePreferences(saved: unknown): Preferences {
       ? value.calendarTextMode : defaults.calendarTextMode,
     widget: restoreCalendarWidgets(value.widget),
     agendaSelection: restoreAgendaSelection(value.agendaSelection),
+    ...(value.agendaCalendarStyle === 'color' ? { agendaCalendarStyle: 'color' as const } : {}),
     calendarTextHex: typeof value.calendarTextHex === 'string'
       ? normalizeHex(value.calendarTextHex) ?? defaults.calendarTextHex : defaults.calendarTextHex,
   };

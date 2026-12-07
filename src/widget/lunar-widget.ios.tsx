@@ -1,6 +1,6 @@
 import { Circle, Divider, HStack, Image, Link, Rectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
-  accessibilityLabel, aspectRatio, background, clipped, containerBackground, cornerRadius, font, foregroundStyle, frame, layoutPriority, lineLimit, minimumScaleFactor, offset,
+  accessibilityLabel, aspectRatio, background, clipped, containerBackground, cornerRadius, fixedSize, font, foregroundStyle, frame, layoutPriority, lineLimit, minimumScaleFactor, offset,
   opacity, padding, resizable, rotationEffect, scaleEffect, strokeBorder, widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
@@ -78,19 +78,29 @@ function LunarWidget(props: WidgetProps, environment: WidgetEnvironment) {
           frame({ maxWidth: Infinity, alignment: 'leading' }), padding({ horizontal: 15, vertical: 7 }), scaleEffect(contentScale),
         ]}>
           <Text modifiers={text(15, 'heavy')}>{english ? 'Upcoming events' : 'Sự kiện sắp tới'}</Text>
-          {props.agenda?.length ? props.agenda.map((item) => (
-            <Link key={`${item.date}:${item.id}`} destination={`lunar-calendar:///?widgetEventDay=${item.date}`}>
-              <HStack spacing={4}>
-                {item.calendarMark && (
-                  <Text modifiers={[...text(13, 'medium'), layoutPriority(1), accessibilityLabel(item.calendarLabel)]}>{item.calendarMark}</Text>
-                )}
-                <Text modifiers={text(13, 'semibold')}>{item.title}</Text>
-                <Text modifiers={[...text(10, 'medium'), layoutPriority(1)]}>· {item.dateLabel ?? item.date.split('-').reverse().join('/')}</Text>
-                <Spacer minLength={3} />
-                <Text modifiers={[...text(10, 'bold'), layoutPriority(1)]}>{item.label}</Text>
-              </HStack>
-            </Link>
-          )) : (
+          {props.agenda?.length ? props.agenda.map((item) => {
+            const palette = props.agendaColorLabels ? item.calendarPalette : undefined;
+            return (
+              <Link key={`${item.date}:${item.id}`} destination={`lunar-calendar:///?widgetEventDay=${item.date}`}>
+                <HStack spacing={4}>
+                  {!palette && item.calendarMark && (
+                    <Text modifiers={[...text(13, 'medium'), frame({ width: 14 * fontScale }), layoutPriority(1),
+                      accessibilityLabel(item.calendarLabel)]}>{item.calendarMark}</Text>
+                  )}
+                  <Text modifiers={[...text(13, 'semibold'), ...(palette ? [
+                    foregroundStyle(palette.text), padding({ horizontal: 4 }), background(palette.background), cornerRadius(4),
+                    strokeBorder({ content: palette.border, shape: 'roundedRectangle', cornerRadius: 4, style: { lineWidth: 1 } }),
+                    accessibilityLabel(`${item.title} · ${item.calendarLabel}`),
+                  ] : [])]}>{item.title}</Text>
+                  <Text modifiers={[...text(10, 'medium'), fixedSize({ horizontal: true, vertical: false }), layoutPriority(1)]}>
+                    · {item.dateLabel ?? item.date.split('-').reverse().join('/')}
+                  </Text>
+                  <Spacer minLength={3} />
+                  <Text modifiers={[...text(10, 'bold'), fixedSize({ horizontal: true, vertical: false }), layoutPriority(1)]}>{item.label}</Text>
+                </HStack>
+              </Link>
+            );
+          }) : (
             <Text modifiers={text(12, 'medium')}>{english ? 'No upcoming events' : 'Chưa có sự kiện sắp tới'}</Text>
           )}
         </VStack>
